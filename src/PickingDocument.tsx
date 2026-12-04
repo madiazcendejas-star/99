@@ -10,7 +10,8 @@ const stateOf = (item: OrderItem) => {
   return "Sin surtir";
 };
 
-export default function PickingPrintView({ order, onClose }: { order: Order; onClose: () => void }) {
+/** `blank`: hoja para llenar a mano antes de capturar el surtido en el sistema */
+export default function PickingPrintView({ order, onClose, blank = false }: { order: Order; onClose: () => void; blank?: boolean }) {
   const items = [...order.items].sort((a, b) =>
     `${a.aisle}-${a.shelf}`.localeCompare(`${b.aisle}-${b.shelf}`),
   );
@@ -24,7 +25,7 @@ export default function PickingPrintView({ order, onClose }: { order: Order; onC
     <div className="print-overlay fixed inset-0 z-[70] overflow-y-auto bg-[#2b3633]/80 backdrop-blur-sm">
       <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[#183b36] px-6 py-3 text-white">
         <div>
-          <p className="text-sm font-semibold">Vista de impresión · Picking {order.id}</p>
+          <p className="text-sm font-semibold">Vista de impresión · {blank ? "Hoja de surtido en blanco" : "Picking"} {order.id}</p>
           <p className="text-[10px] text-white/50">
             Tamaño carta (8.5 × 11 in) · listo para imprimir o guardar como PDF
           </p>
@@ -59,7 +60,7 @@ export default function PickingPrintView({ order, onClose }: { order: Order; onC
             <div className="text-right">
               <p className="text-[19px] font-bold tracking-[0.14em] text-[#2f7468]">HOJA DE SURTIDO</p>
               <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-400">
-                Picking list
+                {blank ? "Para llenar a mano" : "Picking list"}
               </p>
               <p className="mt-2 inline-block rounded-md bg-[#183b36] px-3 py-1 text-[13px] font-bold text-white">
                 {order.id}
@@ -90,7 +91,7 @@ export default function PickingPrintView({ order, onClose }: { order: Order; onC
                 title: "Control",
                 rows: [
                   ["Creada", order.date],
-                  ["Surtida", order.signedAt || "—"],
+                  ["Surtida", blank ? "____ / ____ / ______" : order.signedAt || "—"],
                   ["Prioridad", order.priority],
                 ],
               },
@@ -133,6 +134,23 @@ export default function PickingPrintView({ order, onClose }: { order: Order; onC
             <tbody>
               {items.map((item, index) => {
                 const state = stateOf(item);
+                if (blank)
+                  return (
+                    <tr key={item.id} className={`border-b border-slate-200 ${index % 2 ? "bg-[#f6f8f7]" : ""}`}>
+                      <td className="px-2 py-3 text-center text-slate-500">{index + 1}</td>
+                      <td className="px-2 py-3 font-bold text-[#2f7468]">
+                        {item.aisle}-{item.shelf}
+                      </td>
+                      <td className="px-2 py-3 font-mono text-[8.5px] text-slate-600">{item.sku}</td>
+                      <td className="px-2 py-3 font-medium">{item.name}</td>
+                      <td className="px-2 py-3 text-center text-[11px] font-bold">{item.quantity}</td>
+                      <td className="px-2 py-2 text-center">
+                        <span className="inline-block h-6 w-16 rounded border border-slate-400 bg-white" />
+                      </td>
+                      <td className="px-2 py-3 text-slate-600">{item.unit}</td>
+                      <td className="px-2 py-3 text-center text-[13px] text-slate-400">☐</td>
+                    </tr>
+                  );
                 return (
                   <tr
                     key={item.id}
@@ -173,7 +191,8 @@ export default function PickingPrintView({ order, onClose }: { order: Order; onC
                 Observaciones
               </p>
               <p className="mt-1 leading-relaxed text-slate-600">{order.notes}</p>
-              {shortItems.length > 0 && (
+              {blank && <div className="mt-6 space-y-5">{[0, 1, 2].map((n) => <div key={n} className="border-b border-slate-300" />)}</div>}
+              {!blank && shortItems.length > 0 && (
                 <p className="mt-2 font-semibold text-[#a95845]">
                   Faltantes:{" "}
                   {shortItems
@@ -187,7 +206,7 @@ export default function PickingPrintView({ order, onClose }: { order: Order; onC
                 <tr>
                   <td className="py-0.5 text-slate-500">Partidas completas</td>
                   <td className="py-0.5 text-right font-semibold">
-                    {complete} de {items.length}
+                    {blank ? "____" : complete} de {items.length}
                   </td>
                 </tr>
                 <tr>
@@ -196,12 +215,14 @@ export default function PickingPrintView({ order, onClose }: { order: Order; onC
                 </tr>
                 <tr>
                   <td className="py-0.5 text-slate-500">Unidades surtidas</td>
-                  <td className="py-0.5 text-right font-semibold">{picked}</td>
+                  <td className="py-0.5 text-right font-semibold">{blank ? "________" : picked}</td>
                 </tr>
-                <tr className="bg-[#edf4f2] text-[12px] font-bold text-[#183b36]">
-                  <td className="rounded-l-md px-2 py-1.5">Cumplimiento</td>
-                  <td className="rounded-r-md px-2 py-1.5 text-right">{fillRate}%</td>
-                </tr>
+                {!blank && (
+                  <tr className="bg-[#edf4f2] text-[12px] font-bold text-[#183b36]">
+                    <td className="rounded-l-md px-2 py-1.5">Cumplimiento</td>
+                    <td className="rounded-r-md px-2 py-1.5 text-right">{fillRate}%</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </section>
@@ -209,15 +230,15 @@ export default function PickingPrintView({ order, onClose }: { order: Order; onC
           <section className="mt-auto grid grid-cols-2 gap-14 pt-10 text-center text-[9.5px]">
             <div>
               <div className="flex h-16 items-end justify-center">
-                {order.signature ? (
+                {blank ? null : order.signature ? (
                   <img src={order.signature} alt={`Firma de ${order.signedBy}`} className="max-h-16" />
                 ) : (
                   <span className="font-serif text-xl italic text-[#183b36]">{order.signedBy}</span>
                 )}
               </div>
               <div className="border-t border-slate-400 pt-1.5">
-                <p className="font-semibold">{order.signedBy}</p>
-                <p className="text-slate-500">Responsable de surtido · {order.signedAt}</p>
+                <p className="font-semibold">{blank ? "Surtió" : order.signedBy}</p>
+                <p className="text-slate-500">{blank ? "Nombre, firma, fecha y hora" : `Responsable de surtido · ${order.signedAt}`}</p>
               </div>
             </div>
             <div>

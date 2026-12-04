@@ -847,6 +847,7 @@ function PickingView({
 }) {
   const [signOpen, setSignOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
+  const [blankOpen, setBlankOpen] = useState(false);
 
   const editable = editableStatuses.includes(order.status);
   const signed = Boolean(order.signedBy);
@@ -971,12 +972,11 @@ function PickingView({
         </div>
         <div className="flex gap-2">
           <button
-            className="secondary-button flex items-center gap-2 bg-white disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={!signed}
-            title={signed ? "Imprimir hoja de picking" : "Disponible cuando el surtido esté firmado"}
-            onClick={openPrint}
+            className="secondary-button flex items-center gap-2 bg-white"
+            title={signed ? "Imprimir hoja de picking con lo surtido" : "Hoja para anotar a mano lo surtido y capturarlo después"}
+            onClick={signed ? openPrint : () => setBlankOpen(true)}
           >
-            <Printer size={16} /> Imprimir picking
+            <Printer size={16} /> {signed ? "Imprimir picking" : "Imprimir hoja en blanco"}
           </button>
           {editable && (
             <button
@@ -1286,6 +1286,7 @@ function PickingView({
         />
       )}
       {printOpen && <PickingPrintView order={order} onClose={() => setPrintOpen(false)} />}
+      {blankOpen && <PickingPrintView order={order} blank onClose={() => setBlankOpen(false)} />}
     </>
   );
 }
