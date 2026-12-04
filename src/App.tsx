@@ -1663,7 +1663,7 @@ function App() {
       // Lo cargado es el punto de partida: desde aquí solo se guardan los cambios
       Object.entries(v).forEach(([coleccion, lista]) => sync.fijarBase(coleccion, lista as { id: string }[]));
       sync.fijarBase("productos", products, sinExistencias);
-      productosDesde.current = new Date().toISOString();
+      productosDesde.current = d.productosCursor;
       await prepararFolios(d.empresaId, {
         V: { ids: v.ventas.map((x) => x.id) },
         C: { ids: v.cotizaciones.map((x) => x.id) },

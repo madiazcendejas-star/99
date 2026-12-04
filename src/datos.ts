@@ -54,6 +54,8 @@ export type DatosEmpresa = {
   documentos: Record<string, any[]>;
   /** Hora de la base del último documento cargado: desde ahí se piden los cambios de otros equipos */
   cursor: string;
+  /** Último cambio de existencias que se cargó (hora de la base) */
+  productosCursor: string;
 };
 
 /** Colecciones de la app que se guardan como documentos */
@@ -158,7 +160,8 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     (documentos[d.coleccion] ??= []).push({ id: d.id, datos: d.datos, eliminado: d.eliminado });
     if (d.actualizado_en > cursor) cursor = d.actualizado_en;
   });
-  if (!docs.length) cursor = new Date().toISOString();
+  // Sin documentos todavía: se pide todo desde el principio (no se usa el reloj del equipo, que puede estar adelantado)
+  const productosCursor = productos.reduce((max, p) => (p.actualizado_en && p.actualizado_en > max ? p.actualizado_en : max), new Date(0).toISOString());
   const emp = empresas[0] ?? {};
 
   // ---- Empresa y políticas
@@ -502,6 +505,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
       return completarSurtidoAnterior(conPrecios);
     }),
     movements,
+    productosCursor,
     documentos: Object.fromEntries(Object.entries(documentos).map(([k, v]) => [k, sobreponer([], v)])),
     cursor,
   };
