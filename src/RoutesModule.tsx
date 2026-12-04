@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { TODAY_ISO, TODAY_TEXT, TOMORROW_ISO } from "./entorno";
+import { siguienteFolio } from "./folios";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -262,7 +263,7 @@ export const liquidation = (route: RoutePlan) => {
   return { cash, other, expected, withReceipt, withoutReceipt, mustDeliver, difference };
 };
 
-const saleIdOf = (order?: Order) => order?.source.match(/V-\d+/)?.[0];
+const saleIdOf = (order?: Order) => order?.source.match(/\bV-\d+/)?.[0];
 
 type ListFilter = "Todas" | "Activas" | "Programada" | "En reparto" | "Cerrada";
 
@@ -400,8 +401,7 @@ export default function RoutesModule({
   const buildRoute = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (selectedObjects.length === 0) return;
-    const nextNumber = Math.max(...routes.map((route) => Number(route.id.replace("RT-", ""))), 31) + 1;
-    const id = `RT-${String(nextNumber).padStart(3, "0")}`;
+    const id = siguienteFolio("RT", routes.map((route) => route.id), 3, 31);
     const route: RoutePlan = {
       id,
       date: displayDate(dateISO),

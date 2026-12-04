@@ -249,3 +249,11 @@ export async function guardarColaborador(c: Collaborator) {
   );
   if (c.pin && /^\d{4}$/.test(c.pin)) await rpc("asignar_pin", { p_colaborador: c.id, p_pin: c.pin });
 }
+
+// ------------------------------------------------------------------ Kardex
+/** Movimiento del kardex con id propio: si se manda dos veces, la base lo cuenta una sola vez */
+export type MovimientoKardex = { id: string; producto_id: string; tipo: string; cantidad: number; afecta_apartado: boolean; referencia: string; usuario: string };
+export async function guardarMovimiento(m: MovimientoKardex) {
+  if (!LIVE) return;
+  await insert("inventario_movimientos", { ...m, empresa_id: ctx.empresaId }, { minimal: true });
+}

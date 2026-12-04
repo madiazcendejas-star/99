@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { TODAY_ISO, TODAY_TEXT, idVisible, nuevoId } from "./entorno";
+import { siguienteFolio } from "./folios";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -307,8 +308,7 @@ export default function PurchasesModule({
     return result;
   }, [purchases]);
 
-  const nextId = () =>
-    `OC-${String(Math.max(...purchases.map((po) => Number(po.id.replace("OC-", ""))), 0) + 1).padStart(4, "0")}`;
+  const nextId = () => siguienteFolio("OC", purchases.map((po) => po.id), 4);
 
   const startDraft = (supplierId = "", lines: PurchaseLine[] = [], origin: PurchaseOrder["origin"] = "Manual") => {
     const supplier = supplierOf(supplierId);

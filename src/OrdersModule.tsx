@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { TODAY_TEXT } from "./entorno";
+import { siguienteFolio } from "./folios";
 import { useEffect, useRef } from "react";
 import PickingPrintView from "./PickingDocument";
 import { staff } from "./staff";
@@ -1576,9 +1577,8 @@ function NewOrderModal({
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const nextNumber = Math.max(...orders.filter((order) => order.id.startsWith("OS-")).map((order) => Number(order.id.replace("OS-", "")))) + 1;
     onCreate({
-      id: `OS-${String(nextNumber).padStart(4, "0")}`,
+      id: siguienteFolio("OS", orders.map((order) => order.id), 4),
       source: source || "Captura manual",
       customer,
       date: "18 nov 2026 · 12:18",

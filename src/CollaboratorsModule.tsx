@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { TODAY_ISO, idVisible, nuevoId } from "./entorno";
+import { siguienteFolio } from "./folios";
 import {
   ArrowUpRight,
   BadgeDollarSign,
@@ -730,7 +731,7 @@ export default function CollaboratorsModule({
           cashOpen={cashOpen}
           onClose={() => setAdvanceOpen(false)}
           onSave={(a, cash) => {
-            onSaveAdvance({ ...a, id: `AD-${String(advances.length + 1).padStart(3, "0")}` }, cash);
+            onSaveAdvance({ ...a, id: siguienteFolio("AD", advances.map((x) => x.id), 3) }, cash);
             setAdvanceOpen(false);
           }}
         />

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DETAIL_FROM, LIVE, TODAY_ISO, TODAY_TEXT, fechaCorta, fechaTexto, nuevoId } from "./entorno";
+import { siguienteFolio } from "./folios";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -57,6 +58,9 @@ import CompanyLogo from "./CompanyLogo";
 import { LockScreen, LoginScreen, type LoginUser } from "./LoginScreen";
 import { auth, signUp } from "./supabase";
 import { cargarEmpresa } from "./datos";
+import * as sync from "./sync";
+import { prepararFolios } from "./folios";
+import { select as dbSelect } from "./supabase";
 import * as db from "./guardar";
 import { listForCustomer, listName, priceFor, pricesOf } from "./pricing";
 import { applyConfig, company, initialCompany, initialPolicies, policies, type CompanyConfig, type Policies } from "./config";
@@ -151,6 +155,9 @@ type ConvertOptions = {
 
 const shortDate = fechaCorta;
 const fullDate = fechaTexto;
+/** Campos del producto que se guardan desde la app (la existencia la lleva el kardex) */
+const sinExistencias = ({ stock: _s, reserved: _r, ...resto }: InventoryProduct) => resto;
+
 const addDays = (iso: string, days: number) => {
   const date = new Date(`${iso}T12:00:00`);
   date.setDate(date.getDate() + days);
@@ -1562,7 +1569,7 @@ function App() {
     setLocked(false);
     setProfileOpen(false);
     if (LIVE) {
-      auth.signOut();
+      void sync.mandarYa().finally(() => auth.signOut());
       setLiveState({ status: "idle" });
     }
   };
@@ -1576,16 +1583,99 @@ function App() {
     try {
       const d = await cargarEmpresa(userId);
       await db.prepararGuardado(d.empresaId);
+      sync.iniciar(d.empresaId, d.cursor);
+      // Cambios de este equipo que no alcanzaron a guardarse (sin internet o página cerrada): van encima
+      const locales = sync.pendientesLocales();
+      const encima = <T extends { id: string }>(coleccion: string, lista: T[]): T[] => {
+        const mios = locales.filter((x) => x.coleccion === coleccion);
+        if (!mios.length) return lista;
+        return sync.aplicar(lista, { guardar: mios.filter((x) => !x.eliminado).map((x) => x.datos as T), quitar: mios.filter((x) => x.eliminado).map((x) => x.id) });
+      };
+      const doc = <T,>(coleccion: string): T[] => encima(coleccion, (d.documentos[coleccion] ?? []) as (T & { id: string })[]) as T[];
+      // Existencias: lo de la base más los movimientos de este equipo que siguen sin mandarse
+      const deltas = new Map<string, { stock: number; reserved: number }>();
+      locales.filter((x) => x.coleccion === "kardex").forEach((x) => {
+        const m = x.datos as db.MovimientoKardex;
+        const t = deltas.get(m.producto_id) ?? { stock: 0, reserved: 0 };
+        if (m.afecta_apartado) t.reserved += m.cantidad;
+        else t.stock += m.cantidad;
+        deltas.set(m.producto_id, t);
+      });
+      const productosLocales = new Map(locales.filter((x) => x.coleccion === "productos").map((x) => [x.id, x.datos as InventoryProduct]));
+      const products = d.products.map((p) => {
+        const t = deltas.get(p.id);
+        const local = productosLocales.get(p.id);
+        const base = local ? { ...local, stock: p.stock, reserved: p.reserved } : p;
+        return t ? { ...base, stock: base.stock + t.stock, reserved: Math.max(0, base.reserved + t.reserved) } : base;
+      });
+      const v = {
+        ventas: encima("ventas", d.sales),
+        cotizaciones: encima("cotizaciones", d.quotes.map((q) => applyExpiry(q as Quote))),
+        compras: encima("compras", d.purchases),
+        ordenes: encima("ordenes", d.orders),
+        clientes: encima("clientes", d.customers),
+        proveedores: encima("proveedores", d.suppliers),
+        rutas: doc<RoutePlan>("rutas"),
+        devoluciones: doc<SaleReturn>("devoluciones"),
+        caja: doc<CashSession>("caja"),
+        apartados: doc<Layaway>("apartados"),
+        monedero: doc<WalletMovement>("monedero"),
+        pedidosEspeciales: doc<SpecialOrder>("pedidosEspeciales"),
+        gastosFijos: d.documentos.gastosFijos ? doc<FixedExpense>("gastosFijos") : defaultFixedExpenses,
+        kits: doc<Kit>("kits"),
+        anticipos: doc<Advance>("anticipos"),
+        nomina: doc<PayrollRun>("nomina"),
+        cuentas: doc<BankAccount>("cuentas"),
+        terminales: doc<Terminal>("terminales"),
+        movBancarios: doc<BankMovement>("movBancarios"),
+        ajustesBanco: doc<BankOverride & { id: string }>("ajustesBanco"),
+        ajustes: doc<{ id: string; value: number }>("ajustes"),
+      };
       setCompanyCfg(d.company);
       setPolicyCfg(d.policies);
       setRoles(d.roles);
       setCollaborators(d.collaborators);
-      setInventoryProducts(d.products);
-      setCustomers(d.customers);
-      setSuppliers(d.suppliers);
-      setSales(d.sales);
-      setQuotes(d.quotes.map((q) => applyExpiry(q as Quote)));
-      setPurchases(d.purchases);
+      setInventoryProducts(products);
+      setMovements(d.movements);
+      setCustomers(v.clientes);
+      setSuppliers(v.proveedores);
+      setSales(v.ventas);
+      setQuotes(v.cotizaciones);
+      setPurchases(v.compras);
+      setOrders(v.ordenes);
+      setRoutePlans(v.rutas);
+      setReturns(v.devoluciones);
+      setCashSessions(v.caja);
+      setLayaways(v.apartados);
+      setWalletMovements(v.monedero);
+      setSpecialOrders(v.pedidosEspeciales);
+      setFixedExpenses(v.gastosFijos);
+      setKits(v.kits);
+      setAdvances(v.anticipos);
+      setPayrollRuns(v.nomina);
+      setBankAccounts(v.cuentas);
+      setTerminals(v.terminales);
+      setManualBank(v.movBancarios);
+      setBankOverrides(Object.fromEntries(v.ajustesBanco.map(({ id, ...o }) => [id, o as BankOverride])));
+      const tasa = v.ajustes.find((a) => a.id === "socialRate");
+      if (tasa) setSocialRate(tasa.value);
+      // Lo cargado es el punto de partida: desde aquí solo se guardan los cambios
+      Object.entries(v).forEach(([coleccion, lista]) => sync.fijarBase(coleccion, lista as { id: string }[]));
+      sync.fijarBase("productos", products, sinExistencias);
+      productosDesde.current = new Date().toISOString();
+      await prepararFolios(d.empresaId, {
+        V: { ids: v.ventas.map((x) => x.id) },
+        C: { ids: v.cotizaciones.map((x) => x.id) },
+        OS: { ids: v.ordenes.map((x) => x.id) },
+        RE: { ids: v.ordenes.map((x) => x.id), minimo: 10 },
+        PE: { ids: v.pedidosEspeciales.map((x) => x.id) },
+        OC: { ids: v.compras.map((x) => x.id) },
+        CJ: { ids: v.caja.map((x) => x.id) },
+        DV: { ids: v.devoluciones.map((x) => x.id) },
+        AP: { ids: v.apartados.map((x) => x.id) },
+        RT: { ids: v.rutas.map((x) => x.id), minimo: 31 },
+        AD: { ids: v.anticipos.map((x) => x.id) },
+      });
       setCurrentUserId(d.usuarioId);
       setSessionUserId(d.usuarioId);
       setDeviceReady(true);
@@ -1625,6 +1715,128 @@ function App() {
     if (s) auth.refresh().then((r) => (r ? loadLive(r.user.id) : setLiveState({ status: "idle" })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // ---------- Modo conectado: guardado automático y cambios de otros equipos ----------
+  const [guardado, setGuardado] = useState<sync.EstadoGuardado>({ pendientes: 0, error: "", guardando: false });
+  const productosDesde = useRef("");
+  const colaboradoresRef = useRef(collaborators);
+  colaboradoresRef.current = collaborators;
+  useEffect(() => {
+    if (!LIVE) return;
+    sync.registrarEscritor<InventoryProduct>("productos", (p) => db.guardarProducto(p));
+    sync.registrarEscritor<Customer>("clientes", (c) => db.guardarCliente(c, colaboradoresRef.current));
+    sync.registrarEscritor<Supplier>("proveedores", (x) => db.guardarProveedor(x));
+    sync.registrarEscritor<db.MovimientoKardex>("kardex", (m) => db.guardarMovimiento(m));
+    const quitar = sync.alCambiarEstado(setGuardado);
+    // Avisa antes de cerrar la página si hay cambios sin guardar
+    const antesDeCerrar = (e: BeforeUnloadEvent) => {
+      if (!sync.hayPendientes()) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", antesDeCerrar);
+    return () => {
+      quitar();
+      window.removeEventListener("beforeunload", antesDeCerrar);
+    };
+  }, []);
+  const listo = LIVE && liveState.status === "ready";
+  useEffect(() => void (listo && sync.detectar("ventas", sales)), [listo, sales]);
+  useEffect(() => void (listo && sync.detectar("cotizaciones", quotes)), [listo, quotes]);
+  useEffect(() => void (listo && sync.detectar("compras", purchases)), [listo, purchases]);
+  useEffect(() => void (listo && sync.detectar("ordenes", orders)), [listo, orders]);
+  useEffect(() => void (listo && sync.detectar("rutas", routePlans)), [listo, routePlans]);
+  useEffect(() => void (listo && sync.detectar("devoluciones", returns)), [listo, returns]);
+  useEffect(() => void (listo && sync.detectar("clientes", customers, { sinBajas: true })), [listo, customers]);
+  useEffect(() => void (listo && sync.detectar("proveedores", suppliers, { sinBajas: true })), [listo, suppliers]);
+  useEffect(() => void (listo && sync.detectar("caja", cashSessions)), [listo, cashSessions]);
+  useEffect(() => void (listo && sync.detectar("apartados", layaways)), [listo, layaways]);
+  useEffect(() => void (listo && sync.detectar("monedero", walletMovements)), [listo, walletMovements]);
+  useEffect(() => void (listo && sync.detectar("pedidosEspeciales", specialOrders)), [listo, specialOrders]);
+  useEffect(() => void (listo && sync.detectar("gastosFijos", fixedExpenses)), [listo, fixedExpenses]);
+  useEffect(() => void (listo && sync.detectar("kits", kits)), [listo, kits]);
+  useEffect(() => void (listo && sync.detectar("anticipos", advances)), [listo, advances]);
+  useEffect(() => void (listo && sync.detectar("nomina", payrollRuns)), [listo, payrollRuns]);
+  useEffect(() => void (listo && sync.detectar("cuentas", bankAccounts)), [listo, bankAccounts]);
+  useEffect(() => void (listo && sync.detectar("terminales", terminals)), [listo, terminals]);
+  useEffect(() => void (listo && sync.detectar("movBancarios", manualBank)), [listo, manualBank]);
+  useEffect(
+    () => void (listo && sync.detectar("ajustesBanco", Object.entries(bankOverrides).map(([id, o]) => ({ ...o, id })))),
+    [listo, bankOverrides],
+  );
+  useEffect(() => void (listo && sync.detectar("ajustes", [{ id: "socialRate", value: socialRate } as { id: string }])), [listo, socialRate]);
+  useEffect(() => void (listo && sync.detectar("productos", inventoryProducts, { soloTabla: true, normalizar: sinExistencias })), [listo, inventoryProducts]);
+  // Cada 15 segundos: lo que guardaron otros equipos (ventas, caja, rutas…) y las existencias
+  useEffect(() => {
+    if (!listo) return;
+    let activo = true;
+    const traer = async () => {
+      try {
+        const c = await sync.traerCambios();
+        if (!activo) return;
+        if (c.size) {
+          setSales((l) => sync.aplicar(l, c.get("ventas")));
+          setQuotes((l) => sync.aplicar(l, c.get("cotizaciones")));
+          setPurchases((l) => sync.aplicar(l, c.get("compras")));
+          setOrders((l) => sync.aplicar(l, c.get("ordenes")));
+          setRoutePlans((l) => sync.aplicar(l, c.get("rutas")));
+          setReturns((l) => sync.aplicar(l, c.get("devoluciones")));
+          setCustomers((l) => sync.aplicar(l, c.get("clientes")));
+          setSuppliers((l) => sync.aplicar(l, c.get("proveedores")));
+          setCashSessions((l) => sync.aplicar(l, c.get("caja")));
+          setLayaways((l) => sync.aplicar(l, c.get("apartados")));
+          setWalletMovements((l) => sync.aplicar(l, c.get("monedero"), false));
+          setSpecialOrders((l) => sync.aplicar(l, c.get("pedidosEspeciales")));
+          setFixedExpenses((l) => sync.aplicar(l, c.get("gastosFijos"), false));
+          setKits((l) => sync.aplicar(l, c.get("kits"), false));
+          setAdvances((l) => sync.aplicar(l, c.get("anticipos")));
+          setPayrollRuns((l) => sync.aplicar(l, c.get("nomina")));
+          setBankAccounts((l) => sync.aplicar(l, c.get("cuentas"), false));
+          setTerminals((l) => sync.aplicar(l, c.get("terminales"), false));
+          setManualBank((l) => sync.aplicar(l, c.get("movBancarios")));
+          const ab = c.get("ajustesBanco");
+          if (ab)
+            setBankOverrides((o) => {
+              const n = { ...o };
+              ab.quitar.forEach((id) => delete n[id]);
+              ab.guardar.forEach(({ id, ...x }) => (n[id] = x as BankOverride));
+              return n;
+            });
+          const tasa = c.get("ajustes")?.guardar.find((a) => a.id === "socialRate") as { value: number } | undefined;
+          if (tasa) setSocialRate(tasa.value);
+        }
+        // Existencias que cambiaron en otros equipos (si este equipo no tiene movimientos sin mandar)
+        if (!sync.hayPendientes() && productosDesde.current) {
+          const desde = new Date(new Date(productosDesde.current).getTime() - 30_000).toISOString();
+          const filas = await dbSelect<{ id: string; existencia: number; apartado: number; actualizado_en: string }>(
+            "productos",
+            `select=id,existencia,apartado,actualizado_en&actualizado_en=gt.${encodeURIComponent(desde)}`,
+          );
+          if (!activo || sync.hayPendientes()) return;
+          filas.forEach((f) => {
+            if (f.actualizado_en > productosDesde.current) productosDesde.current = f.actualizado_en;
+          });
+          if (filas.length) {
+            const porId = new Map(filas.map((f) => [f.id, f]));
+            setInventoryProducts((l) =>
+              l.map((p) => {
+                const f = porId.get(p.id);
+                return f && (Number(f.existencia) !== p.stock || Number(f.apartado) !== p.reserved)
+                  ? { ...p, stock: Number(f.existencia), reserved: Number(f.apartado) }
+                  : p;
+              }),
+            );
+          }
+        }
+      } catch {
+        /* sin conexión: se intenta en la siguiente vuelta */
+      }
+    };
+    const timer = window.setInterval(traer, 15_000);
+    return () => {
+      activo = false;
+      window.clearInterval(timer);
+    };
+  }, [listo]);
   // Si al colaborador le quitan el acceso o lo dan de baja, su sesión se cierra
   useEffect(() => {
     if (sessionUserId && !loginUsers.some((u) => u.id === sessionUserId)) logout();
@@ -1797,10 +2009,10 @@ function App() {
 
 
   const handleCreateQuote = (result: QuoteBuilderResult) => {
-    const nextNumber = Math.max(...quotes.map((quote) => Number(quote.id.replace("C-", "")))) + 1;
+    const quoteId = siguienteFolio("C", quotes.map((quote) => quote.id), 4);
     setQuotes((items) => [
       {
-        id: `C-${nextNumber}`,
+        id: quoteId,
         client: result.customer.businessName,
         contact: result.customer.contactName,
         phone: result.customer.phone,
@@ -1826,7 +2038,7 @@ function App() {
     navigate("Cotizaciones");
     setQuoteOpen(false);
     setQuoteCustomer(null);
-    showToast(`Cotización C-${nextNumber} creada correctamente`);
+    showToast(`Cotización ${quoteId} creada correctamente`);
   };
 
   // ---------- Kardex ----------
@@ -1843,7 +2055,7 @@ function App() {
         const changesStock = ["Entrada", "Salida", "Ajuste", "Merma"].includes(entry.kind);
         if (product && changesStock) running[entry.sku] = (running[entry.sku] ?? product.stock) + entry.qty;
         return {
-          id: `mv-${Date.now()}-${index}`,
+          id: nuevoId(`mv-${Date.now()}-${index}`),
           date: movementStamp(),
           user: user.name,
           ...entry,
@@ -1851,6 +2063,21 @@ function App() {
         };
       })
       .filter((entry) => inventoryProducts.some((product) => product.sku === entry.sku));
+    if (LIVE)
+      created.forEach((entry) => {
+        const product = inventoryProducts.find((item) => item.sku === entry.sku)!;
+        const apartado = entry.kind === "Apartado" || entry.kind === "Liberación";
+        const m: db.MovimientoKardex = {
+          id: entry.id,
+          producto_id: product.id,
+          tipo: entry.kind,
+          cantidad: apartado ? (entry.kind === "Liberación" ? -Math.abs(entry.qty) : Math.abs(entry.qty)) : entry.qty,
+          afecta_apartado: apartado,
+          referencia: entry.reference,
+          usuario: entry.user,
+        };
+        sync.encolar("kardex", m.id, m);
+      });
     if (created.length) setMovements((items) => [...created.reverse(), ...items]);
   };
 
@@ -1872,16 +2099,6 @@ function App() {
                   : item.cost,
               supplier: input.kind === "Entrada" && input.supplier ? input.supplier : item.supplier,
             },
-      ),
-    );
-    guarda(() =>
-      db.movimientoInventario(
-        product,
-        input.kind === "Conteo" ? "Ajuste" : input.kind,
-        qty,
-        input.kind === "Entrada" ? `Compra · ${input.reference}${input.supplier ? ` · ${input.supplier}` : ""}` : input.kind === "Conteo" ? "Conteo físico" : "Merma",
-        user.name,
-        input.kind === "Entrada" ? (product.stock * product.cost + input.qty * input.unitCost) / Math.max(1, product.stock + input.qty) : undefined,
       ),
     );
     recordMovements([
@@ -1916,9 +2133,7 @@ function App() {
 
   /** La compra llegó: se genera la orden de recepción en Órdenes para que almacén le dé entrada */
   const sendPurchaseToWarehouse = (po: PurchaseOrder) => {
-    const next =
-      Math.max(10, ...orders.filter((order) => order.id.startsWith("RE-")).map((order) => Number(order.id.replace("RE-", "")))) + 1;
-    const id = `RE-${String(next).padStart(4, "0")}`;
+    const id = siguienteFolio("RE", orders.map((order) => order.id), 4, 10);
     const reception: Order = {
       id,
       kind: "Recepción",
@@ -2015,8 +2230,8 @@ function App() {
   const updateSpecial = (id: string, changes: Partial<SpecialOrder>) =>
     setSpecialOrders((items) => items.map((order) => (order.id === id ? { ...order, ...changes } : order)));
   const createSpecialOrder = (data: NewSpecialOrder) => {
-    const number = Math.max(0, ...specialOrders.map((order) => Number(order.id.replace("PE-", "")))) + 1;
-    const id = `PE-${String(number).padStart(4, "0")}`;
+    const id = siguienteFolio("PE", specialOrders.map((order) => order.id), 4);
+    const number = Number(id.slice(3));
     const order: SpecialOrder = {
       ...data,
       id,
@@ -2041,7 +2256,7 @@ function App() {
   const specialToPurchase = (id: string) => {
     const sp = specialOrders.find((order) => order.id === id);
     if (!sp) return;
-    const poId = `OC-${String(Math.max(...purchases.map((po) => Number(po.id.replace("OC-", ""))), 0) + 1).padStart(4, "0")}`;
+    const poId = siguienteFolio("OC", purchases.map((po) => po.id), 4);
     const stamp = `${fullDate(TODAY_ISO)} · ${nowTime()}`;
     setPurchases((items) => [
       {
@@ -2083,7 +2298,7 @@ function App() {
     const sp = specialOrders.find((order) => order.id === id);
     if (!sp) return;
     const remaining = specialBalance(sp);
-    const saleId = `V-${Math.max(...sales.map((sale) => Number(sale.id.replace("V-", "")))) + 1}`;
+    const saleId = siguienteFolio("V", sales.map((sale) => sale.id), 4);
     setSales((items) => [
       {
         id: saleId,
@@ -2239,10 +2454,10 @@ function App() {
       ),
     );
   const openCashSession = (fund: number) => {
-    const next = Math.max(...cashSessions.map((session) => Number(session.id.replace("CJ-", ""))), 0) + 1;
+    const cashId = siguienteFolio("CJ", cashSessions.map((session) => session.id), 4);
     setCashSessions((items) => [
       {
-        id: `CJ-${String(next).padStart(4, "0")}`,
+        id: cashId,
         register: "Caja 01",
         cashier: user.name,
         dateISO: TODAY_ISO,
@@ -2294,10 +2509,9 @@ function App() {
 
   // ---------- Devoluciones ----------
   const registerReturn = (data: Omit<SaleReturn, "id" | "date" | "time" | "user" | "cashSessionId">) => {
-    const next = Math.max(0, ...returns.map((ret) => Number(ret.id.replace("DV-", "")))) + 1;
     const ret: SaleReturn = {
       ...data,
-      id: `DV-${String(next).padStart(4, "0")}`,
+      id: siguienteFolio("DV", returns.map((r) => r.id), 4),
       date: fullDate(TODAY_ISO),
       time: nowTime(),
       user: user.name,
@@ -2485,8 +2699,7 @@ function App() {
     recordMovements(parts.map((p) => ({ sku: p.sku, kind: sign > 0 ? ("Apartado" as const) : ("Liberación" as const), qty: p.quantity, reference })));
   };
   const createLayaway = (data: NewLayaway) => {
-    const number = Math.max(0, ...layaways.map((l) => Number(l.id.replace("AP-", "")))) + 1;
-    const id = `AP-${String(number).padStart(4, "0")}`;
+    const id = siguienteFolio("AP", layaways.map((l) => l.id), 4);
     ensureCustomer(data.client, data.phone);
     setLayaways((items) => [
       {
@@ -2522,8 +2735,8 @@ function App() {
       return;
     }
     // Liquidado: se genera la venta y la orden de surtido (el material ya estaba apartado)
-    const saleId = `V-${Math.max(...sales.map((sale) => Number(sale.id.replace("V-", "")))) + 1}`;
-    const orderId = `OS-${String(Math.max(...orders.filter((o) => o.id.startsWith("OS-")).map((o) => Number(o.id.replace("OS-", "")))) + 1).padStart(4, "0")}`;
+    const saleId = siguienteFolio("V", sales.map((sale) => sale.id), 4);
+    const orderId = siguienteFolio("OS", orders.map((o) => o.id), 4);
     setSales((items) => [
       {
         id: saleId,
@@ -2606,9 +2819,7 @@ function App() {
     const due = pendingAmount(sale);
     const counter = due <= 0;
     const time = nowTime();
-    const orderId = `OS-${String(
-      Math.max(...orders.filter((order) => order.id.startsWith("OS-")).map((order) => Number(order.id.replace("OS-", "")))) + 1,
-    ).padStart(4, "0")}`;
+    const orderId = siguienteFolio("OS", orders.map((order) => order.id), 4);
     setSales((items) => [{ ...sale, orderId }, ...items]);
     setOrders((items) => [
       {
@@ -2677,10 +2888,8 @@ function App() {
   // Convierte una cotización en venta (pedido) + orden de surtido y reserva el stock
   const convertQuote = (quote: Quote, options: ConvertOptions) => {
     const time = nowTime();
-    const saleId = `V-${Math.max(...sales.map((sale) => Number(sale.id.replace("V-", "")))) + 1}`;
-    const orderId = `OS-${String(
-      Math.max(...orders.map((order) => Number(order.id.replace("OS-", "")))) + 1,
-    ).padStart(4, "0")}`;
+    const saleId = siguienteFolio("V", sales.map((sale) => sale.id), 4);
+    const orderId = siguienteFolio("OS", orders.map((order) => order.id), 4);
     const lines = explode(quote.lines || []) as (QuoteLine & { kitName?: string })[];
     setSales((items) => [
       {
@@ -2795,7 +3004,14 @@ function App() {
     <div ref={topRef} className="min-h-screen bg-[#f4f7f6] text-[#162523]">
       {LIVE && (
         <div className="relative z-[60] bg-[#183b36] px-4 py-1.5 text-center text-[11px] font-medium text-white/80">
-          Datos reales de <strong className="text-[#b8f34a]">{companyCfg.commercialName}</strong> · versión de prueba · ya se guardan productos, inventario, clientes, proveedores, colaboradores y configuración; ventas, caja y cotizaciones todavía no.
+          <strong className="text-[#b8f34a]">{companyCfg.commercialName}</strong> ·{" "}
+          {guardado.error ? (
+            <span className="text-amber-300">⚠ {guardado.error} {guardado.pendientes > 0 && `· ${guardado.pendientes} cambio(s) esperando; no cierres esta página`}</span>
+          ) : guardado.pendientes > 0 || guardado.guardando ? (
+            <span>Guardando {guardado.pendientes || ""} cambio(s)…</span>
+          ) : (
+            <span>Todo guardado</span>
+          )}
         </div>
       )}
       {locked && (

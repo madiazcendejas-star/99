@@ -4,7 +4,8 @@ import type { CompanyConfig, Policies, PriceList } from "./config";
 import { initialPolicies } from "./config";
 import type { Customer, CustomerType } from "./CustomersModule";
 import { fechaTexto } from "./entorno";
-import type { InventoryProduct } from "./InventoryModule";
+import type { InventoryProduct, StockMovement } from "./InventoryModule";
+import type { Order, OrderItem, OrderStatus } from "./OrdersModule";
 import type { PurchaseOrder, PurchaseStatus, Supplier } from "./PurchasesModule";
 import { ALL_PERMISSIONS, type PermissionKey, type Role } from "./RolesModule";
 import type { PayMethod, Sale } from "./SalesModule";
@@ -47,7 +48,30 @@ export type DatosEmpresa = {
   sales: Sale[];
   quotes: QuoteData[];
   purchases: PurchaseOrder[];
+  orders: Order[];
+  movements: StockMovement[];
+  /** Documentos guardados por la app (ventas, caja, rutas…), por colección */
+  documentos: Record<string, any[]>;
+  /** Hora de la base del último documento cargado: desde ahí se piden los cambios de otros equipos */
+  cursor: string;
 };
+
+/** Colecciones de la app que se guardan como documentos */
+export const COLECCIONES = [
+  "ventas", "cotizaciones", "compras", "ordenes", "rutas", "devoluciones", "clientes", "proveedores", "caja",
+  "apartados", "monedero", "pedidosEspeciales", "gastosFijos", "kits", "anticipos", "nomina", "cuentas",
+  "terminales", "movBancarios", "ajustesBanco", "ajustes",
+] as const;
+export type Coleccion = (typeof COLECCIONES)[number];
+
+/** Pone encima de la lista migrada los documentos guardados por la app (mismo id = versión nueva) */
+export function sobreponer<T extends { id: string }>(base: T[], docs: { id: string; datos: T; eliminado: boolean }[] = []): T[] {
+  if (!docs.length) return base;
+  const porId = new Map(docs.map((d) => [d.id, d]));
+  const resultado = base.filter((b) => !porId.get(b.id)?.eliminado).map((b) => (porId.has(b.id) ? porId.get(b.id)!.datos : b));
+  const nuevos = docs.filter((d) => !d.eliminado && !base.some((b) => b.id === d.id)).map((d) => d.datos);
+  return [...nuevos, ...resultado];
+}
 
 const num = (v: unknown) => (v === null || v === undefined || v === "" ? 0 : Number(v));
 const hora = (ts?: string) => (ts ? new Date(ts).toTimeString().slice(0, 5) : "");
@@ -93,7 +117,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
   const e = yo.empresa_id as string;
   const porEmpresa = `empresa_id=eq.${e}`;
 
-  const [empresas, roles, colabs, listas, categorias, proveedores, productos, clientes, ventas, cotizaciones, compras] = await Promise.all([
+  const [empresas, roles, colabs, listas, categorias, proveedores, productos, clientes, ventas, cotizaciones, compras, ordenes, kardex, docs] = await Promise.all([
     select<Row>("empresas", `select=*&id=eq.${e}`),
     select<Row>("roles", `select=*&${porEmpresa}`),
     select<Row>("colaboradores_directorio", `select=*&${porEmpresa}`),
@@ -105,7 +129,18 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     select<Row>("ventas", `select=*,venta_partidas(*),venta_pagos(*)&${porEmpresa}&order=fecha.desc`),
     select<Row>("cotizaciones", `select=*,cotizacion_partidas(*)&${porEmpresa}&order=creado_en.desc`),
     select<Row>("compras", `select=*,compra_partidas(*)&${porEmpresa}&order=fecha_compra.desc`),
+    select<Row>("ordenes_surtido", `select=*&${porEmpresa}&order=creado_en.desc`),
+    select<Row>("inventario_movimientos", `select=id,producto_id,tipo,cantidad,existencia_nueva,afecta_apartado,referencia,usuario,creado_en&${porEmpresa}&order=creado_en.desc&limit=3000`),
+    // Si la base todavía no tiene la actualización 0003, se entra igual (y el aviso de guardado lo indica)
+    select<Row>("documentos", `select=coleccion,id,datos,eliminado,actualizado_en&${porEmpresa}&order=actualizado_en`).catch(() => [] as Row[]),
   ]);
+  const documentos: Record<string, { id: string; datos: any; eliminado: boolean }[]> = {};
+  let cursor = new Date(0).toISOString();
+  docs.forEach((d) => {
+    (documentos[d.coleccion] ??= []).push({ id: d.id, datos: d.datos, eliminado: d.eliminado });
+    if (d.actualizado_en > cursor) cursor = d.actualizado_en;
+  });
+  if (!docs.length) cursor = new Date().toISOString();
   const emp = empresas[0] ?? {};
 
   // ---- Empresa y políticas
@@ -254,14 +289,12 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     } as Sale;
   });
 
-  // ---- Clientes (saldo y compras calculados de sus ventas)
+  // ---- Clientes (saldo y compras calculados de sus ventas, migradas y nuevas)
+  const todasVentas = sobreponer(sales, documentos.ventas);
   const ventasPorCliente = new Map<string, Sale[]>();
-  ventas.forEach((v, i) => {
-    if (!v.cliente_id) return;
-    ventasPorCliente.set(v.cliente_id, [...(ventasPorCliente.get(v.cliente_id) ?? []), sales[i]]);
-  });
-  const customers: Customer[] = clientes.map((c) => {
-    const propias = (ventasPorCliente.get(c.id) ?? []).filter((s) => s.status !== "Cancelada");
+  todasVentas.forEach((v) => ventasPorCliente.set(v.client, [...(ventasPorCliente.get(v.client) ?? []), v]));
+  const clientesBase: Customer[] = clientes.map((c) => {
+    const propias = (ventasPorCliente.get(c.nombre) ?? []).filter((s) => s.status !== "Cancelada");
     const saldo = propias.reduce((s, v) => s + pendingAmount(v), 0) + num(c.saldo_inicial);
     const tipo: CustomerType = c.tipo === "Mayorista" || c.tipo === "Contratista" ? c.tipo : "Mostrador";
     return {
@@ -293,6 +326,12 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
       zone: c.zona ?? undefined,
       salesRep: colabName.get(c.vendedor_id),
     };
+  });
+  // Los clientes guardados por la app conservan su monedero; el saldo siempre sale de las ventas
+  const customers = sobreponer(clientesBase, documentos.clientes).map((c) => {
+    const propias = (ventasPorCliente.get(c.businessName) ?? []).filter((s) => s.status !== "Cancelada");
+    const saldo = propias.reduce((s, v) => s + pendingAmount(v), 0) + num(clientes.find((x) => x.id === c.id)?.saldo_inicial);
+    return { ...c, balance: saldo, status: saldo > 0 ? ("Con saldo" as const) : c.status === "Con saldo" ? ("Activo" as const) : c.status };
   });
 
   // ---- Cotizaciones
@@ -349,5 +388,86 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     };
   });
 
-  return { empresaId: e, usuarioId: yo.id, company, policies, roles: appRoles, collaborators, products, customers, suppliers, sales, quotes, purchases };
+  // ---- Órdenes de surtido migradas (pedidos del sistema anterior)
+  const prodPorId = new Map(products.map((p) => [p.id, p]));
+  const prodPorSku = new Map(products.map((p) => [p.sku, p]));
+  const cotFolio = new Map(cotizaciones.map((q) => [q.id, q.folio as string]));
+  const estadoOrden = (e?: string): OrderStatus =>
+    e === "Entregada" ? "Entregada" : e === "Cancelada" ? "Cancelada" : e === "Lista" ? "Lista" : "Pendiente";
+  const orders: Order[] = ordenes.map((o) => {
+    const iso = isoLocal(o.creado_en);
+    const partidas = (Array.isArray(o.partidas) ? o.partidas : []) as Row[];
+    const items: OrderItem[] = partidas.map((i, n) => {
+      const prod = prodPorId.get(i.producto_id ?? i.id) ?? prodPorSku.get(i.sku);
+      return {
+        id: `${o.folio}-${n + 1}`,
+        sku: prod?.sku ?? i.sku ?? "",
+        name: i.nombre ?? prod?.name ?? "Partida",
+        quantity: num(i.cantidad) || 1,
+        unit: i.unidad_medida ?? prod?.saleUnit ?? "pieza",
+        aisle: prod?.aisle ?? "",
+        shelf: prod?.shelf ?? "",
+        available: prod ? prod.stock - prod.reserved : 0,
+        picked: o.estado === "Lista" || o.estado === "Entregada",
+        issue: false,
+      };
+    });
+    const cot = o.cotizacion_id ? cotFolio.get(o.cotizacion_id) : undefined;
+    return {
+      id: o.folio,
+      kind: o.tipo === "Recepción" ? "Recepción" : "Surtido",
+      source: cot ? `Cotización ${cot} · Pedido del sistema anterior` : "Pedido del sistema anterior",
+      customer: o.cliente_datos?.nombre ?? o.cliente_datos?.razon_social ?? "Cliente",
+      date: fechaTexto(iso),
+      requiredAt: fechaTexto(iso),
+      status: estadoOrden(o.estado),
+      priority: "Normal",
+      fulfillment: o.entrega === "Mostrador" ? "Recoge en mostrador" : "Ruta",
+      picker: o.surtido_por ?? undefined,
+      notes: "",
+      items,
+      deliveredAt: o.entregado_en ? fechaTexto(isoLocal(o.entregado_en)) : undefined,
+    };
+  });
+
+  // ---- Kardex reciente
+  const tipoKardex = (t: string, cantidad: number, apartado: boolean): StockMovement["kind"] => {
+    if (apartado) return cantidad >= 0 ? "Apartado" : "Liberación";
+    if (["Entrada", "Salida", "Ajuste", "Merma", "Apartado", "Liberación"].includes(t)) return t as StockMovement["kind"];
+    return cantidad >= 0 ? "Entrada" : "Salida";
+  };
+  const movements: StockMovement[] = kardex
+    .filter((m) => prodPorId.has(m.producto_id))
+    .map((m) => {
+      const cantidad = num(m.cantidad);
+      return {
+        id: m.id,
+        sku: prodPorId.get(m.producto_id)!.sku,
+        date: `${fechaTexto(isoLocal(m.creado_en))} · ${hora(m.creado_en)}`,
+        kind: tipoKardex(m.tipo, cantidad, !!m.afecta_apartado),
+        qty: m.afecta_apartado ? Math.abs(cantidad) : cantidad,
+        stockAfter: m.afecta_apartado ? undefined : num(m.existencia_nueva),
+        reference: m.referencia ?? m.tipo ?? "",
+        user: m.usuario ?? "",
+      };
+    });
+
+  return {
+    empresaId: e,
+    usuarioId: yo.id,
+    company,
+    policies,
+    roles: appRoles,
+    collaborators,
+    products,
+    customers,
+    suppliers: sobreponer(suppliers, documentos.proveedores),
+    sales: todasVentas,
+    quotes: sobreponer(quotes as any[], documentos.cotizaciones),
+    purchases: sobreponer(purchases, documentos.compras),
+    orders: sobreponer(orders, documentos.ordenes),
+    movements,
+    documentos: Object.fromEntries(Object.entries(documentos).map(([k, v]) => [k, sobreponer([], v)])),
+    cursor,
+  };
 }

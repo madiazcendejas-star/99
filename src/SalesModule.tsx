@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { TODAY_TEXT } from "./entorno";
+import { siguienteFolio } from "./folios";
 import { PUBLIC_LIST, listForCustomer, listName } from "./pricing";
 import { policies } from "./config";
 import type { Customer } from "./CustomersModule";
@@ -545,9 +546,8 @@ export default function SalesModule({
 
   const completeSale = () => {
     if (paymentError) return;
-    const nextNumber = Math.max(...sales.map((sale) => Number(sale.id.replace("V-", "")))) + 1;
     const sale: Sale = {
-      id: `V-${nextNumber}`,
+      id: siguienteFolio("V", sales.map((s) => s.id), 4),
       client: customer || "Público general",
       amount: subtotal,
       items: totalItems,
