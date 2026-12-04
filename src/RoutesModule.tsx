@@ -263,7 +263,7 @@ export const liquidation = (route: RoutePlan) => {
   return { cash, other, expected, withReceipt, withoutReceipt, mustDeliver, difference };
 };
 
-const saleIdOf = (order?: Order) => order?.source.match(/\bV-\d+/)?.[0];
+const saleIdOf = (order?: Order) => order?.source.match(/Venta (\S+)/)?.[1] ?? order?.source.match(/\bV-\d+/)?.[0];
 
 type ListFilter = "Todas" | "Activas" | "Programada" | "En reparto" | "Cerrada";
 

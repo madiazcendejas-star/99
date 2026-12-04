@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DETAIL_FROM, LIVE, MESES, TODAY_ISO, TODAY_TEXT, fechaCorta, fechaTexto, nuevoId } from "./entorno";
+import { DETAIL_FROM, LIVE, TODAY_ISO, TODAY_TEXT, fechaCorta, fechaTexto, nuevoId } from "./entorno";
 import { siguienteFolio } from "./folios";
 import {
   ArrowRight,
@@ -2400,7 +2400,7 @@ function App() {
   // ---------- Pedidos del sistema anterior: remisión (venta) al surtirlos en 99 ----------
   // En el sistema anterior la venta (remisión) se generaba después de surtir el pedido.
   // Los pedidos migrados sin venta la generan aquí: al firmar el surtido o al liberarlos/entregarlos.
-  const esPedidoAnterior = (o: Order) => o.kind !== "Recepción" && !!o.source?.includes("sistema anterior") && !/\bV-\d+/.test(o.source);
+  const esPedidoAnterior = (o: Order) => o.kind !== "Recepción" && !!o.source?.includes("sistema anterior") && !/Venta \S+/.test(o.source);
   const remisionar = (o: Order, ventas: Sale[]): { order: Order; sale: Sale } => {
     const cliente = customers.find((c) => c.businessName === o.customer);
     const lista = listForCustomer(cliente);
@@ -2413,18 +2413,21 @@ function App() {
     const solicitado = o.items.reduce((sum, i) => sum + i.quantity * precio(i), 0);
     const factor = o.legacyTotal && solicitado > 0 ? o.legacyTotal / solicitado : 1;
     const lines = o.items
-      .map((i) => ({ i, qty: i.pickedQty ?? i.quantity }))
+      // Ya surtido: lo surtido; todavía sin surtir: lo pedido (como cualquier pedido de 99)
+      .map((i) => ({ i, qty: o.signedAt ? i.pickedQty ?? i.quantity : i.quantity }))
       .filter(({ qty }) => qty > 0)
       .map(({ i, qty }) => {
         const unitPrice = Math.round(precio(i) * factor * 100) / 100;
         return { sku: i.sku, name: i.name, quantity: qty, unit: i.unit, unitPrice, total: Math.round(unitPrice * qty * 100) / 100 };
       });
+    const completo = lines.length === o.items.length && lines.every((l, n) => l.quantity === o.items.filter((i) => (o.signedAt ? i.pickedQty ?? i.quantity : i.quantity) > 0)[n].quantity);
     const saleId = siguienteFolio("V", ventas.map((sale) => sale.id), 4);
     const cot = /Cotización (\S+)/.exec(o.source)?.[1];
     const sale: Sale = {
       id: saleId,
       client: o.customer,
-      amount: Math.round(lines.reduce((sum, l) => sum + l.total, 0) * 100) / 100,
+      // Pedido completo: el total exacto del pedido (sin diferencias de centavos por redondeo)
+      amount: o.legacyTotal && completo ? o.legacyTotal : Math.round(lines.reduce((sum, l) => sum + l.total, 0) * 100) / 100,
       items: lines.reduce((sum, l) => sum + l.quantity, 0),
       date: fullDate(TODAY_ISO),
       time: nowTime(),
@@ -2438,32 +2441,36 @@ function App() {
     };
     return { order: { ...o, source: `${o.source} · Venta ${saleId}` }, sale };
   };
-  // Pedidos anteriores que ya se surtieron en 99 antes de este arreglo (desde el 4 dic 2026) y quedaron sin remisión
+  // Como en cualquier pedido de 99, cada pedido abierto del sistema anterior lleva su remisión desde el inicio:
+  // al abrir 99 se genera la que falte (o se liga a la venta que ya existía en el sistema anterior).
   const remisionesRevisadas = useRef(false);
   useEffect(() => {
     if (!LIVE || liveState.status !== "ready" || remisionesRevisadas.current) return;
     remisionesRevisadas.current = true;
-    const fechaIso = (t?: string) => {
-      const m = /^(\d{1,2}) (\w{3}) (\d{4})/.exec(t ?? "");
-      if (!m || !MESES.includes(m[2])) return "";
-      return `${m[3]}-${String(MESES.indexOf(m[2]) + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-    };
-    const pendientes = orders.filter(
-      (o) => esPedidoAnterior(o) && o.status !== "Cancelada" && !!o.signedAt && o.signedBy !== "Sistema anterior" && fechaIso(o.signedAt) >= "2026-12-04",
-    );
-    if (!pendientes.length) return;
+    const abiertos = orders.filter((o) => esPedidoAnterior(o) && o.status !== "Cancelada" && o.status !== "Entregada");
+    if (!abiertos.length) return;
     let ventas = sales;
     const nuevas: Sale[] = [];
+    const ligadas = new Map<string, string>(); // venta del sistema anterior → pedido
     const cambiadas = new Map<string, Order>();
-    pendientes.forEach((o) => {
+    abiertos.forEach((o) => {
+      // ¿Ya tenía venta en el sistema anterior? (mismo cliente y mismo total)
+      const previa = o.legacyTotal
+        ? sales.find((v) => !v.id.startsWith("V-") && !v.orderId && !ligadas.has(v.id) && v.client === o.customer && v.status !== "Cancelada" && Math.abs(v.amount - o.legacyTotal!) < 1)
+        : undefined;
+      if (previa) {
+        ligadas.set(previa.id, o.id);
+        cambiadas.set(o.id, { ...o, source: `${o.source} · Venta ${previa.id}` });
+        return;
+      }
       const r = remisionar(o, ventas);
       ventas = [r.sale, ...ventas];
       nuevas.push(r.sale);
       cambiadas.set(o.id, r.order);
     });
-    setSales((items) => [...nuevas, ...items]);
+    setSales((items) => [...nuevas, ...items.map((v) => (ligadas.has(v.id) ? { ...v, orderId: ligadas.get(v.id) } : v))]);
     setOrders((items) => items.map((o) => cambiadas.get(o.id) ?? o));
-    showToast(`Se generaron ${nuevas.length} remisión(es) de pedidos surtidos hoy: ${nuevas.map((v) => v.id).join(", ")}`);
+    if (nuevas.length) showToast(`Se generaron ${nuevas.length} remisión(es) de pedidos del sistema anterior`);
   }, [liveState.status]);
 
   // Actualiza una orden y refleja en inventario las entregas (sale material) y cancelaciones (se libera lo apartado)

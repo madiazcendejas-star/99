@@ -396,7 +396,7 @@ export default function ReportsModule({
   /** Posición al día: dinero disponible, pedidos por entregar y compras por recibir */
   const position = useMemo(() => {
     const saleOf = (o: Order) => {
-      const match = o.source.match(/Venta (V-\d+)/);
+      const match = o.source.match(/Venta (\S+)/);
       return sales.find((s) => (match ? s.id === match[1] : s.orderId === o.id));
     };
     const READY = ["Lista", "Liberada a ruta", "Liberada a mostrador", "Asignada a ruta"];
