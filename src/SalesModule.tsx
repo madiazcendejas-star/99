@@ -874,7 +874,7 @@ export default function SalesModule({
               </div>
             </section>
 
-            <aside className="flex min-h-[620px] flex-col border-t border-slate-200 bg-white lg:border-l lg:border-t-0">
+            <aside className="flex min-h-[620px] flex-col border-t border-slate-200 bg-white lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:self-start lg:border-l lg:border-t-0">
               <div className="border-b border-slate-100 p-5">
                 <div className="flex items-center justify-between">
                   <div>
@@ -898,7 +898,7 @@ export default function SalesModule({
                 </div>
               </div>
 
-              <div className="min-h-[240px] flex-1 overflow-y-auto p-5">
+              <div className="min-h-[240px] flex-1 overflow-y-auto p-5 lg:min-h-0">
                 {cart.length === 0 ? (
                   <div className="grid h-full min-h-56 place-items-center text-center">
                     <div>
