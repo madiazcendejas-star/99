@@ -830,6 +830,10 @@ function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, r
               <input value={f.phone} onChange={(e) => set("phone", e.target.value)} className="form-input" />
             </label>
             <label className="form-label">
+              Correo (para entrar al sistema)
+              <input type="email" value={f.email} onChange={(e) => set("email", e.target.value.trim())} className="form-input" placeholder="nombre@empresa.mx" />
+            </label>
+            <label className="form-label">
               Contacto de emergencia
               <input value={f.emergencyContact} onChange={(e) => set("emergencyContact", e.target.value)} className="form-input" placeholder="Nombre · teléfono" />
             </label>
