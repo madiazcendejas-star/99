@@ -205,7 +205,13 @@ begin
               then jsonb_build_object('type', case when i ->> 'tipoDescPartida' = 'porcentaje' then '%' else '$' end, 'value', migracion.num(i, 'valorDescPartida')) end,
          coalesce(migracion.num(i, 'subtotal', 'importe'), coalesce(migracion.num(i, 'cantidad'), 1) * coalesce(migracion.num(i, 'precio_unitario', 'precioVenta', 'precio'), 0))
   from legado.cotizaciones q
-  cross join lateral jsonb_array_elements(case when jsonb_typeof(coalesce(q.partidas, q.items)) = 'array' then coalesce(q.partidas, q.items) else '[]'::jsonb end) i;
+  cross join lateral jsonb_array_elements(case
+      when jsonb_typeof(q.partidas) = 'array' and jsonb_array_length(q.partidas) > 0 then q.partidas
+      when jsonb_typeof(q.items) = 'array' and jsonb_array_length(q.items) > 0 then q.items
+      when jsonb_typeof(q.partidas) = 'string' and left(q.partidas #>> '{}', 1) = '[' then (q.partidas #>> '{}')::jsonb
+      when jsonb_typeof(q.items) = 'string' and left(q.items #>> '{}', 1) = '[' then (q.items #>> '{}')::jsonb
+      else '[]'::jsonb end) i
+  where jsonb_typeof(i) = 'object';
 
   -- Cotizaciones que llegaron de la página web
   insert into cotizaciones (empresa_id, folio, cliente_id, subtotal, descuento_monto, total, estado, notas, legacy_id, creado_en)

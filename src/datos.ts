@@ -494,7 +494,11 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     customers,
     suppliers: sobreponer(suppliers, documentos.proveedores),
     sales: todasVentas,
-    quotes: sobreponer(quotes as any[], documentos.cotizaciones),
+    // Si una copia guardada quedó sin partidas (antes del arreglo de la migración), se usan las migradas
+    quotes: sobreponer(quotes as any[], documentos.cotizaciones).map((q: any) => {
+      const migrada = quotes.find((m) => m.id === q.id) as any;
+      return migrada && (!q.lines || q.lines.length === 0) && migrada.lines?.length ? { ...q, lines: migrada.lines, items: migrada.items } : q;
+    }),
     purchases: sobreponer(purchases, documentos.compras),
     orders: sobreponer(orders, documentos.ordenes).map((o) => {
       // Copias guardadas antes de traer precios: se completan con el pedido migrado
