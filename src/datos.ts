@@ -64,6 +64,24 @@ export const COLECCIONES = [
 ] as const;
 export type Coleccion = (typeof COLECCIONES)[number];
 
+/**
+ * Pedidos surtidos en el sistema anterior: si una copia guardada antes de la corrección
+ * no trae la cantidad surtida ni la firma, se completan (cantidad completa del pedido).
+ */
+function completarSurtidoAnterior(o: Order): Order {
+  if (!o.source?.includes("sistema anterior") || !["Lista", "Entregada"].includes(o.status)) return o;
+  const faltaCantidad = o.items.some((i) => i.pickedQty === undefined || (i.pickedQty === 0 && i.quantity > 0));
+  if (!faltaCantidad && o.signedBy && o.printedAt) return o;
+  const firma = o.signedAt ?? o.deliveredAt ?? o.date;
+  return {
+    ...o,
+    items: o.items.map((i) => (i.pickedQty === undefined || i.pickedQty === 0 ? { ...i, picked: true, pickedQty: i.quantity } : i)),
+    signedBy: o.signedBy ?? o.picker ?? "Sistema anterior",
+    signedAt: firma,
+    printedAt: o.printedAt ?? firma,
+  };
+}
+
 /** Pone encima de la lista migrada los documentos guardados por la app (mismo id = versión nueva) */
 export function sobreponer<T extends { id: string }>(base: T[], docs: { id: string; datos: T; eliminado: boolean }[] = []): T[] {
   if (!docs.length) return base;
@@ -473,7 +491,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     sales: todasVentas,
     quotes: sobreponer(quotes as any[], documentos.cotizaciones),
     purchases: sobreponer(purchases, documentos.compras),
-    orders: sobreponer(orders, documentos.ordenes),
+    orders: sobreponer(orders, documentos.ordenes).map(completarSurtidoAnterior),
     movements,
     documentos: Object.fromEntries(Object.entries(documentos).map(([k, v]) => [k, sobreponer([], v)])),
     cursor,

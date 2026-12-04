@@ -19,6 +19,24 @@ try {
   session = null;
 }
 
+let refreshing: Promise<Session | null> | null = null;
+/** Vuelve a leer la sesión guardada (la comparten todas las pestañas del navegador) */
+const leerGuardada = () => {
+  try {
+    const saved = localStorage.getItem(STORAGE);
+    session = saved ? JSON.parse(saved) : null;
+  } catch {
+    /* sin almacenamiento: se queda la que hay en memoria */
+  }
+};
+try {
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORAGE) leerGuardada();
+  });
+} catch {
+  /* fuera del navegador */
+}
+
 const save = (s: Session | null) => {
   session = s;
   try {
@@ -63,14 +81,32 @@ export const auth = {
     return session!;
   },
   async refresh() {
+    // Una sola renovación a la vez (varias consultas pueden pedirla al mismo tiempo)
+    refreshing ??= (async () => {
+      leerGuardada(); // otra pestaña pudo haber renovado la sesión
+      if (!session) return null;
+      const usado = session.refresh_token;
+      try {
+        const data = await authFetch("token?grant_type=refresh_token", { refresh_token: usado });
+        save(toSession(data));
+      } catch (err) {
+        leerGuardada();
+        // Solo se cierra la sesión si Supabase rechaza la renovación y ninguna otra pestaña la renovó.
+        // Sin internet la sesión se conserva y se intenta después.
+        if (err instanceof SupabaseError && err.status >= 400 && err.status < 500 && session?.refresh_token === usado) save(null);
+      }
+      return session;
+    })().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
+  },
+  /** Sesión guardada; solo se renueva si ya está por vencer */
+  async restore() {
+    leerGuardada();
     if (!session) return null;
-    try {
-      const data = await authFetch("token?grant_type=refresh_token", { refresh_token: session.refresh_token });
-      save(toSession(data));
-    } catch {
-      save(null);
-    }
-    return session;
+    if (session.expires_at - 120 > Date.now() / 1000) return session;
+    return auth.refresh();
   },
   async signOut() {
     const token = session?.access_token;

@@ -1712,7 +1712,7 @@ function App() {
   useEffect(() => {
     // Al abrir de nuevo la página, si hay sesión guardada se cargan los datos sin pedir contraseña
     const s = LIVE ? auth.current() : null;
-    if (s) auth.refresh().then((r) => (r ? loadLive(r.user.id) : setLiveState({ status: "idle" })));
+    if (s) auth.restore().then((r) => (r ? loadLive(r.user.id) : setLiveState({ status: "idle" })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // ---------- Modo conectado: guardado automático y cambios de otros equipos ----------
