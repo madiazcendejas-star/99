@@ -430,7 +430,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
         available: prod ? prod.stock - prod.reserved : 0,
         picked: surtida,
         // Lo surtido en el sistema anterior: se toma la cantidad completa del pedido
-        pickedQty: surtida ? num(i.cantidad) || 1 : undefined,
+        pickedQty: surtida ? num(i.cantidad_surtida ?? i.cantidad) || 0 : undefined,
         issue: false,
       };
     });
