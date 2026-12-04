@@ -117,7 +117,7 @@ import {
   type SpecialOrder,
 } from "./SpecialOrdersModule";
 import CashModule, { initialCashSessions, type CashMovement, type CashSession, computeSummary } from "./CashModule";
-import QuoteBuilder, { type QuoteBuilderResult, type QuoteLine } from "./QuoteBuilder";
+import QuoteBuilder, { type QuoteBuilderResult, type QuoteLine, type QuoteToEdit } from "./QuoteBuilder";
 
 type Role = "Administrador" | "Ventas" | "Almacén";
 type QuoteStatus = "Borrador" | "Enviada" | "Aceptada" | "Vencida";
@@ -488,10 +488,12 @@ function QuotesModule({
   onUpdate,
   onConvert,
   onOpen,
+  onEdit,
   products = [],
   initialQuery = "",
   initialStatus = "Todas",
 }: {
+  onEdit?: (quote: Quote) => void;
   products?: InventoryProduct[];
   quotes: Quote[];
   customers: Customer[];
@@ -1166,6 +1168,17 @@ function QuotesModule({
               <button className="secondary-button mr-auto flex items-center gap-2 bg-white" onClick={() => setPrintId(preview.id)}>
                 <Printer size={15} /> Imprimir
               </button>
+              {onEdit && !preview.saleId && preview.status !== "Aceptada" && (
+                <button
+                  className="secondary-button flex items-center gap-2 bg-white"
+                  onClick={() => {
+                    setPreviewId(null);
+                    onEdit(preview);
+                  }}
+                >
+                  <FileText size={15} /> Editar
+                </button>
+              )}
               <button className="secondary-button flex items-center gap-2 bg-white" onClick={() => openEmail(preview)}>
                 <Mail size={15} /> Enviar por correo
               </button>
@@ -2009,7 +2022,34 @@ function App() {
   };
 
 
+  const [quoteEditing, setQuoteEditing] = useState<Quote | null>(null);
   const handleCreateQuote = (result: QuoteBuilderResult) => {
+    if (quoteEditing) {
+      const id = quoteEditing.id;
+      const days = parseInt(result.validity, 10) || policies.quoteValidityDays;
+      updateQuote(id, {
+        client: result.customer.businessName,
+        contact: result.customer.contactName,
+        phone: result.customer.phone,
+        amount: result.total,
+        items: result.lines.reduce((sum, line) => sum + line.quantity, 0),
+        expiresAt: addDays(quoteEditing.issuedAt, days),
+        validUntil: shortDate(addDays(quoteEditing.issuedAt, days)),
+        status: result.status,
+        lastAction: `Editada · ${nowTime()}`,
+        priceList: result.priceList,
+        lines: result.lines,
+        subtotal: result.subtotal,
+        tax: result.tax,
+        notes: result.notes,
+        discount: result.discount,
+        discountAmount: result.discountAmount,
+      });
+      setQuoteOpen(false);
+      setQuoteEditing(null);
+      showToast(`Cotización ${id} actualizada`);
+      return;
+    }
     const quoteId = siguienteFolio("C", quotes.map((quote) => quote.id), 4);
     setQuotes((items) => [
       {
@@ -3398,6 +3438,10 @@ function App() {
               onBack={() => navigate("Inicio")}
               onUpdate={updateQuote}
               onConvert={convertQuote}
+              onEdit={(quote) => {
+                setQuoteEditing(quote);
+                setQuoteOpen(true);
+              }}
               products={[...inventoryProducts, ...kits.map((kit) => kitAsProduct(kit, inventoryProducts))]}
               onOpen={navigate}
             />
@@ -4502,6 +4546,19 @@ function App() {
 
       {quoteOpen && (
         <QuoteBuilder
+          key={quoteEditing?.id ?? "nueva"}
+          editing={
+            quoteEditing
+              ? ({
+                  id: quoteEditing.id,
+                  customer: customers.find((c) => c.businessName === quoteEditing.client),
+                  lines: quoteEditing.lines ?? [],
+                  notes: quoteEditing.notes,
+                  discount: quoteEditing.discount,
+                  validity: `${Math.max(1, Math.round((new Date(quoteEditing.expiresAt).getTime() - new Date(quoteEditing.issuedAt).getTime()) / 86_400_000)) || policies.quoteValidityDays} días`,
+                } satisfies QuoteToEdit)
+              : undefined
+          }
           maxDiscount={maxDiscountOf(roles, userRole)}
           initialCustomer={quoteCustomer || undefined}
           customers={customers}
@@ -4510,6 +4567,7 @@ function App() {
           onClose={() => {
             setQuoteOpen(false);
             setQuoteCustomer(null);
+            setQuoteEditing(null);
           }}
           onAddCustomer={(customer) => {
             setCustomers((items) => [customer, ...items]);

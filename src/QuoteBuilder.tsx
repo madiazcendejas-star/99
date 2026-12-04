@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { nuevoId } from "./entorno";
 import { listForCustomer, listName, priceFor } from "./pricing";
 import { policies } from "./config";
@@ -59,7 +59,22 @@ type CartItem = {
   product: InventoryProduct;
   quantity: number;
   discount?: Discount;
+  /** Precio que ya tenía la partida al editar una cotización (se respeta) */
+  price?: number;
 };
+
+/** Cotización existente que se abre para editar */
+export type QuoteToEdit = {
+  id: string;
+  customer?: Customer;
+  lines: QuoteLine[];
+  notes?: string;
+  discount?: Discount;
+  validity?: string;
+};
+
+const BORRADOR = "99erp.cotizacion.borrador";
+type Borrador = { customerId?: string; cart: { sku: string; quantity: number; discount?: Discount; price?: number }[]; notes: string; validity: string; discount?: Discount };
 
 const money = (value: number) =>
   value.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
@@ -74,7 +89,10 @@ export default function QuoteBuilder({
   onAddCustomer,
   onComplete,
   maxDiscount = 100,
+  editing,
 }: {
+  /** Si viene, se edita esa cotización en lugar de crear una nueva */
+  editing?: QuoteToEdit;
   maxDiscount?: number;
   initialCustomer?: Customer;
   customers: Customer[];
@@ -84,17 +102,72 @@ export default function QuoteBuilder({
   onAddCustomer: (customer: Customer) => void;
   onComplete: (result: QuoteBuilderResult) => void;
 }) {
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(initialCustomer || null);
+  // Partida guardada → producto del catálogo (o uno provisional si ya no existe)
+  const itemDe = (l: { sku: string; quantity: number; discount?: Discount; price?: number; name?: string; unit?: string }): CartItem => {
+    const product =
+      products.find((p) => p.sku === l.sku) ??
+      ({ id: `cot-${l.sku || l.name}`, sku: l.sku, name: l.name ?? l.sku, saleUnit: l.unit ?? "pieza", category: "Sin catálogo", brand: "", description: "",
+         stock: 0, reserved: 0, cost: 0, retailPrice: l.price ?? 0, status: "Activo", aisle: "", shelf: "" } as unknown as InventoryProduct);
+    return { product, quantity: l.quantity, discount: l.discount, price: l.price };
+  };
+  // Al crear (no al editar): se recupera la cotización que se estaba haciendo si se salió sin terminarla
+  const [borrador] = useState<Borrador | null>(() => {
+    if (editing) return null;
+    try {
+      const b = JSON.parse(localStorage.getItem(BORRADOR) ?? "null") as Borrador | null;
+      return b && b.cart.length ? b : null;
+    } catch {
+      return null;
+    }
+  });
+  const [recuperado, setRecuperado] = useState(!!borrador);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(
+    editing?.customer ?? (borrador?.customerId ? customers.find((c) => c.id === borrador.customerId) : undefined) ?? initialCustomer ?? null,
+  );
   const [pendingCustomer, setPendingCustomer] = useState<Customer | null>(null);
   const [customerQuery, setCustomerQuery] = useState("");
-  const [customerMenu, setCustomerMenu] = useState(!initialCustomer);
+  const [customerMenu, setCustomerMenu] = useState(!initialCustomer && !editing?.customer && !borrador?.customerId);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
   const [productQuery, setProductQuery] = useState("");
   const [category, setCategory] = useState("Todas");
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [validity, setValidity] = useState(`${policies.quoteValidityDays} días`);
-  const [notes, setNotes] = useState("");
-  const [globalDiscount, setGlobalDiscount] = useState<Discount | undefined>();
+  const [cart, setCart] = useState<CartItem[]>(() =>
+    editing
+      ? editing.lines.map((l) => itemDe({ ...l, price: l.unitPrice }))
+      : borrador
+        ? borrador.cart.map((l) => itemDe(l))
+        : [],
+  );
+  const [validity, setValidity] = useState(editing?.validity ?? borrador?.validity ?? `${policies.quoteValidityDays} días`);
+  const [notes, setNotes] = useState(editing?.notes ?? borrador?.notes ?? "");
+  const [globalDiscount, setGlobalDiscount] = useState<Discount | undefined>(editing?.discount ?? borrador?.discount);
+  // Guarda en el equipo la cotización nueva mientras se hace (no se pierde al salir a otro módulo)
+  useEffect(() => {
+    if (editing) return;
+    try {
+      if (!cart.length && !selectedCustomer) localStorage.removeItem(BORRADOR);
+      else
+        localStorage.setItem(
+          BORRADOR,
+          JSON.stringify({
+            customerId: selectedCustomer?.id,
+            cart: cart.map((i) => ({ sku: i.product.sku, quantity: i.quantity, discount: i.discount, price: i.price })),
+            notes,
+            validity,
+            discount: globalDiscount,
+          } satisfies Borrador),
+        );
+    } catch {
+      /* sin almacenamiento local */
+    }
+  }, [editing, cart, selectedCustomer, notes, validity, globalDiscount]);
+  const descartarBorrador = () => {
+    setCart([]);
+    setNotes("");
+    setGlobalDiscount(undefined);
+    setSelectedCustomer(initialCustomer ?? null);
+    setCustomerMenu(!initialCustomer);
+    setRecuperado(false);
+  };
 
   const visibleCustomers = customers.filter((customer) =>
     `${customer.businessName} ${customer.contactName} ${customer.rfc}`
@@ -113,7 +186,8 @@ export default function QuoteBuilder({
   // Lista de precios del cliente (la asignada o la de su tipo); se guarda con su nombre
   const priceListId = listForCustomer(selectedCustomer);
   const priceList = listName(priceListId);
-  const calcOf = (item: CartItem) => lineTotals(priceFor(item.product, priceListId), item.quantity, item.discount);
+  const precioDe = (item: CartItem) => item.price ?? priceFor(item.product, priceListId);
+  const calcOf = (item: CartItem) => lineTotals(precioDe(item), item.quantity, item.discount);
   const totals = documentTotals(cart.map(calcOf), globalDiscount);
   const subtotal = totals.total;
   const tax = totals.tax;
@@ -146,10 +220,7 @@ export default function QuoteBuilder({
           item.product.id === product.id
             ? {
                 ...item,
-                quantity: Math.min(
-                  item.quantity + 1,
-                  Math.max(1, item.product.stock - item.product.reserved),
-                ),
+                quantity: item.quantity + 1,
               }
             : item,
         );
@@ -165,10 +236,7 @@ export default function QuoteBuilder({
           item.product.id === productId
             ? {
                 ...item,
-                quantity: Math.max(
-                  0,
-                  Math.min(quantity, item.product.stock - item.product.reserved),
-                ),
+                quantity: Math.max(0, quantity),
               }
             : item,
         )
@@ -180,7 +248,7 @@ export default function QuoteBuilder({
     onComplete({
       customer: selectedCustomer,
       lines: cart.map((item) => {
-        const unitPrice = priceFor(item.product, priceListId);
+        const unitPrice = precioDe(item);
         const calc = calcOf(item);
         return {
           sku: item.product.sku,
@@ -205,10 +273,27 @@ export default function QuoteBuilder({
       priceList,
       status,
     });
+    if (!editing)
+      try {
+        localStorage.removeItem(BORRADOR);
+      } catch {
+        /* sin almacenamiento local */
+      }
   };
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#eef2f1]">
+      {recuperado && (
+        <div className="relative z-40 flex flex-wrap items-center justify-center gap-3 bg-[#fff8e6] px-4 py-2 text-xs text-[#8a5a00]">
+          Recuperamos la cotización que estabas haciendo.
+          <button className="font-semibold underline" onClick={() => setRecuperado(false)}>
+            Continuar
+          </button>
+          <button className="font-semibold underline" onClick={descartarBorrador}>
+            Empezar una nueva
+          </button>
+        </div>
+      )}
       <header className="sticky top-0 z-30 flex h-[72px] items-center gap-3 border-b border-slate-200 bg-white px-4 shadow-sm sm:px-6">
         <button
           className="grid size-10 place-items-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"
@@ -222,7 +307,7 @@ export default function QuoteBuilder({
             <span className="grid size-7 place-items-center rounded-lg bg-[#183b36] text-[9px] font-black text-[#b8f34a]">
               99
             </span>
-            <h1 className="text-lg font-semibold">Nueva cotización</h1>
+            <h1 className="text-lg font-semibold">{editing ? `Editar cotización ${editing.id}` : "Nueva cotización"}</h1>
           </div>
           <p className="mt-0.5 text-[10px] text-slate-400">Cotizador B2B · {owner}</p>
         </div>
@@ -398,7 +483,7 @@ export default function QuoteBuilder({
                 return (
                   <button
                     key={product.id}
-                    disabled={available <= 0}
+                    title={available <= 0 ? "Sin existencia: se puede cotizar, pero habrá que pedirlo" : undefined}
                     onClick={() => addProduct(product)}
                     className="group rounded-xl border border-slate-200 p-4 text-left transition hover:-translate-y-0.5 hover:border-[#82aaa2] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -430,7 +515,7 @@ export default function QuoteBuilder({
                           available <= product.minimumStock ? "text-[#c9664f]" : "text-[#347652]"
                         }`}
                       >
-                        {available} disponibles
+                        {available > 0 ? `${available} disponibles` : "Sin existencia"}
                       </p>
                     </div>
                   </button>
