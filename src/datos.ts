@@ -397,6 +397,8 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
   const orders: Order[] = ordenes.map((o) => {
     const iso = isoLocal(o.creado_en);
     const partidas = (Array.isArray(o.partidas) ? o.partidas : []) as Row[];
+    const surtida = o.estado === "Lista" || o.estado === "Entregada";
+    const firma = `${fechaTexto(iso)} · ${hora(o.actualizado_en ?? o.creado_en)}`;
     const items: OrderItem[] = partidas.map((i, n) => {
       const prod = prodPorId.get(i.producto_id ?? i.id) ?? prodPorSku.get(i.sku);
       return {
@@ -408,7 +410,9 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
         aisle: prod?.aisle ?? "",
         shelf: prod?.shelf ?? "",
         available: prod ? prod.stock - prod.reserved : 0,
-        picked: o.estado === "Lista" || o.estado === "Entregada",
+        picked: surtida,
+        // Lo surtido en el sistema anterior: se toma la cantidad completa del pedido
+        pickedQty: surtida ? num(i.cantidad) || 1 : undefined,
         issue: false,
       };
     });
@@ -423,7 +427,11 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
       status: estadoOrden(o.estado),
       priority: "Normal",
       fulfillment: o.entrega === "Mostrador" ? "Recoge en mostrador" : "Ruta",
-      picker: o.surtido_por ?? undefined,
+      picker: o.surtido_por ?? (surtida ? "Sistema anterior" : undefined),
+      // Surtido firmado e impreso en el sistema anterior
+      signedBy: surtida ? o.surtido_por ?? "Sistema anterior" : undefined,
+      signedAt: surtida ? firma : undefined,
+      printedAt: surtida ? firma : undefined,
       notes: "",
       items,
       deliveredAt: o.entregado_en ? fechaTexto(isoLocal(o.entregado_en)) : undefined,
