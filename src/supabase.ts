@@ -101,7 +101,8 @@ const check = async (res: Response) => {
 };
 
 /** Lee una tabla o vista completa (pide de 1000 en 1000 hasta terminar) */
-export async function select<T = Record<string, unknown>>(table: string, query = "select=*"): Promise<T[]> {
+/** `maxFilas`: deja de pedir al llegar a esa cantidad (para listas muy largas como el kardex) */
+export async function select<T = Record<string, unknown>>(table: string, query = "select=*", maxFilas = Infinity): Promise<T[]> {
   const out: T[] = [];
   const size = 1000;
   for (let from = 0; ; from += size) {
@@ -111,7 +112,7 @@ export async function select<T = Record<string, unknown>>(table: string, query =
     await check(res);
     const rows = (await res.json()) as T[];
     out.push(...rows);
-    if (rows.length < size) break;
+    if (rows.length < size || out.length >= maxFilas) break;
   }
   return out;
 }

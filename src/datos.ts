@@ -130,7 +130,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     select<Row>("cotizaciones", `select=*,cotizacion_partidas(*)&${porEmpresa}&order=creado_en.desc`),
     select<Row>("compras", `select=*,compra_partidas(*)&${porEmpresa}&order=fecha_compra.desc`),
     select<Row>("ordenes_surtido", `select=*&${porEmpresa}&order=creado_en.desc`),
-    select<Row>("inventario_movimientos", `select=id,producto_id,tipo,cantidad,existencia_nueva,afecta_apartado,referencia,usuario,creado_en&${porEmpresa}&order=creado_en.desc&limit=3000`),
+    select<Row>("inventario_movimientos", `select=id,producto_id,tipo,cantidad,existencia_nueva,afecta_apartado,referencia,usuario,creado_en&${porEmpresa}&order=creado_en.desc`, 2000).catch(() => [] as Row[]),
     // Si la base todavía no tiene la actualización 0003, se entra igual (y el aviso de guardado lo indica)
     select<Row>("documentos", `select=coleccion,id,datos,eliminado,actualizado_en&${porEmpresa}&order=actualizado_en`).catch(() => [] as Row[]),
   ]);
