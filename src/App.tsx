@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DETAIL_FROM, LIVE, TODAY_ISO, TODAY_TEXT, fechaCorta, fechaTexto, nuevoId } from "./entorno";
+import { DETAIL_FROM, LIVE, MESES, TODAY_ISO, TODAY_TEXT, fechaCorta, fechaTexto, nuevoId } from "./entorno";
 import { siguienteFolio } from "./folios";
 import {
   ArrowRight,
@@ -69,6 +69,7 @@ import OrdersModule, {
   toPickStatuses,
   isReception,
   type Order,
+  type OrderItem,
   type OrderFilter,
 } from "./OrdersModule";
 import PurchasesModule, {
@@ -2396,9 +2397,91 @@ function App() {
     })),
   ];
 
+  // ---------- Pedidos del sistema anterior: remisión (venta) al surtirlos en 99 ----------
+  // En el sistema anterior la venta (remisión) se generaba después de surtir el pedido.
+  // Los pedidos migrados sin venta la generan aquí: al firmar el surtido o al liberarlos/entregarlos.
+  const esPedidoAnterior = (o: Order) => o.kind !== "Recepción" && !!o.source?.includes("sistema anterior") && !/\bV-\d+/.test(o.source);
+  const remisionar = (o: Order, ventas: Sale[]): { order: Order; sale: Sale } => {
+    const cliente = customers.find((c) => c.businessName === o.customer);
+    const lista = listForCustomer(cliente);
+    const precio = (i: OrderItem) => {
+      if (i.unitPrice !== undefined) return i.unitPrice;
+      const product = inventoryProducts.find((p) => p.sku === i.sku);
+      return product ? priceFor(product, lista) : 0;
+    };
+    // El total del pedido manda: los precios se ajustan para que la suma coincida con él
+    const solicitado = o.items.reduce((sum, i) => sum + i.quantity * precio(i), 0);
+    const factor = o.legacyTotal && solicitado > 0 ? o.legacyTotal / solicitado : 1;
+    const lines = o.items
+      .map((i) => ({ i, qty: i.pickedQty ?? i.quantity }))
+      .filter(({ qty }) => qty > 0)
+      .map(({ i, qty }) => {
+        const unitPrice = Math.round(precio(i) * factor * 100) / 100;
+        return { sku: i.sku, name: i.name, quantity: qty, unit: i.unit, unitPrice, total: Math.round(unitPrice * qty * 100) / 100 };
+      });
+    const saleId = siguienteFolio("V", ventas.map((sale) => sale.id), 4);
+    const cot = /Cotización (\S+)/.exec(o.source)?.[1];
+    const sale: Sale = {
+      id: saleId,
+      client: o.customer,
+      amount: Math.round(lines.reduce((sum, l) => sum + l.total, 0) * 100) / 100,
+      items: lines.reduce((sum, l) => sum + l.quantity, 0),
+      date: fullDate(TODAY_ISO),
+      time: nowTime(),
+      status: "Pendiente",
+      payment: "Por definir",
+      seller: cliente?.salesRep ?? user.name,
+      type: "Pedido",
+      quoteId: cot,
+      orderId: o.id,
+      lines,
+    };
+    return { order: { ...o, source: `${o.source} · Venta ${saleId}` }, sale };
+  };
+  // Pedidos anteriores que ya se surtieron en 99 antes de este arreglo (desde el 4 dic 2026) y quedaron sin remisión
+  const remisionesRevisadas = useRef(false);
+  useEffect(() => {
+    if (!LIVE || liveState.status !== "ready" || remisionesRevisadas.current) return;
+    remisionesRevisadas.current = true;
+    const fechaIso = (t?: string) => {
+      const m = /^(\d{1,2}) (\w{3}) (\d{4})/.exec(t ?? "");
+      if (!m || !MESES.includes(m[2])) return "";
+      return `${m[3]}-${String(MESES.indexOf(m[2]) + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    };
+    const pendientes = orders.filter(
+      (o) => esPedidoAnterior(o) && o.status !== "Cancelada" && !!o.signedAt && o.signedBy !== "Sistema anterior" && fechaIso(o.signedAt) >= "2026-12-04",
+    );
+    if (!pendientes.length) return;
+    let ventas = sales;
+    const nuevas: Sale[] = [];
+    const cambiadas = new Map<string, Order>();
+    pendientes.forEach((o) => {
+      const r = remisionar(o, ventas);
+      ventas = [r.sale, ...ventas];
+      nuevas.push(r.sale);
+      cambiadas.set(o.id, r.order);
+    });
+    setSales((items) => [...nuevas, ...items]);
+    setOrders((items) => items.map((o) => cambiadas.get(o.id) ?? o));
+    showToast(`Se generaron ${nuevas.length} remisión(es) de pedidos surtidos hoy: ${nuevas.map((v) => v.id).join(", ")}`);
+  }, [liveState.status]);
+
   // Actualiza una orden y refleja en inventario las entregas (sale material) y cancelaciones (se libera lo apartado)
-  const updateOrder = (updated: Order) => {
-    const previous = orders.find((order) => order.id === updated.id);
+  const updateOrder = (incoming: Order) => {
+    const previous = orders.find((order) => order.id === incoming.id);
+    let updated = incoming;
+    if (
+      previous &&
+      esPedidoAnterior(incoming) &&
+      incoming.status !== "Cancelada" &&
+      ((!previous.signedAt && !!incoming.signedAt) ||
+        (previous.status !== incoming.status && ["Liberada a ruta", "Liberada a mostrador", "Asignada a ruta", "Entregada"].includes(incoming.status)))
+    ) {
+      const r = remisionar(incoming, sales);
+      updated = r.order;
+      setSales((items) => [r.sale, ...items]);
+      showToast(`Remisión ${r.sale.id} generada para el pedido ${incoming.id} · ${mxn(r.sale.amount)}`);
+    }
     const shippedLines = () =>
       updated.items.map((item) => ({ sku: item.sku, qty: item.pickedQty ?? item.quantity }));
     const delta = (sign: 1 | -1, stock: boolean) =>

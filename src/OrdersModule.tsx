@@ -46,6 +46,8 @@ export type OrderStatus =
 
 export type OrderItem = {
   id: string;
+  /** Precio unitario acordado (pedidos del sistema anterior: sirve para generar la remisión) */
+  unitPrice?: number;
   sku: string;
   name: string;
   quantity: number;
@@ -67,6 +69,8 @@ export type OrderItem = {
 
 export type Order = {
   id: string;
+  /** Total del pedido en el sistema anterior (con lo que se calcula la remisión) */
+  legacyTotal?: number;
   /** Surtido (salida a cliente) o Recepción (entrada de una compra) */
   kind?: "Surtido" | "Recepción";
   purchaseId?: string;

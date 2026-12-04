@@ -431,6 +431,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
         picked: surtida,
         // Lo surtido en el sistema anterior: se toma la cantidad completa del pedido
         pickedQty: surtida ? num(i.cantidad_surtida ?? i.cantidad) || 0 : undefined,
+        unitPrice: num(i.subtotal) && num(i.cantidad) ? num(i.subtotal) / num(i.cantidad) : num(i.precio_unitario ?? i.precioVenta) || undefined,
         issue: false,
       };
     });
@@ -438,6 +439,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     return {
       id: o.folio,
       kind: o.tipo === "Recepción" ? "Recepción" : "Surtido",
+      legacyTotal: num(o.total) || undefined,
       source: cot ? `Cotización ${cot} · Pedido del sistema anterior` : "Pedido del sistema anterior",
       customer: o.cliente_datos?.nombre ?? o.cliente_datos?.razon_social ?? "Cliente",
       date: fechaTexto(iso),
@@ -491,7 +493,14 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     sales: todasVentas,
     quotes: sobreponer(quotes as any[], documentos.cotizaciones),
     purchases: sobreponer(purchases, documentos.compras),
-    orders: sobreponer(orders, documentos.ordenes).map(completarSurtidoAnterior),
+    orders: sobreponer(orders, documentos.ordenes).map((o) => {
+      // Copias guardadas antes de traer precios: se completan con el pedido migrado
+      const migrada = orders.find((m) => m.id === o.id);
+      const conPrecios = migrada && o !== migrada
+        ? { ...o, legacyTotal: o.legacyTotal ?? migrada.legacyTotal, items: o.items.map((i) => (i.unitPrice === undefined ? { ...i, unitPrice: migrada.items.find((m) => m.id === i.id || m.sku === i.sku)?.unitPrice } : i)) }
+        : o;
+      return completarSurtidoAnterior(conPrecios);
+    }),
     movements,
     documentos: Object.fromEntries(Object.entries(documentos).map(([k, v]) => [k, sobreponer([], v)])),
     cursor,
