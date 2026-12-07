@@ -69,6 +69,9 @@ export type OrderItem = {
 
 export type Order = {
   id: string;
+  /** Cancelación: quién la hizo y quién autorizó (el motivo va en cancelReason) */
+  cancelledBy?: string;
+  authorizedBy?: string;
   /** Total del pedido en el sistema anterior (con lo que se calcula la remisión) */
   legacyTotal?: number;
   /** Surtido (salida a cliente) o Recepción (entrada de una compra) */
@@ -474,7 +477,10 @@ export default function OrdersModule({
   initialStatus = "Todas",
   initialSelectedId,
   onNavigate,
+  onCancel,
 }: {
+  /** Pide cancelar la orden (con autorización si no es administrador) */
+  onCancel?: (order: Order) => void;
   orders: Order[];
   onUpdate: (order: Order) => void;
   onAdd: (order: Order) => void;
@@ -545,6 +551,7 @@ export default function OrdersModule({
         onUpdate={onUpdate}
         onToast={onToast}
         onNavigate={onNavigate}
+        onCancel={onCancel ? () => onCancel(selected) : undefined}
       />
     );
   }
@@ -842,7 +849,9 @@ function PickingView({
   onUpdate,
   onToast,
   onNavigate,
+  onCancel,
 }: {
+  onCancel?: () => void;
   order: Order;
   onBack: () => void;
   onUpdate: (order: Order) => void;
@@ -973,8 +982,19 @@ function PickingView({
           <p className="mt-2 text-sm text-slate-500">
             {order.customer} · {order.source} · Creada {order.date}
           </p>
+          {order.cancelReason && (
+            <p className="mt-1 text-xs font-medium text-[#c9664f]">
+              Cancelación: {order.cancelReason} · {order.cancelledBy}
+              {order.authorizedBy && order.authorizedBy !== order.cancelledBy ? ` · autorizó ${order.authorizedBy}` : ""}
+            </p>
+          )}
         </div>
         <div className="flex gap-2">
+          {onCancel && !["Entregada", "Cancelada", "Por reacomodar"].includes(order.status) && (
+            <button className="secondary-button bg-white text-[#c9664f] hover:border-[#c9664f]" onClick={onCancel}>
+              Cancelar orden
+            </button>
+          )}
           <button
             className="secondary-button flex items-center gap-2 bg-white"
             title={signed ? "Imprimir hoja de picking con lo surtido" : "Hoja para anotar a mano lo surtido y capturarlo después"}

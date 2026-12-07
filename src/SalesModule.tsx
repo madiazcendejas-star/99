@@ -93,6 +93,10 @@ export const pendingAmount = (sale: Sale) =>
       );
 export type Sale = {
   id: string;
+  /** Cancelación: motivo, quién la hizo y quién autorizó */
+  cancelReason?: string;
+  cancelledBy?: string;
+  authorizedBy?: string;
   client: string;
   amount: number;
   items: number;
@@ -305,6 +309,7 @@ export default function SalesModule({
   onOpen,
   catalog,
   onUpdateSale,
+  onCancelSale,
   initialView = "documents",
   onExitPos,
   initialSelectedId,
@@ -367,6 +372,8 @@ export default function SalesModule({
   catalog?: Product[];
   /** Guarda una venta modificada (precios de una venta pendiente sin pagos) */
   onUpdateSale?: (sale: Sale) => void;
+  /** Pide cancelar una venta (con autorización si no es administrador) */
+  onCancelSale?: (sale: Sale) => void;
   orders?: Order[];
   routes?: RoutePlan[];
   quotes?: SaleQuoteRef[];
@@ -1552,6 +1559,7 @@ export default function SalesModule({
           sale={detailSale}
           trace={traceOf(detailSale)}
           costOf={(sku) => (catalog ?? products).find((p) => p.id === sku)?.cost}
+          onCancel={onCancelSale && detailSale.status !== "Cancelada" ? () => onCancelSale(detailSale) : undefined}
           onChangePrice={
             onUpdateSale && detailSale.status === "Pendiente" && traceOf(detailSale).received.length === 0
               ? (sku, price) => {
@@ -1899,7 +1907,9 @@ function SaleDetail({
   onReturn,
   costOf,
   onChangePrice,
+  onCancel,
 }: {
+  onCancel?: () => void;
   /** Costo por SKU (para no permitir precios en o por debajo del costo) */
   costOf?: (sku: string) => number | undefined;
   /** Solo en ventas pendientes sin pagos: cambia el precio de una partida */
@@ -1951,6 +1961,12 @@ function SaleDetail({
               <p className="mt-1 text-sm font-semibold">{trace.delivery}</p>
             </div>
           </div>
+          {sale.cancelReason && (
+            <p className="mt-3 rounded-lg bg-[#fff4ef] px-3 py-2 text-xs text-[#9a4a35]">
+              Cancelada: {sale.cancelReason} · {sale.cancelledBy}
+              {sale.authorizedBy && sale.authorizedBy !== sale.cancelledBy ? ` · autorizó ${sale.authorizedBy}` : ""}
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             <button className="primary-button min-h-9" onClick={onPrint}>
               <Printer size={14} /> Imprimir nota de venta
@@ -1958,6 +1974,11 @@ function SaleDetail({
             {onReturn && (
               <button className="secondary-button flex min-h-9 items-center gap-1.5 bg-white" onClick={onReturn}>
                 <RotateCcw size={13} /> Devolver
+              </button>
+            )}
+            {onCancel && (
+              <button className="secondary-button flex min-h-9 items-center gap-1.5 bg-white text-[#c9664f]" onClick={onCancel}>
+                Cancelar venta
               </button>
             )}
             {sale.orderId && (

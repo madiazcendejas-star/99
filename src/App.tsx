@@ -117,10 +117,11 @@ import {
   type SpecialOrder,
 } from "./SpecialOrdersModule";
 import CashModule, { initialCashSessions, type CashMovement, type CashSession, computeSummary } from "./CashModule";
+import { AvisosAutorizacion, CancelarDocumento, useSolicitudesPendientes } from "./Autorizaciones";
 import QuoteBuilder, { type QuoteBuilderResult, type QuoteLine, type QuoteToEdit } from "./QuoteBuilder";
 
 type Role = "Administrador" | "Ventas" | "Almacén";
-type QuoteStatus = "Borrador" | "Enviada" | "Aceptada" | "Vencida";
+type QuoteStatus = "Borrador" | "Enviada" | "Aceptada" | "Vencida" | "Cancelada";
 type Quote = {
   id: string;
   client: string;
@@ -144,6 +145,10 @@ type Quote = {
   lastAction?: string;
   discount?: Discount;
   discountAmount?: number;
+  /** Cancelación: motivo, quién la hizo y quién autorizó */
+  cancelReason?: string;
+  cancelledBy?: string;
+  authorizedBy?: string;
 };
 
 type ConvertOptions = {
@@ -469,6 +474,7 @@ const quoteStatusStyles: Record<QuoteStatus, string> = {
   Enviada: "bg-[#e8f2ff] text-[#3973a8]",
   Aceptada: "bg-[#eaf6ef] text-[#347652]",
   Vencida: "bg-[#fff0eb] text-[#c9664f]",
+  Cancelada: "bg-slate-200 text-slate-500 line-through",
 };
 
 const mxn = (value: number, digits = 2) =>
@@ -489,11 +495,13 @@ function QuotesModule({
   onConvert,
   onOpen,
   onEdit,
+  onCancel,
   products = [],
   initialQuery = "",
   initialStatus = "Todas",
 }: {
   onEdit?: (quote: Quote) => void;
+  onCancel?: (quote: Quote) => void;
   products?: InventoryProduct[];
   quotes: Quote[];
   customers: Customer[];
@@ -658,7 +666,7 @@ function QuotesModule({
   };
 
   const ConvertButton = ({ quote, large = false }: { quote: Quote; large?: boolean }) =>
-    quote.saleId ? (
+    quote.status === "Cancelada" ? null : quote.saleId ? (
       <button
         className={
           large
@@ -763,7 +771,7 @@ function QuotesModule({
       <section className="panel mt-6">
         <div className="flex flex-col gap-4 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center">
           <div className="flex overflow-x-auto rounded-xl bg-slate-100 p-1 text-xs font-semibold">
-            {(["Todas", "Activas", "Borrador", "Enviada", "Aceptada", "Vencida"] as const).map(
+            {(["Todas", "Activas", "Borrador", "Enviada", "Aceptada", "Vencida", "Cancelada"] as const).map(
               (item) => (
                 <button
                   key={item}
@@ -1168,7 +1176,18 @@ function QuotesModule({
               <button className="secondary-button mr-auto flex items-center gap-2 bg-white" onClick={() => setPrintId(preview.id)}>
                 <Printer size={15} /> Imprimir
               </button>
-              {onEdit && !preview.saleId && preview.status !== "Aceptada" && (
+              {onCancel && !preview.saleId && preview.status !== "Cancelada" && (
+                <button
+                  className="secondary-button flex items-center gap-2 bg-white text-[#c9664f]"
+                  onClick={() => {
+                    setPreviewId(null);
+                    onCancel(preview);
+                  }}
+                >
+                  Cancelar
+                </button>
+              )}
+              {onEdit && !preview.saleId && preview.status !== "Aceptada" && preview.status !== "Cancelada" && (
                 <button
                   className="secondary-button flex items-center gap-2 bg-white"
                   onClick={() => {
@@ -2572,6 +2591,66 @@ function App() {
     setOrders((items) => items.map((order) => (order.id === updated.id ? updated : order)));
   };
 
+  // ---------- Cancelaciones (con autorización del administrador si lo pide otro perfil) ----------
+  type Cancelacion = { tipo: "venta" | "orden" | "cotizacion"; folio: string };
+  const [cancelando, setCancelando] = useState<Cancelacion | null>(null);
+  const esAdmin = userRole === "Administrador";
+  const ventaPagada = (s: Sale) => s.status === "Pagada" || (s.partialPaid ?? 0) > 0 || (s.payments?.length ?? 0) > 0;
+  const ventaDeOrden = (o: Order) => sales.find((s) => s.orderId === o.id) ?? sales.find((s) => s.id === /Venta (\S+)/.exec(o.source)?.[1]);
+  const ordenDeVenta = (s: Sale) => (s.orderId ? orders.find((o) => o.id === s.orderId) : undefined);
+  /** Por qué no se puede cancelar (o nada si sí se puede) */
+  const bloqueoCancelacion = (c: Cancelacion): string | undefined => {
+    if (c.tipo === "cotizacion") {
+      const q = quotes.find((x) => x.id === c.folio);
+      if (!q) return "No encontré la cotización.";
+      if (q.status === "Cancelada") return "Ya está cancelada.";
+      if (q.saleId) return `Ya se convirtió en la venta ${q.saleId}. Cancela la venta (y con ella su orden).`;
+      return;
+    }
+    if (c.tipo === "venta") {
+      const s = sales.find((x) => x.id === c.folio);
+      if (!s) return "No encontré la venta.";
+      if (s.status === "Cancelada") return "Ya está cancelada.";
+      if (ventaPagada(s)) return "La venta ya tiene pagos. Para regresar el dinero o la mercancía usa Devolución.";
+      if (ordenDeVenta(s)?.status === "Entregada") return "La mercancía ya se entregó. Usa Devolución.";
+      return;
+    }
+    const o = orders.find((x) => x.id === c.folio);
+    if (!o) return "No encontré la orden.";
+    if (["Cancelada", "Por reacomodar"].includes(o.status)) return "Ya está cancelada o en reacomodo.";
+    if (o.status === "Entregada") return "La orden ya se entregó. Usa Devolución en la venta.";
+    const s = ventaDeOrden(o);
+    if (s && s.status !== "Cancelada" && ventaPagada(s)) return `La venta ${s.id} de esta orden ya tiene pagos. Usa Devolución.`;
+    return;
+  };
+  /** Cancela una orden: si ya se surtió algo, primero se reacomoda el material */
+  const cancelarOrden = (o: Order, motivo: string, autorizo: string) => {
+    const surtido = o.items.some((i) => (i.pickedQty ?? 0) > 0) && o.status !== "Pendiente";
+    updateOrder({ ...o, status: surtido ? "Por reacomodar" : "Cancelada", cancelReason: motivo, cancelledBy: user.name, authorizedBy: autorizo });
+    return surtido;
+  };
+  const ejecutarCancelacion = (c: Cancelacion, motivo: string, autorizo: string) => {
+    const marca = { cancelReason: motivo, cancelledBy: user.name, authorizedBy: autorizo };
+    if (c.tipo === "cotizacion") {
+      updateQuote(c.folio, { status: "Cancelada", lastAction: `Cancelada · ${user.name} · ${nowTime()}`, ...marca });
+      showToast(`Cotización ${c.folio} cancelada`);
+    } else if (c.tipo === "venta") {
+      const s = sales.find((x) => x.id === c.folio)!;
+      setSales((items) => items.map((x) => (x.id === s.id ? { ...x, status: "Cancelada", ...marca } : x)));
+      const o = ordenDeVenta(s);
+      const reacomodo = o && o.status !== "Cancelada" ? cancelarOrden(o, motivo, autorizo) : false;
+      showToast(`Venta ${s.id} cancelada${o ? ` · orden ${o.id} ${reacomodo ? "en reacomodo" : "cancelada"}` : ""}`);
+    } else {
+      const o = orders.find((x) => x.id === c.folio)!;
+      const reacomodo = cancelarOrden(o, motivo, autorizo);
+      const s = ventaDeOrden(o);
+      if (s && s.status !== "Cancelada") setSales((items) => items.map((x) => (x.id === s.id ? { ...x, status: "Cancelada", ...marca } : x)));
+      showToast(`Orden ${o.id} ${reacomodo ? "en reacomodo: regresen el material a su lugar" : "cancelada"}${s && s.status !== "Cancelada" ? ` · venta ${s.id} cancelada` : ""}`);
+    }
+    setCancelando(null);
+  };
+  const solicitudes = useSolicitudesPendientes(esAdmin && (!LIVE || liveState.status === "ready"));
+
   // Venta de mostrador. Si tiene pago contra entrega se genera la orden de surtido con envío a domicilio.
   // ---------- Caja ----------
   const openCash = cashSessions.find((session) => session.status === "Abierta") || null;
@@ -3338,19 +3417,29 @@ function App() {
                 aria-label="Notificaciones"
               >
                 <Bell size={18} />
-                <span className="absolute right-2 top-2 size-1.5 rounded-full bg-[#e5785f] ring-2 ring-white" />
+                {solicitudes.lista.length > 0 ? (
+                  <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[#e5785f] px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                    {solicitudes.lista.length}
+                  </span>
+                ) : (
+                  !LIVE && <span className="absolute right-2 top-2 size-1.5 rounded-full bg-[#e5785f] ring-2 ring-white" />
+                )}
               </button>
               {notificationsOpen && (
-                <div className="dropdown right-0 w-80">
+                <div className="dropdown right-0 max-h-[70vh] w-80 overflow-y-auto">
                   <p className="px-4 pb-3 text-sm font-semibold">Notificaciones</p>
-                  <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
-                    <strong className="block text-slate-800">Stock crítico detectado</strong>2
-                    productos requieren reposición.
-                  </div>
-                  <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
-                    <strong className="block text-slate-800">Pedido listo para ruta</strong>La orden
-                    #P-822 fue validada.
-                  </div>
+                  <AvisosAutorizacion lista={solicitudes.lista} admin={user.name} onCambio={() => void solicitudes.recargar()} />
+                  {!LIVE && (
+                    <>
+                      <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+                        <strong className="block text-slate-800">Stock crítico detectado</strong>2 productos requieren reposición.
+                      </div>
+                      <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+                        <strong className="block text-slate-800">Pedido listo para ruta</strong>La orden #P-822 fue validada.
+                      </div>
+                    </>
+                  )}
+                  {LIVE && solicitudes.lista.length === 0 && <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-400">Sin avisos por ahora.</p>}
                 </div>
               )}
             </div>
@@ -3442,6 +3531,7 @@ function App() {
                 setQuoteEditing(quote);
                 setQuoteOpen(true);
               }}
+              onCancel={(quote) => setCancelando({ tipo: "cotizacion", folio: quote.id })}
               products={[...inventoryProducts, ...kits.map((kit) => kitAsProduct(kit, inventoryProducts))]}
               onOpen={navigate}
             />
@@ -3481,6 +3571,7 @@ function App() {
                 )}
               initialSelectedId={focus.selectedId}
               onUpdateSale={(updated) => setSales((items) => items.map((s) => (s.id === updated.id ? updated : s)))}
+              onCancelSale={(sale) => setCancelando({ tipo: "venta", folio: sale.id })}
               onOpen={navigate}
               orders={pickingOrders}
               routes={routePlans}
@@ -3631,6 +3722,7 @@ function App() {
               onNavigate={(nav, nextFocus) => navigate(nav, nextFocus || {})}
               orders={orders}
               onUpdate={updateOrder}
+              onCancel={(order) => setCancelando({ tipo: "orden", folio: order.id })}
               onAdd={(order) => setOrders((items) => [order, ...items])}
               onToast={showToast}
             />
@@ -4546,6 +4638,25 @@ function App() {
         </main>
       </div>
 
+      {cancelando && (
+        <CancelarDocumento
+          titulo={`Cancelar ${cancelando.tipo === "venta" ? "nota de venta" : cancelando.tipo === "orden" ? "orden de surtido" : "cotización"} ${cancelando.folio}`}
+          accion={cancelando.tipo === "venta" ? "Cancelar venta" : cancelando.tipo === "orden" ? "Cancelar orden" : "Cancelar cotización"}
+          folio={cancelando.folio}
+          detalle={
+            cancelando.tipo === "venta"
+              ? "También se cancela su orden de surtido. Si ya se surtió algo, el material pasa a reacomodo."
+              : cancelando.tipo === "orden"
+                ? "También se cancela su nota de venta si no tiene pagos. Si ya se surtió algo, el material pasa a reacomodo."
+                : undefined
+          }
+          bloqueo={bloqueoCancelacion(cancelando)}
+          esAdmin={esAdmin}
+          usuario={user.name}
+          onConfirm={(motivo, autorizo) => ejecutarCancelacion(cancelando, motivo, autorizo)}
+          onClose={() => setCancelando(null)}
+        />
+      )}
       {quoteOpen && (
         <QuoteBuilder
           key={quoteEditing?.id ?? "nueva"}

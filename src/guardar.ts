@@ -257,3 +257,6 @@ export async function guardarMovimiento(m: MovimientoKardex) {
   if (!LIVE) return;
   await insert("inventario_movimientos", { ...m, empresa_id: ctx.empresaId }, { minimal: true });
 }
+
+/** Empresa con la que se está trabajando (modo conectado) */
+export const empresaActual = () => ctx.empresaId;
