@@ -32,6 +32,7 @@ import {
   Send,
   Settings,
   ShoppingBasket,
+  TrendingUp,
   ShoppingCart,
   SlidersHorizontal,
   Sparkles,
@@ -117,6 +118,7 @@ import {
   type SpecialOrder,
 } from "./SpecialOrdersModule";
 import CashModule, { initialCashSessions, type CashMovement, type CashSession, computeSummary } from "./CashModule";
+import DemandModule from "./DemandModule";
 import { AvisosAutorizacion, CancelarDocumento, useSolicitudesPendientes } from "./Autorizaciones";
 import QuoteBuilder, { type QuoteBuilderResult, type QuoteLine, type QuoteToEdit } from "./QuoteBuilder";
 
@@ -184,6 +186,7 @@ const navItems = [
   { label: "Caja", icon: Wallet },
   { label: "Inventario", icon: Boxes, count: 8 },
   { label: "Compras", icon: ShoppingBasket },
+  { label: "Planeación", icon: TrendingUp },
   { label: "Órdenes", icon: ClipboardList },
   { label: "Rutas", icon: Truck },
   { label: "Clientes", icon: Users },
@@ -1557,7 +1560,8 @@ function App() {
     ({ id: "", name: "", role: "Sin acceso", email: "", position: "", area: "Administración", phone: "", startISO: "", status: "Activo", salary: 0, frequency: "Mensual", socialSecurity: false, commissionRate: 0, monthlyGoal: 0, bank: "", emergencyContact: "", notes: "" } as Collaborator);
   const userRole = currentUser.role;
   const allow = (key: PermissionKey) => can(roles, userRole, key);
-  const navPermission = (label: string) => PERMISSION_GROUPS.find((g) => g.nav === label)?.view;
+  // Planeación de la demanda usa el mismo permiso que Compras
+  const navPermission = (label: string) => PERMISSION_GROUPS.find((g) => g.nav === (label === "Planeación" ? "Compras" : label))?.view;
   const navAllowed = (label: string) => {
     const key = navPermission(label);
     return key ? allow(key) : true;
@@ -3280,6 +3284,7 @@ function App() {
                     label !== "Punto de venta" &&
                     label !== "Inventario" &&
                     label !== "Compras" &&
+                    label !== "Planeación" &&
                     label !== "Caja" &&
                     label !== "Colaboradores" &&
                     label !== "Clientes" &&
@@ -3662,6 +3667,23 @@ function App() {
               }}
               onToast={showToast}
             />
+          ) : activeNav === "Planeación" ? (
+            <DemandModule
+              key={navKey}
+              products={inventoryProducts}
+              suppliers={suppliers}
+              sales={sales}
+              orders={orders}
+              purchases={purchases}
+              kits={kits}
+              userName={user.name}
+              onNavigate={(nav, nextFocus) => navigate(nav, nextFocus || {})}
+              onCreatePurchases={(pos) => {
+                setPurchases((items) => [...pos, ...items]);
+                showToast(`Se generaron ${pos.length} orden(es) de compra en borrador: ${pos.map((po) => po.id).join(", ")}`);
+                navigate("Compras", { status: "Abiertas" });
+              }}
+            />
           ) : activeNav === "Compras" ? (
             <PurchasesModule
               key={navKey}
@@ -3676,6 +3698,7 @@ function App() {
               onUpdatePurchase={updatePurchase}
               onSendToWarehouse={sendPurchaseToWarehouse}
               specialPending={specialOrders.filter((order) => order.status === "Por pedir")}
+              onOpenPlanning={() => navigate("Planeación")}
               kits={kits}
               onSpecialToPurchase={specialToPurchase}
               onSaveSupplier={(supplier) => {

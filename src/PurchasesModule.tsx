@@ -77,7 +77,7 @@ export type PurchaseOrder = {
   dateISO: string;
   requiredISO: string;
   status: PurchaseStatus;
-  origin: "Manual" | "Stock mínimo" | "Pronóstico" | "Pedido especial";
+  origin: "Manual" | "Stock mínimo" | "Pronóstico" | "Pedido especial" | "Planeación";
   /** Compra generada por un pedido especial de cliente (lo recibido se aparta para él) */
   specialOrderId?: string;
   lines: PurchaseLine[];
@@ -264,7 +264,10 @@ export default function PurchasesModule({
   onSpecialToPurchase,
   kits = [],
   canApprove = true,
+  onOpenPlanning,
 }: {
+  /** Abre el módulo de Planeación de la demanda */
+  onOpenPlanning?: () => void;
   canApprove?: boolean;
   kits?: Kit[];
   initialSelectedId?: string;
@@ -565,7 +568,19 @@ export default function PurchasesModule({
         </section>
       )}
       {tab === "Sugerencias" && (
-        <Suggestions kits={kits} products={products} suppliers={suppliers} onOrder={onOrder} onCreate={(supplierId, lines, origin) => startDraft(supplierId, lines, origin)} />
+        <>
+          {onOpenPlanning && (
+            <section className="panel mb-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-[#b8f34a] p-4 text-xs text-slate-600">
+              <span>
+                <strong className="text-slate-800">Planeación de la demanda</strong> calcula con los pedidos por surtir y las ventas reales, y genera todas las órdenes de compra de una vez.
+              </span>
+              <button className="primary-button min-h-9" onClick={onOpenPlanning}>
+                Abrir Planeación de la demanda
+              </button>
+            </section>
+          )}
+          <Suggestions kits={kits} products={products} suppliers={suppliers} onOrder={onOrder} onCreate={(supplierId, lines, origin) => startDraft(supplierId, lines, origin)} />
+        </>
       )}
 
       {tab === "Proveedores" && (
