@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PrecioEditable } from "./PriceEditor";
 import { nuevoId } from "./entorno";
 import { listForCustomer, listName, priceFor } from "./pricing";
 import { policies } from "./config";
@@ -553,7 +554,7 @@ export default function QuoteBuilder({
               ) : (
                 <div className="space-y-4">
                   {cart.map((item) => {
-                    const price = priceFor(item.product, priceListId);
+                    const price = precioDe(item);
                     return (
                       <div
                         key={item.product.id}
@@ -565,7 +566,21 @@ export default function QuoteBuilder({
                               {item.product.name}
                             </p>
                             <p className="mt-1 text-[9px] text-slate-400">
-                              {item.product.sku} · {money(price)} c/u
+                              {item.product.sku} ·{" "}
+                              <PrecioEditable
+                                value={price}
+                                cost={item.product.cost}
+                                listPrice={priceFor(item.product, priceListId)}
+                                onChange={(nuevo) =>
+                                  setCart((items) =>
+                                    items.map((entry) =>
+                                      entry.product.id === item.product.id
+                                        ? { ...entry, price: Math.abs(nuevo - priceFor(item.product, priceListId)) < 0.004 ? undefined : nuevo }
+                                        : entry,
+                                    ),
+                                  )
+                                }
+                              />
                             </p>
                           </div>
                           <button

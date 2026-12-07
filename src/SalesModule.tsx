@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { TODAY_TEXT } from "./entorno";
 import { siguienteFolio } from "./folios";
+import { PrecioEditable } from "./PriceEditor";
 import { PUBLIC_LIST, listForCustomer, listName } from "./pricing";
 import { policies } from "./config";
 import type { Customer } from "./CustomersModule";
@@ -141,7 +142,7 @@ type Product = {
   prices?: Record<string, number>;
 };
 
-type CartItem = Product & { quantity: number; discount?: Discount; basePrice?: number };
+type CartItem = Product & { quantity: number; discount?: Discount; basePrice?: number; /** Precio cambiado a mano: no se recalcula al cambiar de cliente */ manualPrice?: boolean };
 
 type SaleSeed = Omit<Sale, "amount" | "items" | "lines">;
 // Arma una venta de ejemplo con sus partidas; el importe es la suma de las partidas
@@ -303,6 +304,7 @@ export default function SalesModule({
   initialStatus = "Todas",
   onOpen,
   catalog,
+  onUpdateSale,
   initialView = "documents",
   onExitPos,
   initialSelectedId,
@@ -363,6 +365,8 @@ export default function SalesModule({
   onExitPos?: () => void;
   /** Catálogo del punto de venta (existencias reales del inventario) */
   catalog?: Product[];
+  /** Guarda una venta modificada (precios de una venta pendiente sin pagos) */
+  onUpdateSale?: (sale: Sale) => void;
   orders?: Order[];
   routes?: RoutePlan[];
   quotes?: SaleQuoteRef[];
@@ -418,7 +422,7 @@ export default function SalesModule({
   const listPrice = (p: { price: number; prices?: Record<string, number> }) => (priceListId === PUBLIC_LIST ? p.price : p.prices?.[priceListId] || p.price);
   const basePrice = (p: CartItem) => p.basePrice ?? p.price;
   useEffect(() => {
-    setCart((items) => items.map((item) => ({ ...item, price: listPrice({ price: basePrice(item), prices: item.prices }) })));
+    setCart((items) => items.map((item) => (item.manualPrice ? item : { ...item, price: listPrice({ price: basePrice(item), prices: item.prices }) })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [priceListId]);
   const creditAvailable = creditCustomer?.creditBalance ?? 0;
@@ -919,7 +923,21 @@ export default function SalesModule({
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-xs font-semibold">{item.name}</p>
                             <p className="mt-1 text-[10px] text-slate-400">
-                              {item.id} · {money(item.price)} c/u
+                              {item.id} ·{" "}
+                              <PrecioEditable
+                                value={item.price}
+                                cost={item.cost}
+                                listPrice={listPrice({ price: basePrice(item), prices: item.prices })}
+                                onChange={(nuevo) =>
+                                  setCart((items) =>
+                                    items.map((entry) =>
+                                      entry.id === item.id
+                                        ? { ...entry, price: nuevo, manualPrice: Math.abs(nuevo - listPrice({ price: basePrice(item), prices: item.prices })) > 0.004 }
+                                        : entry,
+                                    ),
+                                  )
+                                }
+                              />
                             </p>
                           </div>
                           <button
@@ -1533,6 +1551,24 @@ export default function SalesModule({
         <SaleDetail
           sale={detailSale}
           trace={traceOf(detailSale)}
+          costOf={(sku) => (catalog ?? products).find((p) => p.id === sku)?.cost}
+          onChangePrice={
+            onUpdateSale && detailSale.status === "Pendiente" && traceOf(detailSale).received.length === 0
+              ? (sku, price) => {
+                  const lines = (detailSale.lines ?? []).map((line) => {
+                    if (line.sku !== sku) return line;
+                    const calc = lineTotals(price, line.quantity, line.discount);
+                    return { ...line, unitPrice: price, total: calc.net, discountAmount: calc.discount > 0 ? calc.discount : undefined };
+                  });
+                  const totals = documentTotals(
+                    lines.map((line) => lineTotals(line.unitPrice, line.quantity, line.discount)),
+                    detailSale.discount,
+                  );
+                  onUpdateSale({ ...detailSale, lines, amount: totals.total, discountAmount: totals.globalDiscount > 0 ? totals.globalDiscount : detailSale.discountAmount });
+                  onToast?.(`Precio actualizado en ${detailSale.id}: nuevo total ${money(totals.total)}`);
+                }
+              : undefined
+          }
           onClose={() => setDetailId(null)}
           onPrint={() => setPrintId(detailSale.id)}
           onReturn={
@@ -1861,7 +1897,13 @@ function SaleDetail({
   onPrint,
   onOpen,
   onReturn,
+  costOf,
+  onChangePrice,
 }: {
+  /** Costo por SKU (para no permitir precios en o por debajo del costo) */
+  costOf?: (sku: string) => number | undefined;
+  /** Solo en ventas pendientes sin pagos: cambia el precio de una partida */
+  onChangePrice?: (sku: string, price: number) => void;
   sale: Sale;
   trace: SaleTrace;
   onClose: () => void;
@@ -1995,7 +2037,12 @@ function SaleDetail({
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{line.name}</p>
                     <p className="text-[10px] text-slate-400">
-                      {line.sku} · {line.quantity} {line.unit} × {money(line.unitPrice)}
+                      {line.sku} · {line.quantity} {line.unit} ×{" "}
+                      {onChangePrice ? (
+                        <PrecioEditable value={line.unitPrice} cost={costOf?.(line.sku)} suffix="" onChange={(nuevo) => onChangePrice(line.sku, nuevo)} />
+                      ) : (
+                        money(line.unitPrice)
+                      )}
                       {line.discountAmount ? (
                         <span className="text-[#c9664f]"> · desc. {line.discount?.type === "%" ? `${line.discount.value}% ` : ""}−{money(line.discountAmount)}</span>
                       ) : null}

@@ -3458,6 +3458,7 @@ function App() {
                   category: product.category,
                   price: product.retailPrice,
                   prices: pricesOf(product),
+                  cost: product.cost,
                   stock: Math.max(0, product.stock - product.reserved),
                   unit: product.saleUnit,
                   location: `${product.aisle}-${product.shelf}`,
@@ -3479,6 +3480,7 @@ function App() {
                     })),
                 )}
               initialSelectedId={focus.selectedId}
+              onUpdateSale={(updated) => setSales((items) => items.map((s) => (s.id === updated.id ? updated : s)))}
               onOpen={navigate}
               orders={pickingOrders}
               routes={routePlans}
