@@ -91,7 +91,10 @@ export default function QuoteBuilder({
   onComplete,
   maxDiscount = 100,
   editing,
+  template,
 }: {
+  /** Duplicar: arranca una cotización nueva con lo de otra (cliente, partidas, precios) */
+  template?: QuoteToEdit;
   /** Si viene, se edita esa cotización en lugar de crear una nueva */
   editing?: QuoteToEdit;
   maxDiscount?: number;
@@ -112,8 +115,9 @@ export default function QuoteBuilder({
     return { product, quantity: l.quantity, discount: l.discount, price: l.price };
   };
   // Al crear (no al editar): se recupera la cotización que se estaba haciendo si se salió sin terminarla
+  const base = editing ?? template;
   const [borrador] = useState<Borrador | null>(() => {
-    if (editing) return null;
+    if (base) return null;
     try {
       const b = JSON.parse(localStorage.getItem(BORRADOR) ?? "null") as Borrador | null;
       return b && b.cart.length ? b : null;
@@ -123,24 +127,24 @@ export default function QuoteBuilder({
   });
   const [recuperado, setRecuperado] = useState(!!borrador);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(
-    editing?.customer ?? (borrador?.customerId ? customers.find((c) => c.id === borrador.customerId) : undefined) ?? initialCustomer ?? null,
+    base?.customer ?? (borrador?.customerId ? customers.find((c) => c.id === borrador.customerId) : undefined) ?? initialCustomer ?? null,
   );
   const [pendingCustomer, setPendingCustomer] = useState<Customer | null>(null);
   const [customerQuery, setCustomerQuery] = useState("");
-  const [customerMenu, setCustomerMenu] = useState(!initialCustomer && !editing?.customer && !borrador?.customerId);
+  const [customerMenu, setCustomerMenu] = useState(!initialCustomer && !base?.customer && !borrador?.customerId);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
   const [productQuery, setProductQuery] = useState("");
   const [category, setCategory] = useState("Todas");
   const [cart, setCart] = useState<CartItem[]>(() =>
-    editing
-      ? editing.lines.map((l) => itemDe({ ...l, price: l.unitPrice }))
+    base
+      ? base.lines.map((l) => itemDe({ ...l, price: l.unitPrice }))
       : borrador
         ? borrador.cart.map((l) => itemDe(l))
         : [],
   );
-  const [validity, setValidity] = useState(editing?.validity ?? borrador?.validity ?? `${policies.quoteValidityDays} días`);
-  const [notes, setNotes] = useState(editing?.notes ?? borrador?.notes ?? "");
-  const [globalDiscount, setGlobalDiscount] = useState<Discount | undefined>(editing?.discount ?? borrador?.discount);
+  const [validity, setValidity] = useState(base?.validity ?? borrador?.validity ?? `${policies.quoteValidityDays} días`);
+  const [notes, setNotes] = useState(base?.notes ?? borrador?.notes ?? "");
+  const [globalDiscount, setGlobalDiscount] = useState<Discount | undefined>(base?.discount ?? borrador?.discount);
   // Guarda en el equipo la cotización nueva mientras se hace (no se pierde al salir a otro módulo)
   useEffect(() => {
     if (editing) return;
@@ -308,7 +312,7 @@ export default function QuoteBuilder({
             <span className="grid size-7 place-items-center rounded-lg bg-[#183b36] text-[9px] font-black text-[#b8f34a]">
               99
             </span>
-            <h1 className="text-lg font-semibold">{editing ? `Editar cotización ${editing.id}` : "Nueva cotización"}</h1>
+            <h1 className="text-lg font-semibold">{editing ? `Editar cotización ${editing.id}` : template ? `Nueva cotización · copia de ${template.id}` : "Nueva cotización"}</h1>
           </div>
           <p className="mt-0.5 text-[10px] text-slate-400">Cotizador B2B · {owner}</p>
         </div>
@@ -598,20 +602,14 @@ export default function QuoteBuilder({
                         <div className="mt-3 flex items-center justify-between">
                           <div className="flex items-center rounded-lg border border-slate-200">
                             <button
-                              className="grid size-7 place-items-center text-slate-500"
-                              onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                              className="grid size-7 place-items-center text-slate-500 disabled:opacity-30"
+                              disabled={item.quantity <= 1}
+                              title="Para quitar la partida usa el bote de basura"
+                              onClick={() => updateQuantity(item.product.id, Math.max(1, item.quantity - 1))}
                             >
                               <Minus size={12} />
                             </button>
-                            <input
-                              type="number"
-                              min="1"
-                              value={item.quantity}
-                              onChange={(event) =>
-                                updateQuantity(item.product.id, Number(event.target.value))
-                              }
-                              className="h-7 w-10 border-x border-slate-200 text-center text-xs font-semibold outline-none"
-                            />
+                            <CantidadInput value={item.quantity} onChange={(n) => updateQuantity(item.product.id, n)} />
                             <button
                               className="grid size-7 place-items-center text-slate-500"
                               onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
@@ -781,6 +779,28 @@ export default function QuoteBuilder({
   );
 }
 
+/** Cantidad que se puede borrar y reescribir sin que se quite la partida (vacío o 0 regresa al valor anterior) */
+function CantidadInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [texto, setTexto] = useState<string | null>(null);
+  return (
+    <input
+      inputMode="decimal"
+      value={texto ?? String(value)}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => {
+        const limpio = e.target.value.replace(/[^\d.]/g, "");
+        setTexto(limpio);
+        const n = Number(limpio);
+        if (limpio !== "" && n > 0) onChange(n);
+      }}
+      onBlur={() => setTexto(null)}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+      className="h-7 w-14 border-x border-slate-200 text-center text-xs font-semibold outline-none"
+      aria-label="Cantidad"
+    />
+  );
+}
+
 function NewCustomerModal({
   customers,
   onClose,
@@ -794,7 +814,9 @@ function NewCustomerModal({
   const [contact, setContact] = useState("");
   const [phone, setPhone] = useState("");
   const [rfc, setRfc] = useState("");
-  const [type, setType] = useState<CustomerType>("Contratista");
+  const [type] = useState<CustomerType>("Contratista");
+  // Lista de precios: las que la empresa tiene en Configuración → Políticas
+  const [lista, setLista] = useState(policies.priceLists[0]?.id ?? "");
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -806,6 +828,7 @@ function NewCustomerModal({
       contactName: contact,
       rfc,
       type,
+      priceList: lista || undefined,
       status: "Activo",
       phone,
       email: "",
@@ -877,14 +900,12 @@ function NewCustomerModal({
           </label>
           <label className="form-label">
             Lista de precios *
-            <select
-              value={type}
-              onChange={(event) => setType(event.target.value as CustomerType)}
-              className="form-input"
-            >
-              <option>Mayorista</option>
-              <option>Contratista</option>
-              <option>Mostrador</option>
+            <select value={lista} onChange={(event) => setLista(event.target.value)} className="form-input">
+              {policies.priceLists.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
             </select>
           </label>
           <div className="flex justify-end gap-3 pt-2 sm:col-span-2">

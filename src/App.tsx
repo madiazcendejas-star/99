@@ -32,6 +32,7 @@ import {
   Send,
   Settings,
   ShoppingBasket,
+  Copy,
   TrendingUp,
   ShoppingCart,
   SlidersHorizontal,
@@ -499,12 +500,14 @@ function QuotesModule({
   onOpen,
   onEdit,
   onCancel,
+  onDuplicate,
   products = [],
   initialQuery = "",
   initialStatus = "Todas",
 }: {
   onEdit?: (quote: Quote) => void;
   onCancel?: (quote: Quote) => void;
+  onDuplicate?: (quote: Quote) => void;
   products?: InventoryProduct[];
   quotes: Quote[];
   customers: Customer[];
@@ -1179,6 +1182,17 @@ function QuotesModule({
               <button className="secondary-button mr-auto flex items-center gap-2 bg-white" onClick={() => setPrintId(preview.id)}>
                 <Printer size={15} /> Imprimir
               </button>
+              {onDuplicate && (preview.lines?.length ?? 0) > 0 && (
+                <button
+                  className="secondary-button flex items-center gap-2 bg-white"
+                  onClick={() => {
+                    setPreviewId(null);
+                    onDuplicate(preview);
+                  }}
+                >
+                  <Copy size={15} /> Duplicar
+                </button>
+              )}
               {onCancel && !preview.saleId && preview.status !== "Cancelada" && (
                 <button
                   className="secondary-button flex items-center gap-2 bg-white text-[#c9664f]"
@@ -1752,6 +1766,33 @@ function App() {
     if (s) auth.restore().then((r) => (r ? loadLive(r.user.id) : setLiveState({ status: "idle" })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Vistas de impresión: se cierran con Esc o con un clic fuera de la hoja
+  useEffect(() => {
+    const cerrar = () => {
+      const capas = document.querySelectorAll(".print-overlay");
+      const capa = capas[capas.length - 1];
+      const boton = capa && [...capa.querySelectorAll("button")].find((b) => /cerrar/i.test(b.textContent ?? ""));
+      if (boton) {
+        boton.click();
+        return true;
+      }
+      return false;
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && cerrar()) e.stopPropagation();
+    };
+    const clic = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest(".print-overlay") && !t.closest(".print-sheet") && !t.closest("button") && !t.closest(".sticky")) cerrar();
+    };
+    window.addEventListener("keydown", tecla, true);
+    document.addEventListener("click", clic);
+    return () => {
+      window.removeEventListener("keydown", tecla, true);
+      document.removeEventListener("click", clic);
+    };
+  }, []);
+
   // ---------- Modo conectado: guardado automático y cambios de otros equipos ----------
   const [guardado, setGuardado] = useState<sync.EstadoGuardado>({ pendientes: 0, error: "", guardando: false });
   const productosDesde = useRef("");
@@ -2046,6 +2087,7 @@ function App() {
 
 
   const [quoteEditing, setQuoteEditing] = useState<Quote | null>(null);
+  const [quoteTemplate, setQuoteTemplate] = useState<Quote | null>(null);
   const handleCreateQuote = (result: QuoteBuilderResult) => {
     if (quoteEditing) {
       const id = quoteEditing.id;
@@ -2102,6 +2144,7 @@ function App() {
     navigate("Cotizaciones");
     setQuoteOpen(false);
     setQuoteCustomer(null);
+    setQuoteTemplate(null);
     showToast(`Cotización ${quoteId} creada correctamente`);
   };
 
@@ -3537,6 +3580,11 @@ function App() {
                 setQuoteOpen(true);
               }}
               onCancel={(quote) => setCancelando({ tipo: "cotizacion", folio: quote.id })}
+              onDuplicate={(quote) => {
+                setQuoteEditing(null);
+                setQuoteTemplate(quote);
+                setQuoteOpen(true);
+              }}
               products={[...inventoryProducts, ...kits.map((kit) => kitAsProduct(kit, inventoryProducts))]}
               onOpen={navigate}
             />
@@ -3729,6 +3777,12 @@ function App() {
               onAddCustomer={(customer) => {
                 setCustomers((items) => [customer, ...items]);
                 guarda(() => db.guardarCliente(customer, collaborators));
+              }}
+              onDeleteCustomer={(customer) => {
+                setCustomers((items) => items.filter((c) => c.id !== customer.id));
+                sync.eliminar("clientes", customer.id);
+                guarda(() => db.eliminarCliente(customer.id));
+                showToast(`Cliente ${customer.businessName} eliminado`);
               }}
               onUpdateCustomer={(customer) => {
                 setCustomers((items) => items.map((c) => (c.id === customer.id ? customer : c)));
@@ -4682,7 +4736,18 @@ function App() {
       )}
       {quoteOpen && (
         <QuoteBuilder
-          key={quoteEditing?.id ?? "nueva"}
+          key={quoteEditing?.id ?? (quoteTemplate ? `copia-${quoteTemplate.id}` : "nueva")}
+          template={
+            quoteTemplate
+              ? ({
+                  id: quoteTemplate.id,
+                  customer: customers.find((c) => c.businessName === quoteTemplate.client),
+                  lines: quoteTemplate.lines ?? [],
+                  notes: quoteTemplate.notes,
+                  discount: quoteTemplate.discount,
+                } satisfies QuoteToEdit)
+              : undefined
+          }
           editing={
             quoteEditing
               ? ({
@@ -4704,6 +4769,7 @@ function App() {
             setQuoteOpen(false);
             setQuoteCustomer(null);
             setQuoteEditing(null);
+            setQuoteTemplate(null);
           }}
           onAddCustomer={(customer) => {
             setCustomers((items) => [customer, ...items]);

@@ -347,6 +347,29 @@
     visibility: hidden !important;
   }
 
+  /* Solo se imprime la hoja: todo lo demás se quita del flujo (si solo se oculta,
+     sigue ocupando espacio y salen muchas hojas en blanco) */
+  body:has(.print-sheet) *:not(:has(.print-sheet)):not(.print-sheet):not(.print-sheet *) {
+    display: none !important;
+  }
+  body:has(.print-sheet) *:has(.print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    background: white !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  body:has(.print-sheet) .print-sheet {
+    position: static !important;
+  }
+
   .print-sheet,
   .print-sheet * {
     visibility: visible !important;

@@ -260,3 +260,14 @@ export async function guardarMovimiento(m: MovimientoKardex) {
 
 /** Empresa con la que se está trabajando (modo conectado) */
 export const empresaActual = () => ctx.empresaId;
+
+/** Borra un cliente de su tabla. Si tiene ventas o cotizaciones ligadas la base no lo deja borrar,
+ *  pero igual queda oculto porque su documento se marca como eliminado. */
+export async function eliminarCliente(id: string) {
+  if (!LIVE || !esUuid(id)) return;
+  try {
+    await remove("clientes", `id=eq.${id}&empresa_id=eq.${ctx.empresaId}`);
+  } catch {
+    /* tiene historial ligado: se conserva en la base y solo se oculta */
+  }
+}

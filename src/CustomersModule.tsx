@@ -282,10 +282,13 @@ export default function CustomersModule({
   onQuote,
   onOpen,
   onUpdateCustomer,
+  onDeleteCustomer,
 }: {
   customers: Customer[];
   onAddCustomer: (customer: Customer) => void;
   onUpdateCustomer?: (customer: Customer) => void;
+  /** Elimina el cliente (su historial de ventas y cotizaciones se conserva) */
+  onDeleteCustomer?: (customer: Customer) => void;
   onToast: (message: string) => void;
   initialQuery?: string;
   initialSelectedId?: string;
@@ -299,6 +302,7 @@ export default function CustomersModule({
   const [type, setType] = useState<"Todos" | CustomerType>("Todos");
   const [addOpen, setAddOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Customer | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(
     () => customers.find((customer) => customer.id === initialSelectedId) || null,
   );
@@ -998,6 +1002,19 @@ export default function CustomersModule({
                 </FormField>
               </div>
               <div className="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
+                {editingId && onDeleteCustomer && (
+                  <button
+                    type="button"
+                    className="mr-auto text-xs font-semibold text-[#c9664f] hover:underline"
+                    onClick={() => {
+                      const c = customers.find((x) => x.id === editingId);
+                      if (!c) return;
+                      setConfirmDelete(c);
+                    }}
+                  >
+                    Eliminar cliente
+                  </button>
+                )}
                 <button
                   type="button"
                   className="secondary-button"
@@ -1232,6 +1249,39 @@ export default function CustomersModule({
           rows={statementOf(statementCustomer)}
           onClose={() => setStatementId(null)}
         />
+      )}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-[#102521]/65 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <p className="eyebrow text-[#c9664f]">Eliminar cliente</p>
+            <h2 className="mt-1 text-lg font-semibold">{confirmDelete.businessName}</h2>
+            <p className="mt-3 text-sm text-slate-600">
+              Se quitará de la lista de clientes y ya no aparecerá al vender o cotizar. Sus ventas, cotizaciones y saldos anteriores se conservan en el historial.
+            </p>
+            {confirmDelete.balance > 0 && (
+              <p className="mt-3 rounded-xl bg-[#fff4ef] p-3 text-xs text-[#9a4a35]">
+                Ojo: tiene un saldo por cobrar de {confirmDelete.balance.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}.
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <button className="secondary-button" onClick={() => setConfirmDelete(null)}>
+                No eliminar
+              </button>
+              <button
+                className="primary-button bg-[#c9664f] hover:bg-[#b5573f]"
+                onClick={() => {
+                  onDeleteCustomer?.(confirmDelete);
+                  setConfirmDelete(null);
+                  setAddOpen(false);
+                  setEditingId(null);
+                  setSelectedCustomer(null);
+                }}
+              >
+                Sí, eliminar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

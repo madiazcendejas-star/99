@@ -115,6 +115,16 @@ export function detectar(coleccion: string, items: Item[], opciones: { soloTabla
   }
 }
 
+/** Marca un registro como eliminado (para colecciones donde las bajas no se detectan solas, como clientes) */
+export function eliminar(coleccion: string, id: string) {
+  if (!LIVE || !empresaId) return;
+  base.get(coleccion)?.delete(id);
+  pendientes.set(clave(coleccion, id), { coleccion, id, datos: { id }, eliminado: true });
+  respaldarLocal();
+  avisar({});
+  programar(400);
+}
+
 /** Encola un registro que solo va a su tabla propia (movimientos del kardex) */
 export function encolar(coleccion: string, id: string, datos: unknown) {
   if (!LIVE || !empresaId) return;
