@@ -2030,7 +2030,23 @@ function App() {
     (sale) => sale.status === "Pagada" && (range === "Semana" || sale.date === TODAY_TEXT),
   );
   // Las recepciones de compra viven en Órdenes, pero no son pedidos de clientes
-  const pickingOrders = orders.filter((order) => !isReception(order));
+  // Existencia y ubicación al momento: las partidas guardan una copia de cuando se creó la orden,
+  // y el picking debe ver lo que hay hoy en Inventario
+  const ordenesVivas = useMemo(() => {
+    const porSku = new Map(inventoryProducts.map((p) => [p.sku, p]));
+    return orders.map((o) =>
+      ["Entregada", "Cancelada"].includes(o.status)
+        ? o
+        : {
+            ...o,
+            items: o.items.map((i) => {
+              const p = porSku.get(i.sku);
+              return p ? { ...i, available: p.stock, aisle: p.aisle || i.aisle, shelf: p.shelf || i.shelf } : i;
+            }),
+          },
+    );
+  }, [orders, inventoryProducts]);
+  const pickingOrders = ordenesVivas.filter((order) => !isReception(order));
   const ordersToPick = pickingOrders.filter((order) => toPickStatuses.includes(order.status));
   const ordersOnRoute = orders.filter((order) => order.status === "Asignada a ruta");
   const pendingStops = routePlans.reduce(
@@ -3885,7 +3901,7 @@ function App() {
               initialStatus={focus.status as OrderFilter | undefined}
               initialSelectedId={focus.selectedId}
               onNavigate={(nav, nextFocus) => navigate(nav, nextFocus || {})}
-              orders={orders}
+              orders={ordenesVivas}
               onUpdate={updateOrder}
               onCancel={(order) => setCancelando({ tipo: "orden", folio: order.id })}
               onAdd={(order) => setOrders((items) => [order, ...items])}
