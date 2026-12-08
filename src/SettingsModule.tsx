@@ -632,6 +632,13 @@ function PoliciesSettings({ values, update }: { values: Policies; update: <K ext
         <div className="grid gap-4 sm:grid-cols-3">
           <PolicyNumber label="Vigencia predeterminada" value={values.quoteValidityDays} onChange={(v) => update("quoteValidityDays", v)} suffix="días" min={1} max={90} />
         </div>
+        <label className="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-xs text-slate-600">
+          <input type="checkbox" className="mt-0.5 size-4 accent-[#2f7468]" checked={Boolean(values.taxBreakdown)} onChange={(e) => update("taxBreakdown", e.target.checked)} />
+          <span>
+            <strong className="block text-slate-800">Mostrar el desglose de IVA en los documentos</strong>
+            Cotizaciones, notas de venta y devoluciones. Si está apagado, el cliente solo ve el total con la leyenda "IVA incluido". Los precios siempre incluyen IVA.
+          </span>
+        </label>
       </SettingsCard>
     </div>
   );

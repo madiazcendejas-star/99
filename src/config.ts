@@ -42,6 +42,8 @@ export type Policies = {
   kitMinMarginPct: number;
   /** Cotizaciones */
   quoteValidityDays: number;
+  /** Mostrar subtotal e IVA por separado en cotizaciones, notas y devoluciones (si no, solo "Total con IVA incluido") */
+  taxBreakdown?: boolean;
 };
 
 export const initialCompany: CompanyConfig = {
@@ -79,6 +81,7 @@ export const initialPolicies: Policies = {
   kitDiscountPct: 5,
   kitMinMarginPct: 20,
   quoteValidityDays: 7,
+  taxBreakdown: false,
 };
 
 export const fullAddress = (c: CompanyConfig) => [c.street, c.city, c.postalCode && `C.P. ${c.postalCode}`].filter(Boolean).join(", ");

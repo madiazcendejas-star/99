@@ -312,23 +312,29 @@ export default function QuotePrintView({
                     )}
                   </>
                 )}
-                <tr>
-                  <td className="py-1 text-slate-500">Subtotal</td>
-                  <td className="py-1 text-right">{money(subtotal)}</td>
-                </tr>
-                <tr>
-                  <td className="py-1 text-slate-500">IVA 16%</td>
-                  <td className="py-1 text-right">{money(tax)}</td>
-                </tr>
+                {policies.taxBreakdown && (
+                  <>
+                    <tr>
+                      <td className="py-1 text-slate-500">Subtotal</td>
+                      <td className="py-1 text-right">{money(subtotal)}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1 text-slate-500">IVA 16%</td>
+                      <td className="py-1 text-right">{money(tax)}</td>
+                    </tr>
+                  </>
+                )}
                 <tr className="bg-[#edf4f2] text-[13px] font-bold text-[#183b36]">
-                  <td className="rounded-l-md px-2 py-2">Total</td>
+                  <td className="rounded-l-md px-2 py-2">{policies.taxBreakdown ? "Total" : "Total (IVA incluido)"}</td>
                   <td className="rounded-r-md px-2 py-2 text-right">{money(total)}</td>
                 </tr>
               </tbody>
             </table>
             <p className="mt-2 rounded-md border border-[#cfe3dd] bg-[#f2f8f6] px-2.5 py-2 text-[8.5px] leading-snug text-[#285e56]">
-              <strong>Todos nuestros precios incluyen IVA.</strong> El desglose de subtotal e IVA se muestra únicamente
-              con fines fiscales; no se cobra IVA adicional al total.
+              <strong>Todos nuestros precios incluyen IVA.</strong>{" "}
+              {policies.taxBreakdown
+                ? "El desglose de subtotal e IVA se muestra únicamente con fines fiscales; no se cobra IVA adicional al total."
+                : "No se cobra IVA adicional al total."}
             </p>
             </div>
           </section>

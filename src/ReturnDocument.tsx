@@ -138,16 +138,20 @@ export default function ReturnPrintView({
             </div>
             <table className="w-full text-[10.5px]">
               <tbody>
-                <tr>
-                  <td className="py-1 text-slate-500">Subtotal</td>
-                  <td className="py-1 text-right">{money(ret.total - tax)}</td>
-                </tr>
-                <tr>
-                  <td className="py-1 text-slate-500">IVA 16%</td>
-                  <td className="py-1 text-right">{money(tax)}</td>
-                </tr>
+                {policies.taxBreakdown && (
+                  <>
+                    <tr>
+                      <td className="py-1 text-slate-500">Subtotal</td>
+                      <td className="py-1 text-right">{money(ret.total - tax)}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1 text-slate-500">IVA 16%</td>
+                      <td className="py-1 text-right">{money(tax)}</td>
+                    </tr>
+                  </>
+                )}
                 <tr className="bg-[#fff0eb] text-[13px] font-bold text-[#c9664f]">
-                  <td className="rounded-l-md px-2 py-2">Total devuelto</td>
+                  <td className="rounded-l-md px-2 py-2">{policies.taxBreakdown ? "Total devuelto" : "Total devuelto (IVA incluido)"}</td>
                   <td className="rounded-r-md px-2 py-2 text-right">{money(ret.total)}</td>
                 </tr>
               </tbody>
