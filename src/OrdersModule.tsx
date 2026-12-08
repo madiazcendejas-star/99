@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { TODAY_TEXT } from "./entorno";
+import { MESES, TODAY_ISO, TODAY_TEXT, fechaTexto } from "./entorno";
 import { siguienteFolio } from "./folios";
 import { useEffect, useRef } from "react";
 import PickingPrintView from "./PickingDocument";
@@ -100,6 +100,33 @@ export type Order = {
   cancelReason?: string;
   returnedAt?: string;
 };
+
+/** "18 nov 2026" → "2026-11-18" (vacío si no es una fecha) */
+const isoDeTexto = (texto: string) => {
+  const m = texto.match(/(\d{1,2}) (\w{3})\w* (\d{4})/);
+  if (!m) return "";
+  const mes = MESES.indexOf(m[2].toLowerCase());
+  return mes < 0 ? "" : `${m[3]}-${String(mes + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+};
+const sinRuta = (order: Order) => !order.route || order.route === "Por asignar";
+/**
+ * Fecha de entrega que se muestra. Nadie la captura al crear la orden: la de ruta se fija
+ * al armar la hoja de ruta (o a mano en el detalle); la de mostrador es el día de la orden.
+ * Textos viejos como "Mañana, 10:00" se leen respecto al día de la orden.
+ */
+export const fechaRequerida = (order: Order): string => {
+  const r = (order.requiredAt ?? "").trim();
+  const dia = order.date.split(" · ")[0];
+  if (order.fulfillment === "Ruta" && sinRuta(order) && (!r || /^(Mañana|Hoy|Por programar)/.test(r) || (r === dia && order.source.includes("sistema anterior"))))
+    return "Por programar";
+  if (/^(Hoy|Ahora)/.test(r)) return r.includes("mostrador") ? `${dia} · en mostrador` : dia;
+  if (/^Mañana/.test(r)) {
+    const iso = isoDeTexto(dia);
+    return iso ? fechaTexto(new Date(new Date(`${iso}T12:00:00`).getTime() + 86_400_000).toISOString()) : r;
+  }
+  return r || "Sin fecha";
+};
+export const isoRequerida = (order: Order) => isoDeTexto(fechaRequerida(order));
 
 const seedOrders: Order[] = [
   {
@@ -759,7 +786,7 @@ export default function OrdersModule({
                       </button>
                     </td>
                     <td className="py-4">
-                      <p className="font-medium">{order.requiredAt}</p>
+                      <p className={`font-medium ${fechaRequerida(order) === "Por programar" ? "text-slate-400" : ""}`}>{fechaRequerida(order)}</p>
                       <p className="mt-1 text-[10px] text-slate-400">
                         {order.fulfillment}
                         {order.route ? ` · ${order.route}` : ""}
@@ -1284,7 +1311,7 @@ function PickingView({
           <section className="panel p-5">
             <p className="eyebrow">Información de salida</p>
             <div className="mt-4 space-y-4">
-              <Info icon={Clock3} label="Fecha requerida" value={order.requiredAt} />
+              <FechaEntrega order={order} onChange={(iso) => onUpdate({ ...order, requiredAt: iso ? fechaTexto(iso) : "Por programar" })} />
               <Info
                 icon={order.fulfillment === "Ruta" ? Route : PackageCheck}
                 label="Tipo de entrega"
@@ -1610,7 +1637,7 @@ function NewOrderModal({
   const [source, setSource] = useState("");
   const [priority, setPriority] = useState<Order["priority"]>("Normal");
   const [fulfillment, setFulfillment] = useState<Order["fulfillment"]>("Ruta");
-  const [requiredAt, setRequiredAt] = useState("Hoy, 17:00");
+  const [requiredAt, setRequiredAt] = useState(TODAY_ISO);
   const [notes, setNotes] = useState("");
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -1619,8 +1646,8 @@ function NewOrderModal({
       id: siguienteFolio("OS", orders.map((order) => order.id), 4),
       source: source || "Captura manual",
       customer,
-      date: "18 nov 2026 · 12:18",
-      requiredAt,
+      date: `${TODAY_TEXT} · ${new Date().toTimeString().slice(0, 5)}`,
+      requiredAt: requiredAt ? fechaTexto(requiredAt) : "Por programar",
       status: "Pendiente",
       priority,
       fulfillment,
@@ -1706,12 +1733,8 @@ function NewOrderModal({
             </label>
           </div>
           <label className="form-label">
-            Fecha requerida
-            <input
-              value={requiredAt}
-              onChange={(event) => setRequiredAt(event.target.value)}
-              className="form-input"
-            />
+            Fecha de entrega
+            <input type="date" value={requiredAt} onChange={(event) => setRequiredAt(event.target.value)} className="form-input" />
           </label>
           <label className="form-label">
             Instrucciones
@@ -2059,6 +2082,51 @@ export function HandOverModal({ order, onClose, onConfirm }: { order: Order; onC
             <PackageCheck size={15} /> Confirmar entrega
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Fecha de entrega en el detalle de la orden: se puede fijar o cambiar a mano */
+function FechaEntrega({ order, onChange }: { order: Order; onChange: (iso: string) => void }) {
+  const [editando, setEditando] = useState(false);
+  const texto = fechaRequerida(order);
+  const cerrada = ["Entregada", "Cancelada"].includes(order.status);
+  return (
+    <div className="flex items-start gap-3">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500">
+        <Clock3 size={14} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Fecha de entrega</p>
+        {editando ? (
+          <div className="mt-1 flex items-center gap-2">
+            <input
+              type="date"
+              autoFocus
+              defaultValue={isoRequerida(order)}
+              className="form-input py-1 text-xs"
+              onChange={(e) => {
+                if (!e.target.value) return;
+                onChange(e.target.value);
+                setEditando(false);
+              }}
+            />
+            <button type="button" className="text-[10px] text-slate-400" onClick={() => setEditando(false)}>
+              Cancelar
+            </button>
+          </div>
+        ) : (
+          <p className="mt-1 text-xs font-semibold">
+            {texto}
+            {!cerrada && (
+              <button type="button" className="ml-2 text-[10px] font-semibold text-[#2f7468]" onClick={() => setEditando(true)}>
+                {texto === "Por programar" ? "Fijar fecha" : "Cambiar"}
+              </button>
+            )}
+          </p>
+        )}
+        {texto === "Por programar" && !editando && <p className="mt-0.5 text-[10px] text-slate-400">Se fija sola al armar la hoja de ruta.</p>}
       </div>
     </div>
   );

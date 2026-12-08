@@ -313,6 +313,8 @@ export default function SalesModule({
   onOpen,
   catalog,
   onUpdateSale,
+  sellers = [],
+  onChangeSeller,
   onCancelSale,
   initialView = "documents",
   onExitPos,
@@ -376,6 +378,9 @@ export default function SalesModule({
   catalog?: Product[];
   /** Guarda una venta modificada (precios de una venta pendiente sin pagos) */
   onUpdateSale?: (sale: Sale) => void;
+  sellers?: string[];
+  /** Cambiar a quién se le acredita la venta; undefined si no se permite para esa venta */
+  onChangeSeller?: (sale: Sale) => ((vendedor: string) => void) | undefined;
   /** Pide cancelar una venta (con autorización si no es administrador) */
   onCancelSale?: (sale: Sale) => void;
   orders?: Order[];
@@ -1592,6 +1597,8 @@ export default function SalesModule({
                 }
               : undefined
           }
+          sellers={sellers}
+          onChangeSeller={onChangeSeller?.(detailSale)}
           onClose={() => setDetailId(null)}
           onPrint={() => setPrintId(detailSale.id)}
           onReturn={
@@ -1923,7 +1930,11 @@ function SaleDetail({
   costOf,
   onChangePrice,
   onCancel,
+  sellers = [],
+  onChangeSeller,
 }: {
+  sellers?: string[];
+  onChangeSeller?: (vendedor: string) => void;
   onCancel?: () => void;
   /** Costo por SKU (para no permitir precios en o por debajo del costo) */
   costOf?: (sku: string) => number | undefined;
@@ -1955,6 +1966,23 @@ function SaleDetail({
               <p className="mt-1 text-xs text-slate-400">
                 {sale.client} · {sale.date} · {sale.time} h
               </p>
+              {onChangeSeller ? (
+                <label className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400">
+                  Vendedor
+                  <select
+                    value={sale.seller}
+                    onChange={(e) => onChangeSeller(e.target.value)}
+                    className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-700"
+                    aria-label="Vendedor de la venta"
+                  >
+                    {[...new Set([sale.seller, ...sellers].filter(Boolean))].map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <p className="mt-1 text-[11px] text-slate-400">Vendedor: {sale.seller || "—"}</p>
+              )}
             </div>
             <button className="grid size-8 place-items-center rounded-lg bg-slate-100 text-slate-500" onClick={onClose}>
               <X size={16} />

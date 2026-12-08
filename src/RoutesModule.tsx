@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { LIVE, TODAY_ISO, TODAY_TEXT, TOMORROW_ISO } from "./entorno";
+import { LIVE, TODAY_ISO, TODAY_TEXT, TOMORROW_ISO, fechaTexto } from "./entorno";
 import { MapaRuta, calcularRuta, evaluarRuta, type Parada, type ResultadoRuta } from "./GoogleRutas";
 import { policies } from "./config";
 import type { Customer } from "./CustomersModule";
@@ -33,7 +33,7 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
-import type { Order } from "./OrdersModule";
+import { fechaRequerida, type Order } from "./OrdersModule";
 import { pendingAmount, type PayMethod, type Sale } from "./SalesModule";
 import { staff } from "./staff";
 import RoutePrintView from "./RouteDocument";
@@ -506,7 +506,7 @@ export default function RoutesModule({
     };
     onAddRoute(route);
     plan.sequence.forEach((order) =>
-      onUpdateOrder({ ...order, status: "Asignada a ruta", route: `${id} · ${route.zone}` }),
+      onUpdateOrder({ ...order, status: "Asignada a ruta", route: `${id} · ${route.zone}`, requiredAt: fechaTexto(dateISO) }),
     );
     setView("list");
     setSelectedOrders([]);
@@ -688,7 +688,7 @@ export default function RoutesModule({
                           {geo ? `${geo.address}, ${geo.city}` : "Dirección por confirmar"}
                         </p>
                         <p className="mt-2 text-[10px] text-slate-400">
-                          {order.items.length} partidas · Requerida {order.requiredAt}
+                          {order.items.length} partidas · Entrega {fechaRequerida(order)}
                           {km !== null && ` · ~${km} km del almacén`}
                           {due > 0 && ` · Cobrar ${money(due)}`}
                         </p>

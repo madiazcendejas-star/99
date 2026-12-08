@@ -55,6 +55,8 @@ export type QuoteBuilderResult = {
   /** Nombre de la lista de precios aplicada */
   priceList: string;
   status: "Borrador" | "Enviada";
+  /** Vendedor al que se le acredita (comisiones) */
+  seller: string;
 };
 
 type CartItem = {
@@ -73,6 +75,7 @@ export type QuoteToEdit = {
   notes?: string;
   discount?: Discount;
   validity?: string;
+  seller?: string;
 };
 
 const BORRADOR = "99erp.cotizacion.borrador";
@@ -87,6 +90,7 @@ export default function QuoteBuilder({
   customers,
   products,
   owner,
+  sellers = [],
   onClose,
   onAddCustomer,
   onComplete,
@@ -103,6 +107,8 @@ export default function QuoteBuilder({
   customers: Customer[];
   products: InventoryProduct[];
   owner: string;
+  /** Vendedores que se pueden elegir (colaboradores activos) */
+  sellers?: string[];
   onClose: () => void;
   onAddCustomer: (customer: Customer) => void;
   onComplete: (result: QuoteBuilderResult) => void;
@@ -130,6 +136,14 @@ export default function QuoteBuilder({
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(
     base?.customer ?? (borrador?.customerId ? customers.find((c) => c.id === borrador.customerId) : undefined) ?? initialCustomer ?? null,
   );
+  // Vendedor: el que ya tenía (al editar), el asignado al cliente, o quien captura
+  const vendedorDe = (c?: Customer | null) => (c?.salesRep && sellers.includes(c.salesRep) ? c.salesRep : undefined);
+  const [seller, setSeller] = useState(base?.seller || vendedorDe(base?.customer ?? initialCustomer) || owner);
+  const [sellerElegido, setSellerElegido] = useState(Boolean(editing?.seller));
+  useEffect(() => {
+    if (!sellerElegido) setSeller(vendedorDe(selectedCustomer) || owner);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCustomer?.id]);
   const [pendingCustomer, setPendingCustomer] = useState<Customer | null>(null);
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerMenu, setCustomerMenu] = useState(!initialCustomer && !base?.customer && !borrador?.customerId);
@@ -252,6 +266,7 @@ export default function QuoteBuilder({
   const finish = (status: QuoteBuilderResult["status"]) => {
     if (!selectedCustomer || cart.length === 0) return;
     onComplete({
+      seller,
       customer: selectedCustomer,
       lines: cart.map((item) => {
         const unitPrice = precioDe(item);
@@ -315,7 +330,22 @@ export default function QuoteBuilder({
             </span>
             <h1 className="text-lg font-semibold">{editing ? `Editar cotización ${editing.id}` : template ? `Nueva cotización · copia de ${template.id}` : "Nueva cotización"}</h1>
           </div>
-          <p className="mt-0.5 text-[10px] text-slate-400">Cotizador B2B · {owner}</p>
+          <label className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-400">
+            Vendedor
+            <select
+              value={seller}
+              onChange={(e) => {
+                setSeller(e.target.value);
+                setSellerElegido(true);
+              }}
+              className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-700"
+              aria-label="Vendedor"
+            >
+              {[...new Set([seller, ...sellers].filter(Boolean))].map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className="ml-auto hidden items-center gap-2 rounded-lg bg-[#eaf6ef] px-3 py-2 text-[10px] font-semibold text-[#347652] sm:flex">
           <span className="size-1.5 rounded-full bg-[#55a875]" /> Inventario sincronizado

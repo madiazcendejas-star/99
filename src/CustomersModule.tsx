@@ -286,7 +286,12 @@ export default function CustomersModule({
   onOpen,
   onUpdateCustomer,
   onDeleteCustomer,
+  sellers = [],
+  onReassignDocs,
 }: {
+  sellers?: string[];
+  /** Pasa al vendedor las cotizaciones y ventas del cliente desde una fecha */
+  onReassignDocs?: (cliente: string, vendedor: string, desdeISO: string) => void;
   customers: Customer[];
   onAddCustomer: (customer: Customer) => void;
   onUpdateCustomer?: (customer: Customer) => void;
@@ -455,12 +460,16 @@ export default function CustomersModule({
   const statementCustomer = customers.find((customer) => customer.id === statementId) || null;
   const totalPurchases = customers.reduce((sum, customer) => sum + customer.totalPurchases, 0);
 
+  const [reasignar, setReasignar] = useState(false);
+  const [reasignarDesde, setReasignarDesde] = useState("");
   const submitCustomer = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (editingId) {
       const original = customers.find((c) => c.id === editingId)!;
       const updated = { ...original, ...form };
       onUpdateCustomer?.(updated);
+      if (reasignar && updated.salesRep) onReassignDocs?.(updated.businessName, updated.salesRep, reasignarDesde || "2000-01-01");
+      setReasignar(false);
       setSelectedCustomer((current) => (current?.id === editingId ? updated : current));
       setEditingId(null);
       setForm(emptyCustomer);
@@ -894,7 +903,27 @@ export default function CustomersModule({
                   <input value={form.zone ?? ""} onChange={(event) => update("zone", event.target.value)} className="form-input" placeholder="Norte, Centro…" />
                 </FormField>
                 <FormField label="Vendedor asignado">
-                  <input value={form.salesRep ?? ""} onChange={(event) => update("salesRep", event.target.value)} className="form-input" />
+                  <select value={form.salesRep ?? ""} onChange={(event) => update("salesRep", event.target.value || undefined)} className="form-input">
+                    <option value="">Sin vendedor asignado</option>
+                    {[...new Set([form.salesRep, ...sellers].filter(Boolean) as string[])].map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                  {editingId && form.salesRep && onReassignDocs && (
+                    <label className="mt-2 flex items-start gap-2 text-[11px] font-normal text-slate-500">
+                      <input type="checkbox" checked={reasignar} onChange={(e) => setReasignar(e.target.checked)} className="mt-0.5" />
+                      <span>
+                        Pasar también a {form.salesRep} las cotizaciones y ventas de este cliente
+                        {reasignar && (
+                          <span className="mt-1 flex items-center gap-1.5">
+                            desde
+                            <input type="date" value={reasignarDesde} onChange={(e) => setReasignarDesde(e.target.value)} className="form-input py-0.5 text-[11px]" />
+                            <span className="text-slate-400">(vacío = todas)</span>
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  )}
                 </FormField>
                 <FormField label="Canal preferido">
                   <select

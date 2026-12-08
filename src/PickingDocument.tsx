@@ -1,6 +1,6 @@
 import { Printer, X } from "lucide-react";
 import CompanyLogo from "./CompanyLogo";
-import type { Order, OrderItem } from "./OrdersModule";
+import { fechaRequerida, type Order, type OrderItem } from "./OrdersModule";
 import { company } from "./QuoteDocument";
 
 const stateOf = (item: OrderItem) => {
@@ -84,7 +84,7 @@ export default function PickingPrintView({ order, onClose, blank = false }: { or
                 rows: [
                   ["Tipo", order.fulfillment],
                   ["Ruta", order.route || "—"],
-                  ["Requerida", order.requiredAt],
+                  ["Entrega", fechaRequerida(order)],
                 ],
               },
               {

@@ -90,6 +90,7 @@ import CollaboratorsModule, {
   DEFAULT_SOCIAL_RATE,
   initialAdvances,
   initialCollaborators,
+  isoOf as isoDeFecha,
   monthlyCost,
   type Advance,
   type Collaborator,
@@ -504,7 +505,12 @@ function QuotesModule({
   products = [],
   initialQuery = "",
   initialStatus = "Todas",
+  sellers = [],
+  onChangeSeller,
 }: {
+  sellers?: string[];
+  /** Cambiar a quién se le acredita la cotización; undefined si no se permite para esa cotización */
+  onChangeSeller?: (quote: Quote) => ((vendedor: string) => void) | undefined;
   onEdit?: (quote: Quote) => void;
   onCancel?: (quote: Quote) => void;
   onDuplicate?: (quote: Quote) => void;
@@ -1114,7 +1120,26 @@ function QuotesModule({
                 <div>
                   <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Lista de precios</p>
                   <p className="mt-1.5 text-sm font-semibold">{preview.priceList || "Asignada al cliente"}</p>
-                  <p className="mt-1 text-[10px] text-slate-400">{preview.owner}</p>
+                  {(() => {
+                    const cambiar = onChangeSeller?.(preview);
+                    return cambiar ? (
+                      <label className="mt-1 flex items-center gap-1 text-[10px] text-slate-400">
+                        Vendedor
+                        <select
+                          value={preview.owner}
+                          onChange={(e) => cambiar(e.target.value)}
+                          className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-700"
+                          aria-label="Vendedor de la cotización"
+                        >
+                          {[...new Set([preview.owner, ...sellers].filter(Boolean))].map((name) => (
+                            <option key={name}>{name}</option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : (
+                      <p className="mt-1 text-[10px] text-slate-400">Vendedor: {preview.owner}</p>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -1522,6 +1547,8 @@ function App() {
   applyConfig(companyCfg, policyCfg);
   // Choferes, almacenistas y supervisores de los demás módulos salen de Colaboradores
   const activeStaff = collaborators.filter((c) => c.status === "Activo");
+  /** A quién se le puede acreditar una venta o cotización (comisiones) */
+  const vendedores = activeStaff.map((c) => c.name).filter(Boolean).sort((a, b) => a.localeCompare(b, "es"));
   setStaff({
     drivers: activeStaff.filter((c) => c.area === "Reparto").map((c) => c.name),
     pickers: activeStaff.filter((c) => c.area === "Almacén").map((c) => c.name),
@@ -2125,6 +2152,7 @@ function App() {
         status: result.status,
         lastAction: `Editada · ${nowTime()}`,
         priceList: result.priceList,
+        owner: result.seller || quoteEditing?.owner || user.name,
         lines: result.lines,
         subtotal: result.subtotal,
         tax: result.tax,
@@ -2152,7 +2180,7 @@ function App() {
         validUntil: shortDate(addDays(TODAY_ISO, parseInt(result.validity, 10) || policies.quoteValidityDays)),
         status: result.status,
         lastAction: result.status === "Enviada" ? `Finalizada · ${nowTime()}` : "Borrador guardado",
-        owner: user.name,
+        owner: result.seller || user.name,
         priceList: result.priceList,
         lines: result.lines,
         subtotal: result.subtotal,
@@ -2270,7 +2298,7 @@ function App() {
       source: `Compra ${po.id}`,
       customer: po.supplierName,
       date: `${fullDate(TODAY_ISO)} · ${nowTime()}`,
-      requiredAt: "Hoy",
+      requiredAt: fullDate(TODAY_ISO),
       status: "Pendiente",
       priority: "Normal",
       fulfillment: "Recoge en mostrador",
@@ -3039,7 +3067,7 @@ function App() {
         source: `Venta ${saleId} · Apartado ${id}`,
         customer: l.client,
         date: stampNow(),
-        requiredAt: "Ahora · cliente en mostrador",
+        requiredAt: `${fullDate(TODAY_ISO)} · en mostrador`,
         status: "Pendiente",
         priority: "Alta",
         fulfillment: "Recoge en mostrador",
@@ -3105,7 +3133,7 @@ function App() {
         source: `Venta ${sale.id} · ${counter ? "Mostrador" : "Contra entrega"}`,
         customer: sale.client,
         date: `${fullDate(TODAY_ISO)} · ${time}`,
-        requiredAt: counter ? "Ahora · cliente en mostrador" : "Mañana, 10:00",
+        requiredAt: counter ? `${fullDate(TODAY_ISO)} · en mostrador` : "Por programar",
         status: "Pendiente",
         priority: counter ? "Alta" : "Normal",
         fulfillment: counter ? "Recoge en mostrador" : "Ruta",
@@ -3163,6 +3191,30 @@ function App() {
   const updateQuote = (id: string, changes: Partial<Quote>) =>
     setQuotes((items) => items.map((quote) => (quote.id === id ? { ...quote, ...changes } : quote)));
 
+  /** Cambia a quién se le acredita una cotización o venta (comisiones). La venta de una cotización sigue a la cotización. */
+  const puedeCambiarVendedor = (pagada: boolean) => role === "Administrador" || !pagada;
+  const cambiarVendedorCotizacion = (quote: Quote, vendedor: string) => {
+    if (!vendedor || vendedor === quote.owner) return;
+    updateQuote(quote.id, { owner: vendedor });
+    const ligadas = sales.filter((s) => s.quoteId === quote.id && s.status !== "Cancelada");
+    ligadas.forEach((s) => updateSale(s.id, { seller: vendedor }));
+    showToast(`${quote.id} ahora es de ${vendedor}${ligadas.length ? ` (también ${ligadas.map((s) => s.id).join(", ")})` : ""}`);
+  };
+  const cambiarVendedorVenta = (sale: Sale, vendedor: string) => {
+    if (!vendedor || vendedor === sale.seller) return;
+    updateSale(sale.id, { seller: vendedor });
+    showToast(`${sale.id} ahora es de ${vendedor}`);
+  };
+  /** Pasa al vendedor asignado del cliente sus cotizaciones y ventas (desde una fecha) */
+  const reasignarDocumentosCliente = (cliente: string, vendedor: string, desdeISO: string) => {
+    const desde = (texto: string, iso?: string) => (iso ?? isoDeFecha(texto)) >= desdeISO;
+    const cots = quotes.filter((q) => q.client === cliente && q.owner !== vendedor && desde(q.date, q.issuedAt));
+    const vts = sales.filter((s) => s.client === cliente && s.seller !== vendedor && s.status !== "Cancelada" && desde(s.date));
+    setQuotes((items) => items.map((q) => (cots.some((c) => c.id === q.id) ? { ...q, owner: vendedor } : q)));
+    setSales((items) => items.map((s) => (vts.some((v) => v.id === s.id) ? { ...s, seller: vendedor } : s)));
+    showToast(`${vendedor}: ${cots.length} cotización(es) y ${vts.length} venta(s) de ${cliente} reasignadas`);
+  };
+
   // Convierte una cotización en venta (pedido) + orden de surtido y reserva el stock
   const convertQuote = (quote: Quote, options: ConvertOptions) => {
     const time = nowTime();
@@ -3208,7 +3260,7 @@ function App() {
         source: `Cotización ${quote.id} · Venta ${saleId}`,
         customer: quote.client,
         date: `${fullDate(TODAY_ISO)} · ${time}`,
-        requiredAt: options.fulfillment === "Ruta" ? "Mañana, 10:00" : "Hoy, 17:00",
+        requiredAt: options.fulfillment === "Ruta" ? "Por programar" : fullDate(TODAY_ISO),
         status: "Pendiente",
         priority: "Normal",
         fulfillment: options.fulfillment,
@@ -3609,6 +3661,12 @@ function App() {
               }}
               products={[...inventoryProducts, ...kits.map((kit) => kitAsProduct(kit, inventoryProducts))]}
               onOpen={navigate}
+              sellers={vendedores}
+              onChangeSeller={(quote) =>
+                quote.status !== "Cancelada" && puedeCambiarVendedor(sales.some((s) => s.quoteId === quote.id && s.status === "Pagada"))
+                  ? (vendedor) => cambiarVendedorCotizacion(quote, vendedor)
+                  : undefined
+              }
             />
           ) : activeNav === "Ventas" || activeNav === "Punto de venta" ? (
             <SalesModule
@@ -3648,6 +3706,10 @@ function App() {
                 )}
               initialSelectedId={focus.selectedId}
               onUpdateSale={(updated) => setSales((items) => items.map((s) => (s.id === updated.id ? updated : s)))}
+              sellers={vendedores}
+              onChangeSeller={(sale) =>
+                sale.status !== "Cancelada" && puedeCambiarVendedor(sale.status === "Pagada") ? (vendedor) => cambiarVendedorVenta(sale, vendedor) : undefined
+              }
               onCancelSale={(sale) => setCancelando({ tipo: "venta", folio: sale.id })}
               onOpen={navigate}
               orders={pickingOrders}
@@ -3812,6 +3874,8 @@ function App() {
                 setCustomers((items) => items.map((c) => (c.id === customer.id ? customer : c)));
                 guarda(() => db.guardarCliente(customer, collaborators));
               }}
+              sellers={vendedores}
+              onReassignDocs={role === "Administrador" ? reasignarDocumentosCliente : undefined}
               onToast={showToast}
             />
           ) : activeNav === "Órdenes" ? (
@@ -4781,6 +4845,7 @@ function App() {
                   lines: quoteEditing.lines ?? [],
                   notes: quoteEditing.notes,
                   discount: quoteEditing.discount,
+                  seller: quoteEditing.owner,
                   validity: `${Math.max(1, Math.round((new Date(quoteEditing.expiresAt).getTime() - new Date(quoteEditing.issuedAt).getTime()) / 86_400_000)) || policies.quoteValidityDays} días`,
                 } satisfies QuoteToEdit)
               : undefined
@@ -4790,6 +4855,7 @@ function App() {
           customers={customers}
           products={[...inventoryProducts, ...kits.filter((kit) => kit.status === "Activo").map((kit) => kitAsProduct(kit, inventoryProducts))]}
           owner={user.name}
+          sellers={vendedores}
           onClose={() => {
             setQuoteOpen(false);
             setQuoteCustomer(null);
