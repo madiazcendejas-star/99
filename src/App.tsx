@@ -1785,11 +1785,33 @@ function App() {
       const t = e.target as HTMLElement;
       if (t.closest(".print-overlay") && !t.closest(".print-sheet") && !t.closest("button") && !t.closest(".sticky")) cerrar();
     };
+    // Al imprimir o guardar en PDF, el archivo se llama como el documento (C-0089, V-0034…)
+    // y no "99 ERP": el navegador usa el título de la página como nombre del archivo.
+    let tituloAnterior = "";
+    const antesDeImprimir = () => {
+      const capas = document.querySelectorAll(".print-overlay");
+      const capa = capas[capas.length - 1];
+      const encabezado = capa && [...capa.querySelectorAll("p")].find((p) => (p.textContent ?? "").includes("Vista de impresión"));
+      const texto = (encabezado?.textContent ?? "").replace(/^.*Vista de impresión\s*·\s*/, "").trim();
+      if (!texto) return;
+      const folio = /\b[A-Z]{1,4}-\d{2,}\b/.exec(texto)?.[0];
+      const nombre = (folio ?? texto).replace(/[\\/:*?"<>|]+/g, "-");
+      tituloAnterior = document.title;
+      document.title = nombre;
+    };
+    const despuesDeImprimir = () => {
+      if (tituloAnterior) document.title = tituloAnterior;
+      tituloAnterior = "";
+    };
     window.addEventListener("keydown", tecla, true);
     document.addEventListener("click", clic);
+    window.addEventListener("beforeprint", antesDeImprimir);
+    window.addEventListener("afterprint", despuesDeImprimir);
     return () => {
       window.removeEventListener("keydown", tecla, true);
       document.removeEventListener("click", clic);
+      window.removeEventListener("beforeprint", antesDeImprimir);
+      window.removeEventListener("afterprint", despuesDeImprimir);
     };
   }, []);
 
