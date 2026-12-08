@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LIVE, TODAY_ISO, TODAY_TEXT, TOMORROW_ISO } from "./entorno";
+import { MapaRuta, calcularRuta, evaluarRuta, type Parada, type ResultadoRuta } from "./GoogleRutas";
 import { policies } from "./config";
 import type { Customer } from "./CustomersModule";
 import { siguienteFolio } from "./folios";
@@ -80,6 +81,10 @@ export type RoutePlan = {
   extraordinary?: boolean;
   distanceKm?: number;
   durationMin?: number;
+  /** Calculado con Google al armar la ruta */
+  fuelLiters?: number;
+  fuelCost?: number;
+  tollCost?: number;
 };
 
 // ---------- Geografía: almacén y direcciones de entrega ----------
@@ -389,7 +394,49 @@ export default function RoutesModule({
   const selectedObjects = selectedOrders
     .map((id) => eligibleOrders.find((order) => order.id === id))
     .filter(Boolean) as Order[];
-  const plan = planRoute(selectedObjects);
+  const planBase = planRoute(selectedObjects);
+
+  // ---------- Google: km y tiempo por calle, orden óptimo y casetas ----------
+  const clave = policies.googleMapsKey;
+  const almacenReal = policies.warehouseLocation;
+  const usaGoogle = Boolean(clave && almacenReal);
+  const paradasGoogle: Parada[] = planBase.sequence
+    .filter((o) => destinations[o.customer])
+    .map((o) => ({ id: o.id, nombre: o.customer, lat: destinations[o.customer].lat, lng: destinations[o.customer].lng }));
+  const llaveGoogle = paradasGoogle.map((p) => p.id).sort().join("|");
+  const vehiculo = (policies.vehicles ?? []).find((v) => `${v.name}${v.plate ? ` · ${v.plate}` : ""}` === vehicle);
+  const [google, setGoogle] = useState<{ llave: string; res?: ResultadoRuta; error?: string; cargando?: boolean }>({ llave: "" });
+  useEffect(() => {
+    if (!usaGoogle || !paradasGoogle.length || paradasGoogle.length > 25) return setGoogle({ llave: llaveGoogle });
+    setGoogle((g) => ({ ...g, llave: llaveGoogle, cargando: true, error: undefined }));
+    const t = window.setTimeout(() => {
+      calcularRuta(clave!, almacenReal!, paradasGoogle, vehiculo?.fuel)
+        .then((res) => setGoogle((g) => (g.llave === llaveGoogle ? { llave: llaveGoogle, res } : g)))
+        .catch((e) => setGoogle((g) => (g.llave === llaveGoogle ? { llave: llaveGoogle, error: e instanceof Error ? e.message : "Error de Google" } : g)));
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [usaGoogle, llaveGoogle, vehiculo?.fuel]);
+  const rutaGoogle = google.llave === llaveGoogle ? google.res : undefined;
+  // Orden de Google (las órdenes sin ubicación van al final)
+  const plan = rutaGoogle
+    ? {
+        ...planBase,
+        sequence: [
+          ...rutaGoogle.orden.map((id) => planBase.sequence.find((o) => o.id === id)!).filter(Boolean),
+          ...planBase.sequence.filter((o) => !rutaGoogle.orden.includes(o.id)),
+        ],
+        km: Math.round(rutaGoogle.km),
+        minutes: rutaGoogle.minutos + paradasGoogle.length * 15,
+      }
+    : planBase;
+  const valorDe = (order: Order) => sales.find((item) => item.id === saleIdOf(order))?.amount ?? 0;
+  const evaluacion = rutaGoogle
+    ? evaluarRuta(rutaGoogle, paradasGoogle, {
+        vehiculo,
+        precioLitro: vehiculo ? policies.fuelPrices?.[vehiculo.fuel] : undefined,
+        valorEntregado: selectedObjects.reduce((sum, o) => sum + valorDe(o), 0),
+      })
+    : undefined;
   const mixesForanea =
     selectedObjects.some(
       (order) => destinations[order.customer] && distance(WAREHOUSE, destinations[order.customer]) > FORANEA_KM,
@@ -439,6 +486,9 @@ export default function RoutesModule({
       extraordinary,
       distanceKm: plan.km,
       durationMin: plan.minutes,
+      fuelLiters: evaluacion?.litros ? Math.round(evaluacion.litros * 10) / 10 : undefined,
+      fuelCost: evaluacion?.combustible ? Math.round(evaluacion.combustible) : undefined,
+      tollCost: evaluacion?.casetas ?? undefined,
       expenses: [],
       stops: plan.sequence.map((order, index) => {
         const geo = destinations[order.customer];
@@ -688,11 +738,72 @@ export default function RoutesModule({
                 </h2>
                 {selectedObjects.length > 0 && (
                   <p className="mt-1 text-[11px] text-slate-500">
-                    {selectedObjects.length} paradas · ~{plan.km} km · ~{hours(plan.minutes)} (ida y vuelta)
+                    {selectedObjects.length} paradas · {rutaGoogle ? "" : "~"}
+                    {plan.km} km · {rutaGoogle ? "" : "~"}
+                    {hours(plan.minutes)} (ida y vuelta{rutaGoogle ? ", con tráfico y 15 min por entrega" : ""})
+                    {usaGoogle && google.cargando && " · calculando con Google…"}
+                  </p>
+                )}
+                {usaGoogle && google.error && google.llave === llaveGoogle && (
+                  <p className="mt-1 text-[11px] text-[#9a4a35]">Google no respondió ({google.error}). Se muestra un estimado.</p>
+                )}
+                {selectedObjects.length > 0 && paradasGoogle.length < selectedObjects.length && (
+                  <p className="mt-1 text-[11px] text-[#b26a00]">
+                    {selectedObjects.length - paradasGoogle.length} entrega(s) sin ubicación del cliente: no entran en el cálculo. Agrégala en Clientes → Editar.
                   </p>
                 )}
               </div>
-              <RouteMap orders={selectedObjects.length ? plan.sequence : eligibleOrders} highlight={selectedObjects.length > 0} />
+              {usaGoogle ? (
+                <div className="px-5 pt-4">
+                  <MapaRuta
+                    clave={clave!}
+                    almacen={almacenReal!}
+                    paradas={plan.sequence.filter((o) => destinations[o.customer]).map((o) => ({ id: o.id, nombre: o.customer, lat: destinations[o.customer].lat, lng: destinations[o.customer].lng }))}
+                    polyline={rutaGoogle?.polyline}
+                  />
+                </div>
+              ) : (
+                <RouteMap orders={selectedObjects.length ? plan.sequence : eligibleOrders} highlight={selectedObjects.length > 0} />
+              )}
+              {evaluacion && (
+                <div
+                  className={`mx-5 mt-4 rounded-xl p-3 text-[11px] leading-relaxed ${
+                    evaluacion.nivel === "verde" ? "bg-[#edf6ef] text-[#2f6a45]" : evaluacion.nivel === "amarillo" ? "bg-[#fff6df] text-[#8a651e]" : "bg-[#fff0eb] text-[#9a4a35]"
+                  }`}
+                >
+                  <p className="flex items-center gap-2 text-xs font-semibold">
+                    <span className={`size-2.5 rounded-full ${evaluacion.nivel === "verde" ? "bg-[#347652]" : evaluacion.nivel === "amarillo" ? "bg-[#e0a526]" : "bg-[#c9664f]"}`} />
+                    {evaluacion.titulo}
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
+                    <span>
+                      <strong>{plan.km} km</strong>
+                    </span>
+                    <span>
+                      <strong>{evaluacion.horas.toFixed(1)} h</strong> con entregas
+                    </span>
+                    <span>
+                      Combustible <strong>{evaluacion.combustible ? `$${Math.round(evaluacion.combustible).toLocaleString("es-MX")}` : "—"}</strong>
+                      {evaluacion.litros ? ` (${evaluacion.litros.toFixed(1)} L)` : ""}
+                    </span>
+                    <span>
+                      Casetas <strong>{evaluacion.casetas === null ? "por confirmar" : evaluacion.casetas ? `$${Math.round(evaluacion.casetas).toLocaleString("es-MX")}` : "sin casetas"}</strong>
+                    </span>
+                  </div>
+                  {evaluacion.pctValor !== null && (
+                    <p className="mt-1">
+                      Costo de la ruta: <strong>${Math.round(evaluacion.costo).toLocaleString("es-MX")}</strong> · {evaluacion.pctValor.toFixed(1)}% de lo que se entrega
+                    </p>
+                  )}
+                  {evaluacion.mensajes.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-1 pl-4">
+                      {evaluacion.mensajes.map((m) => (
+                        <li key={m}>{m}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               {selectedObjects.length > 0 && (
                 <ol className="space-y-2 px-5 pb-4">
                   {plan.sequence.map((order, index) => (

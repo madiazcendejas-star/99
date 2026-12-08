@@ -50,6 +50,8 @@ export type Policies = {
   fuelPrices?: Partial<Record<Fuel, number>>;
   /** Rutas: camionetas de reparto */
   vehicles?: Vehicle[];
+  /** Rutas: clave de Google Maps de la empresa (restringida a su dominio) */
+  googleMapsKey?: string;
 };
 
 export type Fuel = "Magna" | "Premium" | "Diésel";

@@ -635,6 +635,16 @@ function PoliciesSettings({ values, update }: { values: Policies; update: <K ext
             <p className="mb-1.5 text-xs font-semibold text-slate-600">Ubicación del almacén (de donde salen las rutas)</p>
             <UbicacionInput value={values.warehouseLocation} onChange={(u) => update("warehouseLocation", u)} />
           </div>
+          <label className="form-label">
+            Clave de Google Maps
+            <input
+              value={values.googleMapsKey ?? ""}
+              onChange={(e) => update("googleMapsKey", e.target.value.trim() || undefined)}
+              className="form-input font-mono"
+              placeholder="AIza…"
+            />
+            <span className="text-[11px] font-normal text-slate-400">Con ella las rutas usan el mapa real, km y tiempo por calle, el mejor orden de paradas y casetas.</span>
+          </label>
           <div>
             <p className="mb-1.5 text-xs font-semibold text-slate-600">Precio del litro de combustible</p>
             <div className="grid gap-3 sm:grid-cols-3">
