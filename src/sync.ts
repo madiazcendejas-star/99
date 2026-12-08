@@ -228,7 +228,7 @@ export async function traerCambios(): Promise<CambiosRemotos> {
   const desde = new Date(new Date(cursor).getTime() - 30_000).toISOString();
   const filas = await select<{ coleccion: string; id: string; datos: Item; eliminado: boolean; actualizado_en: string }>(
     "documentos",
-    `select=coleccion,id,datos,eliminado,actualizado_en&empresa_id=eq.${empresaId}&actualizado_en=gt.${encodeURIComponent(desde)}&order=actualizado_en`,
+    `select=coleccion,id,datos,eliminado,actualizado_en&empresa_id=eq.${empresaId}&coleccion=neq.mensajes&actualizado_en=gt.${encodeURIComponent(desde)}&order=actualizado_en`,
   );
   for (const f of filas) {
     if (f.actualizado_en > cursor) cursor = f.actualizado_en;

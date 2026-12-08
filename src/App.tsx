@@ -111,6 +111,7 @@ import {
   type WalletKind,
   type WalletMovement,
 } from "./LayawayModule";
+import { ChatBoton, ChatPanel, ChatTarjeta, useChat, type Area as AreaChat } from "./Chat";
 import { EntregarPendiente, PendientesLista, importePendiente, type EntregaPendiente, type Pendiente } from "./Pendientes";
 import {
   initialSpecialOrders,
@@ -1618,6 +1619,32 @@ function App() {
     greeting: `Buenos días, ${currentUser.name.split(" ")[0]}`,
     description: roleData[role].description,
   };
+  // ---------- Chat interno ----------
+  const [empresaChat, setEmpresaChat] = useState("");
+  const areaDe = (rol: string): AreaChat => (rol === ADMIN_ROLE || rol === "Gerente" ? "Administrador" : ["Vendedor", "Cajero"].includes(rol) ? "Ventas" : "Almacén");
+  const equipoChat = useMemo(
+    () =>
+      collaborators
+        .filter((c) => c.status === "Activo" && c.role !== NO_ACCESS_ROLE && c.name)
+        .map((c) => ({ id: c.id, name: c.name, area: areaDe(c.role), position: c.position }))
+        .sort((a, b) => a.name.localeCompare(b.name, "es")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [collaborators],
+  );
+  const chat = useChat({
+    yo: { id: currentUser.id, name: currentUser.name, area: areaDe(currentUser.role), position: currentUser.position },
+    equipo: equipoChat,
+    empresaId: empresaChat,
+    onAviso: (m) => {
+      showToast(`💬 ${m.autor}: ${m.texto.length > 70 ? `${m.texto.slice(0, 70)}…` : m.texto}`);
+      try {
+        if (document.visibilityState === "hidden" && "Notification" in window && Notification.permission === "granted")
+          new Notification(`Mensaje de ${m.autor}`, { body: m.texto, tag: m.canal });
+      } catch {
+        /* el navegador no permite avisos */
+      }
+    },
+  });
   const switchUser = (id: string, message?: string) => {
     const next = collaborators.find((c) => c.id === id);
     if (!next) return;
@@ -1665,6 +1692,7 @@ function App() {
     try {
       const d = await cargarEmpresa(userId);
       await db.prepararGuardado(d.empresaId);
+      setEmpresaChat(d.empresaId);
       sync.iniciar(d.empresaId, d.cursor);
       // Cambios de este equipo que no alcanzaron a guardarse (sin internet o página cerrada): van encima
       const locales = sync.pendientesLocales();
@@ -3753,6 +3781,7 @@ function App() {
             )}
           </div>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <ChatBoton chat={chat} />
             <div className="relative">
               <button
                 className="relative grid size-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -4581,454 +4610,7 @@ function App() {
                 </section>
 
                 <section className="rounded-2xl bg-[#183b36] p-5 text-white shadow-[0_15px_40px_rgba(20,55,49,0.14)]">
-                  {(() => {
-                    type ChatMessage = {
-                      id: number;
-                      author: string;
-                      initials: string;
-                      text: string;
-                      time: string;
-                      mine?: boolean;
-                    };
-                    type ChannelId = "general" | "ventas" | "almacen" | "rutas";
-                    const channelList: {
-                      id: ChannelId;
-                      name: string;
-                      members: string;
-                      roles: Role[];
-                    }[] = [
-                      {
-                        id: "general",
-                        name: "Equipo general",
-                        members: "4 miembros",
-                        roles: ["Administrador", "Ventas", "Almacén"],
-                      },
-                      {
-                        id: "ventas",
-                        name: "Ventas",
-                        members: "Carlos y Ana",
-                        roles: ["Administrador", "Ventas"],
-                      },
-                      {
-                        id: "almacen",
-                        name: "Almacén",
-                        members: "Carlos y Luis",
-                        roles: ["Administrador", "Almacén"],
-                      },
-                      {
-                        id: "rutas",
-                        name: "Rutas",
-                        members: "3 miembros",
-                        roles: ["Administrador", "Almacén"],
-                      },
-                    ];
-                    const startingMessages: Record<ChannelId, ChatMessage[]> = {
-                      general: [
-                        {
-                          id: 1,
-                          author: "Ana López",
-                          initials: "AL",
-                          text: "La cotización C-298 ya está validada.",
-                          time: "11:54",
-                        },
-                        {
-                          id: 2,
-                          author: "Luis Ortega",
-                          initials: "LO",
-                          text: "Ruta 02 terminada de surtir, sin faltantes.",
-                          time: "11:46",
-                        },
-                      ],
-                      ventas: [
-                        {
-                          id: 3,
-                          author: "Ana López",
-                          initials: "AL",
-                          text: "El cliente de Constructora MZ confirmó el pedido.",
-                          time: "11:37",
-                        },
-                      ],
-                      almacen: [
-                        {
-                          id: 4,
-                          author: "Luis Ortega",
-                          initials: "LO",
-                          text: "Quedan solo 6 tramos de CPVC de 3/4.",
-                          time: "11:22",
-                        },
-                      ],
-                      rutas: [
-                        {
-                          id: 5,
-                          author: "Roberto García",
-                          initials: "RG",
-                          text: "Primera entrega completada. Sigo hacia Tlalnepantla.",
-                          time: "11:18",
-                        },
-                      ],
-                    };
-
-                    function TeamChat() {
-                      const [open, setOpen] = useState(false);
-                      const [channel, setChannel] = useState<ChannelId>("general");
-                      const [messages, setMessages] =
-                        useState<Record<ChannelId, ChatMessage[]>>(startingMessages);
-                      const [draft, setDraft] = useState("");
-                      const [query, setQuery] = useState("");
-                      const [unread, setUnread] = useState<Record<ChannelId, number>>({
-                        general: 0,
-                        ventas: 1,
-                        almacen: 1,
-                        rutas: 0,
-                      });
-                      const [notice, setNotice] = useState("");
-
-                      const visibleChannels =
-                        role === "Administrador"
-                          ? channelList
-                          : channelList.filter((item) => item.roles.includes(role));
-                      const currentMessages = messages[channel].filter((message) =>
-                        `${message.author} ${message.text}`
-                          .toLowerCase()
-                          .includes(query.toLowerCase()),
-                      );
-                      const totalUnread = Object.values(unread).reduce(
-                        (total, count) => total + count,
-                        0,
-                      );
-
-                      const selectChannel = (id: ChannelId) => {
-                        setChannel(id);
-                        setUnread((items) => ({ ...items, [id]: 0 }));
-                      };
-
-                      const sendMessage = (event: React.FormEvent<HTMLFormElement>) => {
-                        event.preventDefault();
-                        const text = draft.trim();
-                        if (!text) return;
-                        setMessages((items) => ({
-                          ...items,
-                          [channel]: [
-                            ...items[channel],
-                            {
-                              id: Date.now(),
-                              author: user.name,
-                              initials: user.name
-                                .split(" ")
-                                .map((part) => part[0])
-                                .join("")
-                                .slice(0, 2),
-                              text,
-                              time: "Ahora",
-                              mine: true,
-                            },
-                          ],
-                        }));
-                        setDraft("");
-                      };
-
-                      const receiveMessage = () => {
-                        const target: ChannelId = role === "Almacén" ? "almacen" : "general";
-                        const incoming: ChatMessage = {
-                          id: Date.now(),
-                          author: "Ana López",
-                          initials: "AL",
-                          text: "¿Me ayudan a confirmar existencias para el pedido V-1848?",
-                          time: "Ahora",
-                        };
-                        setMessages((items) => ({
-                          ...items,
-                          [target]: [...items[target], incoming],
-                        }));
-                        if (!open || channel !== target) {
-                          setUnread((items) => ({ ...items, [target]: items[target] + 1 }));
-                        }
-                        setNotice("Nuevo mensaje de Ana López");
-                        window.setTimeout(() => setNotice(""), 2600);
-                      };
-
-                      const recent = messages.general.slice(-2).reverse();
-
-                      return (
-                        <>
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#b8f34a]">
-                                  Chat interno
-                                </p>
-                                {totalUnread > 0 && (
-                                  <span className="grid size-4 place-items-center rounded-full bg-[#e5785f] text-[8px] font-bold text-white">
-                                    {totalUnread}
-                                  </span>
-                                )}
-                              </div>
-                              <h2 className="mt-1 text-lg font-semibold">Equipo conectado</h2>
-                            </div>
-                            <button
-                              className="relative grid size-9 place-items-center rounded-xl bg-white/10 text-white/70 transition hover:bg-white/15 hover:text-white"
-                              onClick={receiveMessage}
-                              aria-label="Simular nuevo mensaje"
-                              title="Simular mensaje entrante"
-                            >
-                              <Bell size={17} />
-                              {totalUnread > 0 && (
-                                <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-[#b8f34a]" />
-                              )}
-                            </button>
-                          </div>
-
-                          <div className="mt-5 space-y-3">
-                            {recent.map((message) => (
-                              <button
-                                key={message.id}
-                                className="flex w-full gap-3 rounded-xl p-1 text-left transition hover:bg-white/5"
-                                onClick={() => {
-                                  selectChannel("general");
-                                  setOpen(true);
-                                }}
-                              >
-                                <span
-                                  className={`grid size-8 shrink-0 place-items-center rounded-lg text-[10px] font-bold ${
-                                    message.initials === "LO"
-                                      ? "bg-[#b8f34a] text-[#183b36]"
-                                      : "bg-white/10 text-white"
-                                  }`}
-                                >
-                                  {message.initials}
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="flex items-center justify-between gap-2">
-                                    <strong className="text-xs text-white">{message.author}</strong>
-                                    <span className="text-[9px] text-white/30">{message.time}</span>
-                                  </span>
-                                  <span className="mt-1 block truncate text-[10px] text-white/55">
-                                    {message.text}
-                                  </span>
-                                </span>
-                              </button>
-                            ))}
-                          </div>
-
-                          <button
-                            className="mt-4 flex w-full items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-xs font-semibold text-white transition hover:bg-white/15"
-                            onClick={() => setOpen(true)}
-                          >
-                            <span className="flex items-center gap-2">
-                              <MessageCircle size={15} className="text-[#b8f34a]" />
-                              Abrir conversaciones
-                            </span>
-                            <ChevronRight size={14} className="text-white/40" />
-                          </button>
-
-                          {notice && (
-                            <div className="fixed right-5 top-24 z-[70] flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-xs font-semibold text-[#183b36] shadow-2xl">
-                              <span className="grid size-8 place-items-center rounded-lg bg-[#edf4f2] text-[#2f7468]">
-                                <MessageCircle size={15} />
-                              </span>
-                              {notice}
-                            </div>
-                          )}
-
-                          {open && (
-                            <div className="fixed inset-0 z-[60] grid place-items-center bg-[#102521]/65 p-3 text-[#162523] backdrop-blur-sm sm:p-5">
-                              <div className="grid h-[min(760px,90vh)] w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-2xl md:grid-cols-[260px_minmax(0,1fr)]">
-                                <aside className="hidden border-r border-slate-200 bg-[#f7f9f8] md:flex md:flex-col">
-                                  <div className="border-b border-slate-200 p-5">
-                                    <div className="flex items-center gap-3">
-                                      <span className="grid size-9 place-items-center rounded-xl bg-[#183b36] text-[10px] font-black text-[#b8f34a]">
-                                        99
-                                      </span>
-                                      <div>
-                                        <p className="text-sm font-semibold">Chat de equipo</p>
-                                        <p className="mt-0.5 text-[9px] text-slate-400">
-                                          {role === "Administrador" ? "Vista administrativa" : role}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div className="p-3">
-                                    <p className="mb-2 px-2 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
-                                      Conversaciones
-                                    </p>
-                                    {visibleChannels.map((item) => (
-                                      <button
-                                        key={item.id}
-                                        className={`flex w-full items-center gap-3 rounded-xl p-3 text-left ${
-                                          channel === item.id
-                                            ? "bg-white text-[#285e56] shadow-sm"
-                                            : "text-slate-500 hover:bg-white/70"
-                                        }`}
-                                        onClick={() => selectChannel(item.id)}
-                                      >
-                                        <span
-                                          className={`grid size-8 place-items-center rounded-lg ${
-                                            channel === item.id
-                                              ? "bg-[#edf4f2] text-[#2f7468]"
-                                              : "bg-slate-200/60 text-slate-400"
-                                          }`}
-                                        >
-                                          <Users size={14} />
-                                        </span>
-                                        <span className="min-w-0 flex-1">
-                                          <span className="block truncate text-xs font-semibold">
-                                            {item.name}
-                                          </span>
-                                          <span className="mt-0.5 block truncate text-[9px] text-slate-400">
-                                            {item.members}
-                                          </span>
-                                        </span>
-                                        {unread[item.id] > 0 && (
-                                          <span className="grid size-5 place-items-center rounded-full bg-[#e5785f] text-[8px] font-bold text-white">
-                                            {unread[item.id]}
-                                          </span>
-                                        )}
-                                      </button>
-                                    ))}
-                                  </div>
-                                  {role === "Administrador" && (
-                                    <div className="mx-3 mt-auto mb-3 rounded-xl bg-[#183b36] p-3 text-white">
-                                      <p className="text-[9px] font-semibold uppercase tracking-wider text-[#b8f34a]">
-                                        Administrador
-                                      </p>
-                                      <p className="mt-1 text-[10px] leading-relaxed text-white/55">
-                                        Puedes consultar todos los canales y mensajes del equipo.
-                                      </p>
-                                    </div>
-                                  )}
-                                </aside>
-
-                                <div className="flex min-w-0 flex-col">
-                                  <header className="flex h-[70px] items-center gap-3 border-b border-slate-200 px-4 sm:px-5">
-                                    <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
-                                      <Users size={16} />
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="truncate text-sm font-semibold">
-                                        {channelList.find((item) => item.id === channel)?.name}
-                                      </p>
-                                      <p className="mt-0.5 text-[9px] text-[#55a875]">
-                                        Equipo disponible
-                                      </p>
-                                    </div>
-                                    <button
-                                      className="grid size-9 place-items-center rounded-xl bg-slate-100 text-slate-500"
-                                      onClick={() => setOpen(false)}
-                                      aria-label="Cerrar chat"
-                                    >
-                                      <X size={16} />
-                                    </button>
-                                  </header>
-
-                                  <div className="border-b border-slate-100 p-3 md:hidden">
-                                    <select
-                                      value={channel}
-                                      onChange={(event) =>
-                                        selectChannel(event.target.value as ChannelId)
-                                      }
-                                      className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs outline-none"
-                                    >
-                                      {visibleChannels.map((item) => (
-                                        <option key={item.id} value={item.id}>
-                                          {item.name}
-                                          {unread[item.id] ? ` (${unread[item.id]})` : ""}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </div>
-
-                                  <div className="border-b border-slate-100 p-3">
-                                    <div className="relative">
-                                      <Search
-                                        size={14}
-                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                      />
-                                      <input
-                                        value={query}
-                                        onChange={(event) => setQuery(event.target.value)}
-                                        className="h-9 w-full rounded-xl bg-slate-100 pl-9 pr-3 text-[10px] outline-none"
-                                        placeholder="Buscar en esta conversación..."
-                                      />
-                                    </div>
-                                  </div>
-
-                                  <div className="flex-1 space-y-4 overflow-y-auto bg-[#fafcfb] p-4 sm:p-6">
-                                    <p className="text-center text-[9px] font-semibold uppercase tracking-wider text-slate-300">
-                                      Hoy
-                                    </p>
-                                    {currentMessages.map((message) => (
-                                      <div
-                                        key={message.id}
-                                        className={`flex gap-2.5 ${
-                                          message.mine ? "flex-row-reverse" : ""
-                                        }`}
-                                      >
-                                        <span
-                                          className={`grid size-8 shrink-0 place-items-center rounded-lg text-[9px] font-bold ${
-                                            message.mine
-                                              ? "bg-[#b8f34a] text-[#183b36]"
-                                              : "bg-[#dce8e5] text-[#285e56]"
-                                          }`}
-                                        >
-                                          {message.initials}
-                                        </span>
-                                        <div
-                                          className={`max-w-[78%] ${
-                                            message.mine ? "text-right" : ""
-                                          }`}
-                                        >
-                                          <p className="mb-1 text-[9px] font-semibold text-slate-400">
-                                            {message.author} · {message.time}
-                                          </p>
-                                          <p
-                                            className={`rounded-2xl px-3.5 py-2.5 text-left text-xs leading-relaxed ${
-                                              message.mine
-                                                ? "rounded-tr-sm bg-[#2f7468] text-white"
-                                                : "rounded-tl-sm border border-slate-100 bg-white text-slate-600 shadow-sm"
-                                            }`}
-                                          >
-                                            {message.text}
-                                          </p>
-                                        </div>
-                                      </div>
-                                    ))}
-                                    {currentMessages.length === 0 && (
-                                      <p className="py-10 text-center text-xs text-slate-400">
-                                        No encontramos mensajes.
-                                      </p>
-                                    )}
-                                  </div>
-
-                                  <form
-                                    className="flex items-center gap-2 border-t border-slate-200 bg-white p-3 sm:p-4"
-                                    onSubmit={sendMessage}
-                                  >
-                                    <input
-                                      value={draft}
-                                      onChange={(event) => setDraft(event.target.value)}
-                                      className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs outline-none focus:border-[#2f7468]"
-                                      placeholder={`Escribe en ${channelList.find((item) => item.id === channel)?.name}...`}
-                                      autoFocus
-                                    />
-                                    <button
-                                      type="submit"
-                                      disabled={!draft.trim()}
-                                      className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#2f7468] text-white transition hover:bg-[#285f56] disabled:opacity-40"
-                                      aria-label="Enviar mensaje"
-                                    >
-                                      <Send size={17} />
-                                    </button>
-                                  </form>
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </>
-                      );
-                    }
-
-                    return <TeamChat />;
-                  })()}
+                  <ChatTarjeta chat={chat} />
                 </section>
               </div>
             </>
@@ -5055,6 +4637,7 @@ function App() {
           onClose={() => setCancelando(null)}
         />
       )}
+      <ChatPanel chat={chat} />
       {entregando && (
         <EntregarPendiente
           pendiente={entregando}
