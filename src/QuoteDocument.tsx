@@ -334,7 +334,7 @@ export default function QuotePrintView({
               <strong>Todos nuestros precios incluyen IVA.</strong>{" "}
               {policies.taxBreakdown
                 ? "El desglose de subtotal e IVA se muestra únicamente con fines fiscales; no se cobra IVA adicional al total."
-                : "No se cobra IVA adicional al total."}
+                : ""}
             </p>
             </div>
           </section>
