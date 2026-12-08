@@ -468,6 +468,17 @@ const statusStyles: Record<OrderStatus, string> = {
   Cancelada: "bg-slate-100 text-slate-400",
 };
 
+/**
+ * Orden de la lista: por cuándo se creó la orden de surtido (la más nueva arriba), igual en todos los equipos.
+ * El folio es consecutivo (OS-0012 se creó después que OS-0011); las del sistema anterior van después.
+ */
+const llaveCreacion = (o: Order) => {
+  const m = /^([A-Z]+)-(\d+)$/.exec(o.id);
+  if (!m) return -1;
+  return (m[1] === "PED" ? 0 : 1_000_000_000) + Number(m[2]);
+};
+export const porCreacion = (a: Order, b: Order) => llaveCreacion(b) - llaveCreacion(a);
+
 export default function OrdersModule({
   orders,
   onUpdate,
@@ -510,13 +521,15 @@ export default function OrdersModule({
   const allPicking = orders.filter((order) => !isReception(order));
   const filtered = useMemo(
     () =>
-      orders.filter(
-        (order) =>
-          matchesFilter(order, status) &&
-          `${order.id} ${order.source} ${order.customer} ${order.route || ""}`
-            .toLowerCase()
-            .includes(query.toLowerCase()),
-      ),
+      orders
+        .filter(
+          (order) =>
+            matchesFilter(order, status) &&
+            `${order.id} ${order.source} ${order.customer} ${order.route || ""}`
+              .toLowerCase()
+              .includes(query.toLowerCase()),
+        )
+        .sort(porCreacion),
     [orders, query, status],
   );
 

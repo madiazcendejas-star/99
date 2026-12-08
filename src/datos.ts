@@ -5,7 +5,7 @@ import { initialPolicies } from "./config";
 import type { Customer, CustomerType } from "./CustomersModule";
 import { fechaTexto } from "./entorno";
 import type { InventoryProduct, StockMovement } from "./InventoryModule";
-import type { Order, OrderItem, OrderStatus } from "./OrdersModule";
+import { porCreacion, type Order, type OrderItem, type OrderStatus } from "./OrdersModule";
 import type { PurchaseOrder, PurchaseStatus, Supplier } from "./PurchasesModule";
 import { ALL_PERMISSIONS, type PermissionKey, type Role } from "./RolesModule";
 import type { PayMethod, Sale } from "./SalesModule";
@@ -507,7 +507,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
         ? { ...o, legacyTotal: o.legacyTotal ?? migrada.legacyTotal, items: o.items.map((i) => (i.unitPrice === undefined ? { ...i, unitPrice: migrada.items.find((m) => m.id === i.id || m.sku === i.sku)?.unitPrice } : i)) }
         : o;
       return completarSurtidoAnterior(conPrecios);
-    }),
+    }).sort(porCreacion),
     movements,
     productosCursor,
     documentos: Object.fromEntries(Object.entries(documentos).map(([k, v]) => [k, sobreponer([], v)])),
