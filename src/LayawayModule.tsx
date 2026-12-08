@@ -59,7 +59,7 @@ export type Layaway = {
   cancelReason?: string;
   creditIssued?: number;
 };
-export type WalletKind = "Anticipo" | "Devolución" | "Apartado cancelado" | "Consumo" | "Saldo inicial";
+export type WalletKind = "Anticipo" | "Devolución" | "Apartado cancelado" | "Consumo" | "Saldo inicial" | "Faltante de surtido" | "Reembolso";
 export type WalletMovement = {
   id: string;
   client: string;

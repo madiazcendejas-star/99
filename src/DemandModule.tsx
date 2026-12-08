@@ -1,7 +1,7 @@
 // Planeación de la demanda: calcula qué material se necesita y genera las órdenes de compra por proveedor.
 //
 // Por producto:
-//   comprometido = lo que piden las órdenes de surtido abiertas (aún no entregadas)
+//   comprometido = lo que piden las órdenes de surtido abiertas (aún no entregadas) + lo pendiente por entregar
 //   pronóstico   = promedio semanal de lo vendido de verdad en las últimas 4 semanas (kits desglosados)
 //   proyección   = existencia + en camino − comprometido − pronóstico × (semanas a cubrir + entrega del proveedor + 1 de seguridad)
 //   a pedir      = lo que falte para que la proyección no quede debajo del stock mínimo
@@ -60,6 +60,7 @@ export default function DemandModule({
   suppliers,
   sales,
   orders,
+  porEntregar = [],
   purchases,
   kits = [],
   userName,
@@ -70,6 +71,8 @@ export default function DemandModule({
   suppliers: Supplier[];
   sales: Sale[];
   orders: Order[];
+  /** Pendiente por entregar a clientes (faltó al surtir): también es demanda comprometida */
+  porEntregar?: { sku: string; quantity: number }[];
   purchases: PurchaseOrder[];
   kits?: Kit[];
   userName: string;
@@ -110,8 +113,9 @@ export default function DemandModule({
         r[i.sku] = (r[i.sku] ?? 0) + (o.signedBy ? i.pickedQty ?? i.quantity : i.quantity);
       }),
     );
+    porEntregar.forEach((l) => (r[l.sku] = (r[l.sku] ?? 0) + l.quantity));
     return r;
-  }, [orders]);
+  }, [orders, porEntregar]);
 
   // Ya pedido a proveedores: en camino (aprobadas/enviadas/en recepción) y en borrador
   const { enCamino, enBorrador } = useMemo(() => {

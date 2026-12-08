@@ -516,7 +516,14 @@ export default function OrdersModule({
   initialSelectedId,
   onNavigate,
   onCancel,
+  pendientesCount = 0,
+  pendientesVista,
+  initialPendientes = false,
 }: {
+  /** Pendiente por entregar (lo que faltó al surtir) */
+  pendientesCount?: number;
+  pendientesVista?: React.ReactNode;
+  initialPendientes?: boolean;
   /** Pide cancelar la orden (con autorización si no es administrador) */
   onCancel?: (order: Order) => void;
   orders: Order[];
@@ -532,6 +539,7 @@ export default function OrdersModule({
   const [status, setStatus] = useState<OrderFilter>(initialStatus);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId || null);
   const [newOpen, setNewOpen] = useState(false);
+  const [verPendientes, setVerPendientes] = useState(initialPendientes);
 
   const matchesFilter = (order: Order, filter: OrderFilter) =>
     filter === "Todas" ||
@@ -700,9 +708,12 @@ export default function OrdersModule({
               (item) => (
                 <button
                   key={item}
-                  onClick={() => setStatus(item)}
+                  onClick={() => {
+                    setStatus(item);
+                    setVerPendientes(false);
+                  }}
                   className={`shrink-0 rounded-lg px-3 py-2 ${
-                    status === item ? "bg-white text-[#285e56] shadow-sm" : "text-slate-400"
+                    status === item && !verPendientes ? "bg-white text-[#285e56] shadow-sm" : "text-slate-400"
                   }`}
                 >
                   {item}
@@ -711,6 +722,15 @@ export default function OrdersModule({
                   </span>
                 </button>
               ),
+            )}
+            {pendientesVista && (
+              <button
+                onClick={() => setVerPendientes(true)}
+                className={`shrink-0 rounded-lg px-3 py-2 ${verPendientes ? "bg-white text-[#8a651e] shadow-sm" : pendientesCount ? "text-[#b26a00]" : "text-slate-400"}`}
+              >
+                Por entregar
+                <span className="ml-1.5 text-[10px] opacity-60">{pendientesCount}</span>
+              </button>
             )}
           </div>
           <div className="ml-auto flex w-full gap-2 lg:w-auto">
@@ -736,6 +756,15 @@ export default function OrdersModule({
           </div>
         </div>
 
+        {verPendientes ? (
+          <div>
+            <p className="border-b border-slate-100 bg-[#fffaf0] px-5 py-3 text-[11px] text-[#8a651e]">
+              Lo que no se pudo surtir queda aquí. La venta original ya se ajustó a lo entregado; al entregar se genera una remisión nueva.
+            </p>
+            {pendientesVista}
+          </div>
+        ) : (
+        <>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1040px] border-collapse text-left">
             <thead>
@@ -854,6 +883,8 @@ export default function OrdersModule({
         <div className="border-t border-slate-100 px-5 py-4 text-xs text-slate-400">
           Mostrando {filtered.length} de {orders.length} órdenes
         </div>
+        </>
+        )}
       </section>
 
       {newOpen && (
@@ -1281,7 +1312,7 @@ function PickingView({
             {allCaptured && shortages > 0 && (
               <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#fff6df] p-3 text-[10px] leading-relaxed text-[#8a651e]">
                 <TriangleAlert size={14} className="shrink-0" />
-                {shortages} {shortages === 1 ? "partida se entregará incompleta" : "partidas se entregarán incompletas"}. Quedará registrado en la hoja de picking.
+                {shortages} {shortages === 1 ? "partida se entregará incompleta" : "partidas se entregarán incompletas"}. Al firmar, la venta se ajusta a lo surtido y lo que falta queda en "Por entregar" del cliente.
               </div>
             )}
           </section>
@@ -1592,7 +1623,7 @@ function SignatureModal({
             <p className="flex items-start gap-2 rounded-xl bg-[#fff6df] p-3 text-[11px] text-[#8a651e]">
               <TriangleAlert size={14} className="shrink-0" />
               {shortages} {shortages === 1 ? "partida queda incompleta" : "partidas quedan incompletas"} y se
-              registrará así {mode === "reception" ? "en la orden de compra (recepción parcial)" : "en la hoja de picking"}.
+              registrará así {mode === "reception" ? "en la orden de compra (recepción parcial)" : "en la hoja de picking; la venta se ajusta a lo surtido y lo que falta queda pendiente por entregar"}.
             </p>
           )}
           <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-600">
@@ -2066,7 +2097,7 @@ export function HandOverModal({ order, onClose, onConfirm }: { order: Order; onC
           {short.length > 0 && (
             <p className="flex items-start gap-2 rounded-xl bg-[#fff6df] p-3 text-[11px] text-[#8a651e]">
               <TriangleAlert size={14} className="mt-0.5 shrink-0" />
-              Se entrega incompleto ({short.length} {short.length === 1 ? "partida" : "partidas"}). Si la venta ya está pagada, registra la devolución del faltante en Ventas.
+              Se entrega incompleto ({short.length} {short.length === 1 ? "partida" : "partidas"}). La venta se ajustó a lo surtido y lo que faltó está en Órdenes → Por entregar.
             </p>
           )}
           <label className="form-label">

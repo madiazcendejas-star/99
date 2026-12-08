@@ -62,7 +62,7 @@ export type DatosEmpresa = {
 export const COLECCIONES = [
   "ventas", "cotizaciones", "compras", "ordenes", "rutas", "devoluciones", "clientes", "proveedores", "caja",
   "apartados", "monedero", "pedidosEspeciales", "gastosFijos", "kits", "anticipos", "nomina", "cuentas",
-  "terminales", "movBancarios", "ajustesBanco", "ajustes",
+  "terminales", "movBancarios", "ajustesBanco", "ajustes", "pendientes",
 ] as const;
 export type Coleccion = (typeof COLECCIONES)[number];
 

@@ -64,7 +64,7 @@ import * as sync from "./sync";
 import { prepararFolios } from "./folios";
 import { select as dbSelect } from "./supabase";
 import * as db from "./guardar";
-import { listForCustomer, listName, priceFor, pricesOf } from "./pricing";
+import { costoConIva, listForCustomer, listName, priceFor, pricesOf } from "./pricing";
 import { applyConfig, company, initialCompany, initialPolicies, policies, type CompanyConfig, type Policies } from "./config";
 import OrdersModule, {
   initialOrders,
@@ -83,7 +83,7 @@ import PurchasesModule, {
 import RoutesModule, { initialRoutePlans, type RoutePlan } from "./RoutesModule";
 import ReportsModule, { defaultFixedExpenses, type FixedExpense } from "./ReportsModule";
 import SettingsModule from "./SettingsModule";
-import type { Discount } from "./Discount";
+import { documentTotals, lineTotals, type Discount } from "./Discount";
 import { explodeLines, initialKits, kitAsProduct, kitAvailability, kitComponentsFor, kitCost, type Kit } from "./KitsModule";
 import { type SaleReturn } from "./ReturnsModule";
 import CollaboratorsModule, {
@@ -111,6 +111,7 @@ import {
   type WalletKind,
   type WalletMovement,
 } from "./LayawayModule";
+import { EntregarPendiente, PendientesLista, importePendiente, type EntregaPendiente, type Pendiente } from "./Pendientes";
 import {
   initialSpecialOrders,
   isLate as specialIsLate,
@@ -1535,6 +1536,9 @@ function App() {
   const [purchases, setPurchases] = useState<PurchaseOrder[]>(LIVE ? [] : initialPurchases);
   const [cashSessions, setCashSessions] = useState<CashSession[]>(LIVE ? [] : initialCashSessions);
   const [specialOrders, setSpecialOrders] = useState<SpecialOrder[]>(LIVE ? [] : initialSpecialOrders);
+  /** Pendiente por entregar (lo que faltó al surtir) */
+  const [pendientes, setPendientes] = useState<Pendiente[]>([]);
+  const [entregando, setEntregando] = useState<Pendiente | null>(null);
   const [fixedExpenses, setFixedExpenses] = useState<FixedExpense[]>(LIVE ? [] : defaultFixedExpenses);
   const [kits, setKits] = useState<Kit[]>(LIVE ? [] : initialKits);
   const [collaborators, setCollaborators] = useState<Collaborator[]>(LIVE ? [] : initialCollaborators);
@@ -1699,6 +1703,7 @@ function App() {
         apartados: doc<Layaway>("apartados"),
         monedero: doc<WalletMovement>("monedero"),
         pedidosEspeciales: doc<SpecialOrder>("pedidosEspeciales"),
+        pendientes: doc<Pendiente>("pendientes"),
         gastosFijos: d.documentos.gastosFijos ? doc<FixedExpense>("gastosFijos") : defaultFixedExpenses,
         kits: doc<Kit>("kits"),
         anticipos: doc<Advance>("anticipos"),
@@ -1727,6 +1732,7 @@ function App() {
       setLayaways(v.apartados);
       setWalletMovements(v.monedero);
       setSpecialOrders(v.pedidosEspeciales);
+      setPendientes(v.pendientes);
       setFixedExpenses(v.gastosFijos);
       setKits(v.kits);
       setAdvances(v.anticipos);
@@ -1747,6 +1753,7 @@ function App() {
         OS: { ids: v.ordenes.map((x) => x.id) },
         RE: { ids: v.ordenes.map((x) => x.id), minimo: 10 },
         PE: { ids: v.pedidosEspeciales.map((x) => x.id) },
+        PP: { ids: v.pendientes.map((x) => x.id) },
         OC: { ids: v.compras.map((x) => x.id) },
         CJ: { ids: v.caja.map((x) => x.id) },
         DV: { ids: v.devoluciones.map((x) => x.id) },
@@ -1879,6 +1886,7 @@ function App() {
   useEffect(() => void (listo && sync.detectar("apartados", layaways)), [listo, layaways]);
   useEffect(() => void (listo && sync.detectar("monedero", walletMovements)), [listo, walletMovements]);
   useEffect(() => void (listo && sync.detectar("pedidosEspeciales", specialOrders)), [listo, specialOrders]);
+  useEffect(() => void (listo && sync.detectar("pendientes", pendientes)), [listo, pendientes]);
   useEffect(() => void (listo && sync.detectar("gastosFijos", fixedExpenses)), [listo, fixedExpenses]);
   useEffect(() => void (listo && sync.detectar("kits", kits)), [listo, kits]);
   useEffect(() => void (listo && sync.detectar("anticipos", advances)), [listo, advances]);
@@ -1913,6 +1921,7 @@ function App() {
           setLayaways((l) => sync.aplicar(l, c.get("apartados")));
           setWalletMovements((l) => sync.aplicar(l, c.get("monedero"), false));
           setSpecialOrders((l) => sync.aplicar(l, c.get("pedidosEspeciales")));
+          setPendientes((l) => sync.aplicar(l, c.get("pendientes")));
           setFixedExpenses((l) => sync.aplicar(l, c.get("gastosFijos"), false));
           setKits((l) => sync.aplicar(l, c.get("kits"), false));
           setAdvances((l) => sync.aplicar(l, c.get("anticipos")));
@@ -2661,6 +2670,11 @@ function App() {
       setSales((items) => [r.sale, ...items]);
       showToast(`Remisión ${r.sale.id} generada para el pedido ${incoming.id} · ${mxn(r.sale.amount)}`);
     }
+    // Se firmó el surtido con faltantes: la venta baja a lo surtido y lo que faltó queda pendiente por entregar
+    if (previous && !previous.signedAt && updated.signedAt && !isReception(updated) && updated.status !== "Cancelada") {
+      const venta = ventaDeOrden(updated);
+      if (venta && venta.status !== "Cancelada") registrarFaltantes(updated, venta);
+    }
     const shippedLines = () =>
       updated.items.map((item) => ({ sku: item.sku, qty: item.pickedQty ?? item.quantity }));
     const delta = (sign: 1 | -1, stock: boolean) =>
@@ -2703,6 +2717,197 @@ function App() {
     }
     setOrders((items) => items.map((order) => (order.id === updated.id ? updated : order)));
   };
+
+  // ---------- Pendiente por entregar (backorder) ----------
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  /** Lo que el cliente ya pagó de una venta (sin contar lo que paga contra entrega) */
+  const pagadoDe = (s: Sale) =>
+    s.status === "Pagada" ? s.amount : (s.partialPaid ?? 0) + (s.payments ?? []).filter((p) => p.method !== "Contra entrega").reduce((sum, p) => sum + p.amount, 0);
+  const registrarFaltantes = (o: Order, venta: Sale) => {
+    // Cuánto faltó de cada producto (los componentes de kit no se separan del kit)
+    const falta = new Map<string, number>();
+    o.items
+      .filter((i) => !i.kitName)
+      .forEach((i) => {
+        const f = i.quantity - (i.pickedQty ?? i.quantity);
+        if (f > 0) falta.set(i.sku, (falta.get(i.sku) ?? 0) + f);
+      });
+    if (!falta.size) return;
+    const lineas = venta.lines ?? [];
+    const sumaLineas = lineas.reduce((s, l) => s + l.total, 0);
+    const factorGlobal = sumaLineas > 0 ? venta.amount / sumaLineas : 1;
+    const restante = new Map(falta);
+    const pendienteLineas: Pendiente["lines"] = [];
+    const nuevas = lineas
+      .map((l) => {
+        const f = l.components ? 0 : Math.min(l.quantity, restante.get(l.sku) ?? 0);
+        if (!f) return l;
+        restante.set(l.sku, (restante.get(l.sku) ?? 0) - f);
+        pendienteLineas.push({ sku: l.sku, name: l.name, unit: l.unit, quantity: f, unitPrice: r2((l.total / l.quantity) * factorGlobal) });
+        const quantity = l.quantity - f;
+        const calc = lineTotals(l.unitPrice, quantity, l.discount);
+        return { ...l, quantity, total: calc.net, discountAmount: calc.discount > 0 ? calc.discount : undefined };
+      })
+      .filter((l) => l.quantity > 0);
+    // Faltantes de productos que no vienen en las partidas de la venta (ventas antiguas sin partidas)
+    restante.forEach((cant, sku) => {
+      if (cant <= 0) return;
+      const item = o.items.find((i) => i.sku === sku);
+      const product = inventoryProducts.find((p) => p.sku === sku);
+      const precio = item?.unitPrice ?? (product ? priceFor(product, listForCustomer(customers.find((c) => c.businessName === venta.client))) : 0);
+      pendienteLineas.push({ sku, name: item?.name ?? sku, unit: item?.unit ?? "pieza", quantity: cant, unitPrice: r2(precio) });
+    });
+    if (!pendienteLineas.length) return;
+    const valorFaltante = r2(pendienteLineas.reduce((s, l) => s + l.quantity * l.unitPrice, 0));
+    const nuevoTotal = lineas.length
+      ? documentTotals(nuevas.map((l) => lineTotals(l.unitPrice, l.quantity, l.discount)), venta.discount).total
+      : r2(Math.max(0, venta.amount - valorFaltante));
+    const pagado = pagadoDe(venta);
+    const aFavor = r2(Math.max(0, pagado - nuevoTotal));
+    const noContraEntrega = (venta.payments ?? []).filter((p) => p.method !== "Contra entrega");
+    const yaPagado = noContraEntrega.reduce((s, p) => s + p.amount, 0);
+    const payments = venta.payments
+      ? [...noContraEntrega, ...(nuevoTotal - yaPagado - (venta.partialPaid ?? 0) > 0.009 ? [{ method: "Contra entrega" as const, amount: r2(nuevoTotal - yaPagado) }] : [])]
+      : undefined;
+    const cubierta = pagado >= nuevoTotal - 0.009;
+    const ventaAjustada: Sale = {
+      ...venta,
+      lines: lineas.length ? nuevas : venta.lines,
+      amount: nuevoTotal,
+      items: nuevas.reduce((s, l) => s + l.quantity, 0) || venta.items,
+      payments,
+      status: venta.status === "Pendiente" && cubierta && pagado > 0 ? "Pagada" : venta.status,
+    };
+    setSales((items) => items.map((s) => (s.id === venta.id ? ventaAjustada : s)));
+    const id = siguienteFolio("PP", pendientes.map((p) => p.id), 4);
+    setPendientes((items) => [
+      {
+        id,
+        client: venta.client,
+        date: fullDate(TODAY_ISO),
+        dateISO: TODAY_ISO,
+        saleId: venta.id,
+        orderId: o.id,
+        quoteId: venta.quoteId,
+        seller: venta.seller,
+        lines: pendienteLineas,
+        status: "Pendiente",
+        creditGenerated: aFavor > 0 ? aFavor : undefined,
+        user: user.name,
+      },
+      ...items,
+    ]);
+    if (aFavor > 0) addWallet(venta.client, "Faltante de surtido", aFavor, `Faltante de surtido ${o.id} · venta ${venta.id} · ${id}`);
+    showToast(
+      `${venta.id} ajustada a ${mxn(nuevoTotal)} por lo surtido · ${pendienteLineas.length} partida(s) pendientes por entregar (${id})${aFavor > 0 ? ` · ${mxn(aFavor)} a saldo a favor` : ""}`,
+    );
+  };
+  const saldoCliente = (cliente: string) => customers.find((c) => c.businessName === cliente)?.creditBalance ?? 0;
+  /** Remisión nueva con los pendientes (editados): venta + orden de surtido, aplicando el saldo a favor */
+  const entregarPendiente = (p: Pendiente, e: EntregaPendiente) => {
+    const time = nowTime();
+    const saleId = siguienteFolio("V", sales.map((s) => s.id), 4);
+    const orderId = siguienteFolio("OS", orders.map((o) => o.id), 4);
+    const lines = e.lines.map((l) => ({ sku: l.sku, name: l.name, quantity: l.quantity, unit: l.unit, unitPrice: l.unitPrice, total: r2(l.quantity * l.unitPrice) }));
+    const amount = r2(lines.reduce((s, l) => s + l.total, 0));
+    const aplicado = r2(Math.min(saldoCliente(p.client), amount));
+    const pagada = aplicado >= amount - 0.009 && amount > 0;
+    setSales((items) => [
+      {
+        id: saleId,
+        client: p.client,
+        amount,
+        items: lines.reduce((s, l) => s + l.quantity, 0),
+        date: fullDate(TODAY_ISO),
+        time,
+        status: pagada ? "Pagada" : "Pendiente",
+        payment: pagada ? "Saldo a favor" : aplicado > 0 ? "Mixto" : "Por definir",
+        payments: aplicado > 0 ? [{ method: "Saldo a favor", amount: aplicado }, ...(pagada ? [] : [{ method: "Contra entrega" as const, amount: r2(amount - aplicado) }])] : undefined,
+        seller: p.seller || user.name,
+        type: "Pedido",
+        quoteId: p.quoteId,
+        orderId,
+        lines,
+      },
+      ...items,
+    ]);
+    if (aplicado > 0) addWallet(p.client, "Consumo", -aplicado, `Remisión ${saleId} · pendiente ${p.id}`);
+    setOrders((items) => [
+      {
+        id: orderId,
+        source: `Pendiente ${p.id} · Venta ${saleId}`,
+        customer: p.client,
+        date: `${fullDate(TODAY_ISO)} · ${time}`,
+        requiredAt: e.fulfillment === "Ruta" ? "Por programar" : fullDate(TODAY_ISO),
+        status: "Pendiente",
+        priority: "Normal",
+        fulfillment: e.fulfillment,
+        route: e.fulfillment === "Ruta" ? "Por asignar" : undefined,
+        notes: [e.notes, `Entrega de lo pendiente de la orden ${p.orderId} (venta ${p.saleId}).`].filter(Boolean).join(". "),
+        items: lines.map((line, index) => {
+          const product = inventoryProducts.find((item) => item.sku === line.sku);
+          return {
+            id: `${orderId}-${index + 1}`,
+            sku: line.sku,
+            name: line.name,
+            quantity: line.quantity,
+            unit: line.unit,
+            aisle: product?.aisle || "—",
+            shelf: product?.shelf || "—",
+            available: product?.stock ?? 0,
+            picked: false,
+            issue: false,
+            unitPrice: line.unitPrice,
+          };
+        }),
+      },
+      ...items,
+    ]);
+    setInventoryProducts((items) =>
+      items.map((product) => {
+        const qty = lines.filter((l) => l.sku === product.sku).reduce((s, l) => s + l.quantity, 0);
+        return qty ? { ...product, reserved: product.reserved + qty } : product;
+      }),
+    );
+    recordMovements(lines.map((l) => ({ sku: l.sku, kind: "Apartado" as const, qty: l.quantity, reference: `Orden ${orderId} · pendiente ${p.id}` })));
+    setPendientes((items) =>
+      items.map((x) => (x.id === p.id ? { ...x, status: "Entregado", deliveredSaleId: saleId, deliveredOrderId: orderId, closedAt: `${fullDate(TODAY_ISO)} · ${time}`, closedBy: user.name } : x)),
+    );
+    setEntregando(null);
+    showToast(`Remisión ${saleId} y orden ${orderId} generadas para ${p.client}${aplicado > 0 ? ` · se aplicó ${mxn(aplicado)} de saldo a favor` : ""}`);
+  };
+  const cancelarPendiente = (p: Pendiente, motivo: string) => {
+    setPendientes((items) =>
+      items.map((x) => (x.id === p.id ? { ...x, status: "Cancelado", cancelReason: motivo, closedAt: `${fullDate(TODAY_ISO)} · ${nowTime()}`, closedBy: user.name } : x)),
+    );
+    showToast(`Pendiente ${p.id} cancelado${(p.creditGenerated ?? 0) > 0 ? " · el saldo a favor sigue disponible para el cliente" : ""}`);
+  };
+  const devolverPendiente = (p: Pendiente, monto: number, metodo: string) => {
+    if (metodo === "Efectivo" && !openCash) return showToast("Para devolver en efectivo abre la caja primero");
+    addWallet(p.client, "Reembolso", -monto, `Devolución de dinero · pendiente ${p.id}`, metodo);
+    if (openCash)
+      addCashMovement({
+        kind: "Devolución",
+        amount: monto,
+        concept: `Devolución de saldo a favor · ${p.id} · ${p.client}`,
+        reference: p.id,
+        method: metodo === "Efectivo" ? undefined : (metodo as "Tarjeta" | "Transferencia"),
+      });
+    setPendientes((items) => items.map((x) => (x.id === p.id ? { ...x, refunded: r2((x.refunded ?? 0) + monto), refundMethod: metodo } : x)));
+    showToast(`Se devolvieron ${mxn(monto)} en ${metodo.toLowerCase()} a ${p.client}`);
+  };
+  const pendientesAbiertos = pendientes.filter((p) => p.status === "Pendiente");
+  const listaPendientes = (lista: Pendiente[], vacio?: string) => (
+    <PendientesLista
+      pendientes={lista}
+      saldoCliente={saldoCliente}
+      onEntregar={setEntregando}
+      onCancelar={cancelarPendiente}
+      onDevolver={allow("ventas.devoluciones") ? devolverPendiente : undefined}
+      onOpen={navigate}
+      vacio={vacio}
+    />
+  );
 
   // ---------- Cancelaciones (con autorización del administrador si lo pide otro perfil) ----------
   type Cancelacion = { tipo: "venta" | "orden" | "cotizacion"; folio: string };
@@ -3824,6 +4029,7 @@ function App() {
               suppliers={suppliers}
               sales={sales}
               orders={orders}
+              porEntregar={pendientesAbiertos.flatMap((p) => p.lines)}
               purchases={purchases}
               kits={kits}
               userName={user.name}
@@ -3890,6 +4096,10 @@ function App() {
                 setCustomers((items) => items.map((c) => (c.id === customer.id ? customer : c)));
                 guarda(() => db.guardarCliente(customer, collaborators));
               }}
+              pendientesDe={(cliente) => {
+                const lista = pendientes.filter((p) => p.client === cliente && (p.status === "Pendiente" || (p.creditGenerated ?? 0) > (p.refunded ?? 0)));
+                return lista.length ? listaPendientes(lista) : null;
+              }}
               sellers={vendedores}
               onReassignDocs={role === "Administrador" ? reasignarDocumentosCliente : undefined}
               onToast={showToast}
@@ -3906,6 +4116,12 @@ function App() {
               onCancel={(order) => setCancelando({ tipo: "orden", folio: order.id })}
               onAdd={(order) => setOrders((items) => [order, ...items])}
               onToast={showToast}
+              pendientesCount={pendientesAbiertos.length}
+              pendientesVista={listaPendientes(
+                [...pendientesAbiertos, ...pendientes.filter((p) => p.status !== "Pendiente").slice(0, 20)],
+                "No hay nada pendiente por entregar. Cuando un surtido se firme con faltantes, aparecerá aquí.",
+              )}
+              initialPendientes={focus.status === "Por entregar"}
             />
           ) : activeNav === "Rutas" ? (
             <RoutesModule
@@ -4837,6 +5053,20 @@ function App() {
           usuario={user.name}
           onConfirm={(motivo, autorizo) => ejecutarCancelacion(cancelando, motivo, autorizo)}
           onClose={() => setCancelando(null)}
+        />
+      )}
+      {entregando && (
+        <EntregarPendiente
+          pendiente={entregando}
+          saldoFavor={saldoCliente(entregando.client)}
+          productos={(() => {
+            const lista = listForCustomer(customers.find((c) => c.businessName === entregando.client));
+            return inventoryProducts
+              .filter((p) => p.status !== "Inactivo")
+              .map((p) => ({ sku: p.sku, name: p.name, unit: p.saleUnit, stock: p.stock, price: priceFor(p, lista), cost: p.cost ? costoConIva(p.cost, p.tax) : undefined }));
+          })()}
+          onClose={() => setEntregando(null)}
+          onConfirm={(e) => entregarPendiente(entregando, e)}
         />
       )}
       {quoteOpen && (

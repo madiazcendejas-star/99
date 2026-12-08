@@ -288,7 +288,10 @@ export default function CustomersModule({
   onDeleteCustomer,
   sellers = [],
   onReassignDocs,
+  pendientesDe,
 }: {
+  /** Lo que se le debe entregar a un cliente (faltó al surtir); null si no tiene */
+  pendientesDe?: (cliente: string) => React.ReactNode | null;
   sellers?: string[];
   /** Pasa al vendedor las cotizaciones y ventas del cliente desde una fecha */
   onReassignDocs?: (cliente: string, vendedor: string, desdeISO: string) => void;
@@ -1206,6 +1209,12 @@ export default function CustomersModule({
                         ))}
                       </div>
                     </section>
+                    {pendientesDe?.(customer.businessName) && (
+                      <section>
+                        <p className="eyebrow text-[#b26a00]">Pendiente por entregar</p>
+                        <div className="mt-3 overflow-hidden rounded-xl border border-[#f0dca8]">{pendientesDe(customer.businessName)}</div>
+                      </section>
+                    )}
                     <section>
                       <p className="eyebrow">Notas</p>
                       <p className="mt-3 rounded-xl bg-[#f6f8f7] p-4 text-xs leading-relaxed text-slate-500">
