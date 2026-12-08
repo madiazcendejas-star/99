@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { TODAY_ISO, TODAY_TEXT, TOMORROW_ISO } from "./entorno";
+import { LIVE, TODAY_ISO, TODAY_TEXT, TOMORROW_ISO } from "./entorno";
+import { policies } from "./config";
+import type { Customer } from "./CustomersModule";
 import { siguienteFolio } from "./folios";
 import {
   ArrowLeft,
@@ -142,6 +144,22 @@ export const destinations: Record<string, Geo> = {
   },
 };
 
+/** Ubicaciones reales: el almacén de Configuración y la ubicación de entrega de cada cliente */
+const DEMO_DESTINOS = { ...destinations };
+const DEMO_ALMACEN = { ...WAREHOUSE };
+export function configurarGeografia(
+  almacen: { lat: number; lng: number } | undefined,
+  clientes: { businessName: string; address: string; city: string; zone?: string; location?: { lat: number; lng: number } }[],
+  conDemo: boolean,
+) {
+  Object.assign(WAREHOUSE, almacen ? { ...DEMO_ALMACEN, name: "Almacén", address: "", lat: almacen.lat, lng: almacen.lng } : DEMO_ALMACEN);
+  Object.keys(destinations).forEach((k) => delete destinations[k]);
+  if (conDemo) Object.assign(destinations, DEMO_DESTINOS);
+  clientes.forEach((c) => {
+    if (c.location) destinations[c.businessName] = { address: c.address, city: c.city, zone: c.zone || c.city || "Sin zona", lat: c.location.lat, lng: c.location.lng };
+  });
+}
+
 const LOCAL_RADIUS_KM = 8; // radio de agrupación (Configuración › Rutas)
 const FORANEA_KM = 40; // más lejos que esto del almacén = ruta foránea
 const EXTRAORDINARY_KM = 30; // separación entre entregas que ya no conviene combinar
@@ -276,7 +294,10 @@ export default function RoutesModule({
   onUpdateOrder,
   onUpdateSale,
   onToast,
+  customers = [],
 }: {
+  /** Clientes con su ubicación de entrega */
+  customers?: Customer[];
   orders: Order[];
   routes: RoutePlan[];
   sales: Sale[];
@@ -286,6 +307,8 @@ export default function RoutesModule({
   onUpdateSale: (id: string, changes: Partial<Sale>) => void;
   onToast: (message: string) => void;
 }) {
+  configurarGeografia(policies.warehouseLocation, customers, !LIVE);
+  const camionetas = (policies.vehicles ?? []).filter((v) => v.active !== false && v.name.trim());
   const [view, setView] = useState<"list" | "builder">("list");
   const [filter, setFilter] = useState<ListFilter>("Todas");
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
@@ -716,10 +739,16 @@ export default function RoutesModule({
                   <label className="form-label">
                     Camioneta *
                     <select required value={vehicle} onChange={(e) => setVehicle(e.target.value)} className="form-input">
-                      <option value="">Selecciona</option>
-                      <option>Nissan NP300 · R-02</option>
-                      <option>Ford Transit · R-03</option>
-                      <option>Ram 700 · R-04</option>
+                      <option value="">{camionetas.length || !LIVE ? "Selecciona" : "Agrega camionetas en Configuración → Políticas"}</option>
+                      {camionetas.length
+                        ? camionetas.map((v) => <option key={v.id}>{`${v.name}${v.plate ? ` · ${v.plate}` : ""}`}</option>)
+                        : !LIVE && (
+                            <>
+                              <option>Nissan NP300 · R-02</option>
+                              <option>Ford Transit · R-03</option>
+                              <option>Ram 700 · R-04</option>
+                            </>
+                          )}
                     </select>
                   </label>
                 </div>

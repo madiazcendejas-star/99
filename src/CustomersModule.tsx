@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { idVisible, nuevoId } from "./entorno";
+import { UbicacionInput, linkMaps } from "./Ubicacion";
 import { policies } from "./config";
 import { listForCustomer, listName } from "./pricing";
 import StatementPrintView, { type StatementRow } from "./CustomerDocument";
@@ -39,6 +40,8 @@ export type Customer = {
   email: string;
   address: string;
   city: string;
+  /** Ubicación exacta de entrega (para rutas) */
+  location?: { lat: number; lng: number };
   creditDays: number;
   creditLimit: number;
   balance: number;
@@ -932,6 +935,9 @@ export default function CustomersModule({
                     placeholder="Calle, número y colonia"
                   />
                 </FormField>
+                <FormField label="Ubicación de entrega (para rutas)" wide>
+                  <UbicacionInput value={form.location} onChange={(u) => setForm((f) => ({ ...f, location: u }))} />
+                </FormField>
                 <FormField label="Ciudad">
                   <input
                     value={form.city}
@@ -1146,6 +1152,13 @@ export default function CustomersModule({
                         <InfoRow icon={Phone} value={customer.phone} />
                         <InfoRow icon={Mail} value={customer.email || "Sin correo registrado"} />
                         <InfoRow icon={MapPin} value={`${customer.address}, ${customer.city}`} />
+                        {customer.location ? (
+                          <a href={linkMaps(customer.location)} target="_blank" rel="noreferrer" className="block text-[11px] font-semibold text-[#2f7468] hover:underline">
+                            Ubicación de entrega en Google Maps ↗
+                          </a>
+                        ) : (
+                          <p className="text-[11px] text-[#b26a00]">Sin ubicación de entrega: agrégala en Editar para planear rutas.</p>
+                        )}
                       </div>
                     </section>
                     <section>

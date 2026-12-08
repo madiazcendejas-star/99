@@ -3831,6 +3831,7 @@ function App() {
             <RoutesModule
               key={navKey}
               orders={pickingOrders}
+              customers={customers}
               routes={routePlans}
               onAddRoute={(route) => setRoutePlans((items) => [route, ...items])}
               onUpdateRoute={updateRoutePlan}

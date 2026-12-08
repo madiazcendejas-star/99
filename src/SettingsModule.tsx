@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { UbicacionInput } from "./Ubicacion";
 import { RolesSettings, type Role } from "./RolesModule";
 import { initialCompany, initialPolicies, initialsOf, type CompanyConfig, type Policies } from "./config";
 import {
@@ -626,6 +627,86 @@ function PoliciesSettings({ values, update }: { values: Policies; update: <K ext
       <SettingsCard eyebrow="Seguridad" title="Bloqueo por inactividad" description="Después de este tiempo sin usarse, el sistema pide el PIN del colaborador para seguir.">
         <div className="grid gap-4 sm:grid-cols-3">
           <PolicyNumber label="Bloquear después de" value={values.lockMinutes} onChange={(v) => update("lockMinutes", v)} suffix="min" min={0} max={240} hint="0 = no bloquear" />
+        </div>
+      </SettingsCard>
+      <SettingsCard eyebrow="Entregas" title="Rutas y camionetas" description="Para calcular distancias, tiempos y combustible de cada hoja de ruta.">
+        <div className="space-y-5">
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-slate-600">Ubicación del almacén (de donde salen las rutas)</p>
+            <UbicacionInput value={values.warehouseLocation} onChange={(u) => update("warehouseLocation", u)} />
+          </div>
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-slate-600">Precio del litro de combustible</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(["Magna", "Premium", "Diésel"] as const).map((f) => (
+                <label key={f} className="form-label">
+                  {f}
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">$</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      value={values.fuelPrices?.[f] ?? ""}
+                      onChange={(e) => update("fuelPrices", { ...values.fuelPrices, [f]: e.target.value === "" ? undefined : Number(e.target.value) })}
+                      className="form-input pl-7"
+                      placeholder="0.00"
+                    />
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <p className="text-xs font-semibold text-slate-600">Camionetas de reparto</p>
+              <button
+                type="button"
+                className="text-xs font-semibold text-[#2f7468] hover:underline"
+                onClick={() =>
+                  update("vehicles", [...(values.vehicles ?? []), { id: `veh-${Date.now()}`, name: "", plate: "", kmPerLiter: 8, fuel: "Magna", active: true }])
+                }
+              >
+                + Agregar camioneta
+              </button>
+            </div>
+            {(values.vehicles ?? []).length === 0 && <p className="rounded-xl border border-dashed border-slate-200 p-3 text-xs text-slate-400">Sin camionetas. Agrega las que salen a ruta.</p>}
+            <div className="space-y-2">
+              {(values.vehicles ?? []).map((v, i) => {
+                const set = (patch: Partial<typeof v>) => update("vehicles", (values.vehicles ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)));
+                return (
+                  <div key={v.id} className="grid grid-cols-2 items-end gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[1.5fr_0.8fr_0.8fr_0.9fr_auto]">
+                    <label className="form-label">
+                      Camioneta
+                      <input value={v.name} onChange={(e) => set({ name: e.target.value })} className="form-input" placeholder="Nissan NP300" />
+                    </label>
+                    <label className="form-label">
+                      Placas / número
+                      <input value={v.plate} onChange={(e) => set({ plate: e.target.value })} className="form-input" placeholder="R-02" />
+                    </label>
+                    <label className="form-label">
+                      Rendimiento
+                      <div className="relative">
+                        <input type="number" min={1} step={0.1} value={v.kmPerLiter} onChange={(e) => set({ kmPerLiter: Number(e.target.value) || 0 })} className="form-input pr-12" />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">km/L</span>
+                      </div>
+                    </label>
+                    <label className="form-label">
+                      Combustible
+                      <select value={v.fuel} onChange={(e) => set({ fuel: e.target.value as typeof v.fuel })} className="form-input">
+                        <option>Magna</option>
+                        <option>Premium</option>
+                        <option>Diésel</option>
+                      </select>
+                    </label>
+                    <button type="button" className="h-10 text-xs font-semibold text-[#c9664f] hover:underline" onClick={() => update("vehicles", (values.vehicles ?? []).filter((_, j) => j !== i))}>
+                      Quitar
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </SettingsCard>
       <SettingsCard eyebrow="Ventas" title="Cotizaciones">

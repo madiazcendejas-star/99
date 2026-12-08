@@ -44,7 +44,16 @@ export type Policies = {
   quoteValidityDays: number;
   /** Mostrar subtotal e IVA por separado en cotizaciones, notas y devoluciones (si no, solo "Total con IVA incluido") */
   taxBreakdown?: boolean;
+  /** Rutas: ubicación del almacén (de donde salen las camionetas) */
+  warehouseLocation?: { lat: number; lng: number };
+  /** Rutas: precio por litro de combustible */
+  fuelPrices?: Partial<Record<Fuel, number>>;
+  /** Rutas: camionetas de reparto */
+  vehicles?: Vehicle[];
 };
+
+export type Fuel = "Magna" | "Premium" | "Diésel";
+export type Vehicle = { id: string; name: string; plate: string; kmPerLiter: number; fuel: Fuel; active: boolean };
 
 export const initialCompany: CompanyConfig = {
   commercialName: "Ferretería Demo",
