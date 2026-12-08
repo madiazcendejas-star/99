@@ -195,9 +195,10 @@ function totalsOf(days: Day[], fixed: FixedExpense[], payrollMonthly = 0) {
   const collected = sum("collected");
   const collectedCost = sum("collectedCost");
   const uncollected = netSales - collected;
-  /** La utilidad se calcula sobre lo cobrado */
-  const gross = collected - collectedCost;
-  const accrualGross = netSales - cost;
+  /** La utilidad se calcula sobre lo cobrado y SIN IVA: los precios incluyen IVA, el costo se guarda sin IVA */
+  const collectedNet = collected / 1.16;
+  const gross = collectedNet - collectedCost;
+  const accrualGross = netSales / 1.16 - cost;
   const fixedMonthly = fixed.reduce((s, f) => s + f.monthly, 0);
   const fixedProrated = (fixedMonthly / 30) * days.length;
   const routeExpenses = sum("routeExpenses");
@@ -226,7 +227,7 @@ function totalsOf(days: Day[], fixed: FixedExpense[], payrollMonthly = 0) {
     collectedShare: netSales ? (collected / netSales) * 100 : 0,
     accrualGross,
     gross,
-    grossMargin: collected ? (gross / collected) * 100 : 0,
+    grossMargin: collectedNet ? (gross / collectedNet) * 100 : 0,
     fixedProrated,
     fixedMonthly,
     payroll,
@@ -238,7 +239,7 @@ function totalsOf(days: Day[], fixed: FixedExpense[], payrollMonthly = 0) {
     shrinkage,
     expenses,
     net,
-    netMargin: collected ? (net / collected) * 100 : 0,
+    netMargin: collectedNet ? (net / collectedNet) * 100 : 0,
     tickets,
     averageTicket: tickets ? netSales / tickets : 0,
     methods,
@@ -1018,7 +1019,7 @@ function ResultsStatement({
           <Info size={15} className="mt-0.5 shrink-0 text-[#2f7468]" />
           <span>
             La utilidad se calcula <strong>solo sobre lo cobrado</strong>: una venta a crédito o contra entrega aún sin pagar no genera utilidad hasta que se cobra (por la parte cobrada). El <strong>costo</strong> usa el costo promedio de cada producto vendido. La <strong>nómina</strong> sale de Colaboradores ({money(now.payrollMonthly)} al mes con carga social) y
-            las <strong>comisiones</strong> del % de cada vendedor sobre lo cobrado. La nómina y los <strong>gastos fijos</strong> ({money(now.fixedMonthly)} al mes) se prorratean por día, por eso un solo día puede verse con utilidad neta negativa aunque el mes sea positivo. Las cifras incluyen IVA, igual que los precios.
+            las <strong>comisiones</strong> del % de cada vendedor sobre lo cobrado. La nómina y los <strong>gastos fijos</strong> ({money(now.fixedMonthly)} al mes) se prorratean por día, por eso un solo día puede verse con utilidad neta negativa aunque el mes sea positivo. Las ventas se muestran con IVA, igual que los precios; la <strong>utilidad y los márgenes se calculan sin IVA</strong>, porque el costo se guarda sin IVA (el IVA de las compras se acredita y el de las ventas se entera al SAT).
           </span>
         </section>
       </div>
@@ -1201,7 +1202,7 @@ function InventoryReport({ products, onNavigate }: { products: InventoryProduct[
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi label="Valor a costo" value={money(cost)} detail={`${products.length} productos`} icon={Boxes} onClick={() => onNavigate?.("Inventario")} />
         <Kpi label="Valor a precio" value={money(retail)} detail="Potencial de venta (mostrador)" icon={CircleDollarSign} onClick={() => onNavigate?.("Inventario")} />
-        <Kpi label="Margen potencial" value={money(retail - cost)} detail={`${pct(((retail - cost) / Math.max(1, retail)) * 100)} sobre precio`} icon={TrendingUp} onClick={() => onNavigate?.("Inventario")} />
+        <Kpi label="Margen potencial" value={money(retail / 1.16 - cost)} detail={`${pct(((retail / 1.16 - cost) / Math.max(1, retail / 1.16)) * 100)} sobre precio sin IVA`} icon={TrendingUp} onClick={() => onNavigate?.("Inventario")} />
         <Kpi label="Alertas de stock" value={String(lowStock.length)} detail="En mínimo o por debajo · ver compras" icon={TriangleAlert} onClick={() => onNavigate?.("Inventario", { status: "Bajo stock" })} />
       </section>
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.1fr_1fr]">

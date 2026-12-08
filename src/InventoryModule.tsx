@@ -422,8 +422,11 @@ export default function InventoryModule({
         (aisle === "Todos" || product.aisle === aisle)
       );
     });
-    const marginOf = (product: InventoryProduct) =>
-      product.retailPrice ? (product.retailPrice - product.cost) / product.retailPrice : 0;
+    // Margen sobre el precio sin IVA (el costo se guarda sin IVA)
+    const marginOf = (product: InventoryProduct) => {
+      const neto = product.retailPrice / (1 + (product.tax ?? 16) / 100);
+      return neto ? (neto - product.cost) / neto : 0;
+    };
     return [...list].sort((a, b) =>
       sort === "Menor disponible"
         ? a.stock - a.reserved - (b.stock - b.reserved)
@@ -1213,7 +1216,11 @@ export default function InventoryModule({
         const isLow = available <= product.minimumStock;
         const productMovements = movements.filter((movement) => movement.sku === product.sku);
         const scaleMax = Math.max(product.maximumStock, product.stock, 1);
-        const margin = (price: number) => (price ? ((price - product.cost) / price) * 100 : 0);
+        // Margen sobre el precio sin IVA (el costo se guarda sin IVA)
+        const margin = (price: number) => {
+          const neto = price / (1 + (product.tax ?? 16) / 100);
+          return neto ? ((neto - product.cost) / neto) * 100 : 0;
+        };
         return (
           <>
             <button className="fixed inset-0 z-40 bg-[#102521]/40 backdrop-blur-[2px]" onClick={() => setDetailId(null)} aria-label="Cerrar ficha" />

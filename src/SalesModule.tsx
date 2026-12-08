@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { TODAY_TEXT } from "./entorno";
 import { siguienteFolio } from "./folios";
 import { PrecioEditable } from "./PriceEditor";
+import { costoConIva } from "./pricing";
 import { PUBLIC_LIST, listForCustomer, listName } from "./pricing";
 import { policies } from "./config";
 import type { Customer } from "./CustomersModule";
@@ -141,7 +142,10 @@ type Product = {
   location: string;
   /** Kits virtuales */
   components?: KitLineComponent[];
+  /** Costo sin IVA */
   cost?: number;
+  /** Tasa de IVA del producto (16 si no se indica) */
+  tax?: number;
   /** Precio por lista (price = precio público) */
   prices?: Record<string, number>;
 };
@@ -933,7 +937,7 @@ export default function SalesModule({
                               {item.id} ·{" "}
                               <PrecioEditable
                                 value={item.price}
-                                cost={item.cost}
+                                cost={item.cost ? costoConIva(item.cost, item.tax) : undefined}
                                 listPrice={listPrice({ price: basePrice(item), prices: item.prices })}
                                 onChange={(nuevo) =>
                                   setCart((items) =>
@@ -988,6 +992,7 @@ export default function SalesModule({
                             compact
                             value={item.discount}
                             base={item.price * item.quantity}
+                            minimo={item.cost ? costoConIva(item.cost, item.tax) * item.quantity : undefined}
                             label={`Descuento ${item.name}`}
                             onChange={(discount) =>
                               setCart((items) => items.map((entry) => (entry.id === item.id ? { ...entry, discount } : entry)))
@@ -1003,7 +1008,14 @@ export default function SalesModule({
               <div className="border-t border-slate-200 bg-[#fafcfb] p-5">
                 {cart.length > 0 && maxDiscount > 0 && (
                   <div className="mb-3 rounded-xl border border-dashed border-slate-200 bg-white px-3 py-2.5">
-                    <DiscountControl maxPercent={maxDiscount} label="Descuento global" value={globalDiscount} base={totals.afterLines} onChange={setGlobalDiscount} />
+                    <DiscountControl
+                      maxPercent={maxDiscount}
+                      label="Descuento global"
+                      value={globalDiscount}
+                      base={totals.afterLines}
+                      minimo={cart.reduce((sum, item) => sum + (item.cost ? costoConIva(item.cost, item.tax) * item.quantity : 0), 0)}
+                      onChange={setGlobalDiscount}
+                    />
                   </div>
                 )}
                 <div className="space-y-2 text-xs">
@@ -1558,7 +1570,10 @@ export default function SalesModule({
         <SaleDetail
           sale={detailSale}
           trace={traceOf(detailSale)}
-          costOf={(sku) => (catalog ?? products).find((p) => p.id === sku)?.cost}
+          costOf={(sku) => {
+            const p = (catalog ?? products).find((x) => x.id === sku);
+            return p?.cost ? costoConIva(p.cost, p.tax) : undefined;
+          }}
           onCancel={onCancelSale && detailSale.status !== "Cancelada" ? () => onCancelSale(detailSale) : undefined}
           onChangePrice={
             onUpdateSale && detailSale.status === "Pendiente" && traceOf(detailSale).received.length === 0

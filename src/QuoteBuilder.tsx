@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { PrecioEditable } from "./PriceEditor";
+import { costoConIva } from "./pricing";
 import { nuevoId } from "./entorno";
 import { listForCustomer, listName, priceFor } from "./pricing";
 import { policies } from "./config";
@@ -573,7 +574,7 @@ export default function QuoteBuilder({
                               {item.product.sku} ·{" "}
                               <PrecioEditable
                                 value={price}
-                                cost={item.product.cost}
+                                cost={costoConIva(item.product.cost, item.product.tax)}
                                 listPrice={priceFor(item.product, priceListId)}
                                 onChange={(nuevo) =>
                                   setCart((items) =>
@@ -630,6 +631,7 @@ export default function QuoteBuilder({
                             compact
                             value={item.discount}
                             base={price * item.quantity}
+                            minimo={costoConIva(item.product.cost, item.product.tax) * item.quantity}
                             onChange={(discount) => setLineDiscount(item.product.id, discount)}
                             label={`Descuento ${item.product.name}`}
                           />
@@ -675,6 +677,7 @@ export default function QuoteBuilder({
                   label="Descuento global"
                   value={globalDiscount}
                   base={totals.afterLines}
+                  minimo={cart.reduce((sum, item) => sum + costoConIva(item.product.cost, item.product.tax) * item.quantity, 0)}
                   onChange={setGlobalDiscount}
                 />
               </div>}

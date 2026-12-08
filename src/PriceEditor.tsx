@@ -35,7 +35,7 @@ export function PrecioEditable({
   const aceptar = () => {
     const n = Math.round(Number(text.replace(/[$,\s]/g, "")) * 100) / 100;
     if (!Number.isFinite(n) || n <= 0) return setError("Escribe un precio válido.");
-    if (cost !== undefined && cost > 0 && n <= cost) return setError("Ese precio queda en o por debajo del costo. Debe ser mayor.");
+    if (cost !== undefined && cost > 0 && n <= cost) return setError("Ese precio queda en o por debajo del costo (con IVA). Debe ser mayor.");
     onChange(n);
     setEditing(false);
   };

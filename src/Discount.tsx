@@ -54,7 +54,10 @@ export function DiscountControl({
   label = "Descuento",
   compact = false,
   maxPercent = 100,
+  minimo,
 }: {
+  /** Importe (con IVA) por debajo del cual no puede quedar con el descuento: el costo con IVA */
+  minimo?: number;
   /** Tope de descuento del rol del usuario (0 = no puede dar descuentos) */
   maxPercent?: number;
   value?: Discount;
@@ -64,6 +67,7 @@ export function DiscountControl({
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(Boolean(value?.value));
+  const [topado, setTopado] = useState(false);
   if (maxPercent <= 0) return null;
   const type = value?.type ?? "%";
   const amount = discountAmount(base, value);
@@ -82,7 +86,18 @@ export function DiscountControl({
 
   const setValue = (raw: string, nextType = type) => {
     const number = Math.max(0, Number(raw) || 0);
-    const limited = nextType === "%" ? Math.min(maxPercent, number) : Math.min((base * maxPercent) / 100, number);
+    let limited = nextType === "%" ? Math.min(maxPercent, number) : Math.min((base * maxPercent) / 100, number);
+    // Que el importe con descuento siga siendo mayor al costo (con IVA)
+    let tope = false;
+    if (minimo !== undefined && minimo > 0 && base > 0) {
+      const maxMonto = Math.max(0, base - minimo - 0.01);
+      const maxValor = nextType === "%" ? Math.floor((maxMonto / base) * 10000) / 100 : Math.floor(maxMonto * 100) / 100;
+      if (limited > maxValor) {
+        limited = maxValor;
+        tope = true;
+      }
+    }
+    setTopado(tope);
     onChange(raw === "" ? { type: nextType, value: 0 } : { type: nextType, value: limited });
   };
 
@@ -115,6 +130,7 @@ export function DiscountControl({
       />
       {amount > 0 && <span className="text-[10px] font-semibold text-[#c9664f]">−{money(amount)}</span>}
       {maxPercent < 100 && <span className="text-[9px] text-slate-400">máx {maxPercent} %</span>}
+      {topado && <span className="text-[9px] font-semibold text-[#c9664f]">Tope: no puede quedar en o por debajo del costo</span>}
       <button
         type="button"
         className="grid size-6 place-items-center rounded-md text-slate-300 hover:bg-slate-100 hover:text-[#c9664f]"

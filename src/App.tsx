@@ -3624,6 +3624,7 @@ function App() {
                   price: product.retailPrice,
                   prices: pricesOf(product),
                   cost: product.cost,
+                  tax: product.tax,
                   stock: Math.max(0, product.stock - product.reserved),
                   unit: product.saleUnit,
                   location: `${product.aisle}-${product.shelf}`,
@@ -3642,6 +3643,7 @@ function App() {
                       location: "Kit",
                       components: kitComponentsFor(kit, inventoryProducts),
                       cost: kitCost(kit, inventoryProducts),
+                      tax: 16,
                     })),
                 )}
               initialSelectedId={focus.selectedId}
