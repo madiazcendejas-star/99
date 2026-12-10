@@ -300,7 +300,9 @@ export default function RoutesModule({
   onUpdateSale,
   onToast,
   customers = [],
+  cajaAbierta = true,
 }: {
+  cajaAbierta?: boolean;
   /** Clientes con su ubicación de entrega */
   customers?: Customer[];
   orders: Order[];
@@ -529,6 +531,7 @@ export default function RoutesModule({
         onUpdateOrder={onUpdateOrder}
         onUpdateSale={onUpdateSale}
         onToast={onToast}
+        cajaAbierta={cajaAbierta}
       />
     );
   }
@@ -1146,7 +1149,10 @@ function RouteSheet({
   onUpdateOrder,
   onUpdateSale,
   onToast,
+  cajaAbierta = true,
 }: {
+  /** Viáticos y liquidación mueven efectivo: sin caja abierta no se pueden registrar */
+  cajaAbierta?: boolean;
   route: RoutePlan;
   orders: Order[];
   sales: Sale[];
@@ -1195,10 +1201,10 @@ function RouteSheet({
               status: "Pagada",
               // La parte "contra entrega" queda registrada con la forma en que realmente cobró el chofer
               payments: sale.payments.map((part) =>
-                part.method === "Contra entrega" ? { ...part, method: data.method as PayMethod } : part,
+                part.method === "Contra entrega" ? { ...part, method: data.method as PayMethod, enRuta: route.id } : part,
               ),
             }
-          : { status: "Pagada", payment: data.method as Sale["payment"] },
+          : { status: "Pagada", payment: data.method as Sale["payment"], payments: [{ method: data.method as PayMethod, amount: sale.amount, enRuta: route.id }] },
       );
     updateStop(stop.orderId, {
       status: "Entregada",
@@ -1262,6 +1268,10 @@ function RouteSheet({
     decisions: Record<string, { action: "Reprogramar" | "Cancelar"; reason: string }>,
     cashReturned: number,
   ) => {
+    if (cashReturned > 0 && !cajaAbierta) {
+      onToast("Abre la caja antes de hacer el corte: el efectivo que entrega el chofer debe entrar a la caja.");
+      return;
+    }
     const stops = route.stops.map((stop) => {
       if (stop.status === "Entregada") return stop;
       const decision = decisions[stop.orderId];
@@ -1340,6 +1350,7 @@ function RouteSheet({
             <button
               className="primary-button"
               onClick={() => {
+                if (route.viatics > 0 && !cajaAbierta) return onToast("Abre la caja antes de iniciar la ruta: los viáticos salen de la caja.");
                 onUpdate({ ...route, status: "En reparto", startedAt: stamp() });
                 onToast(`${route.id} salió del almacén`);
               }}
@@ -1348,7 +1359,11 @@ function RouteSheet({
             </button>
           )}
           {live && (
-            <button className="primary-button" onClick={() => setCloseOpen(true)}>
+            <button
+              className="primary-button"
+              title={cajaAbierta ? undefined : "Abre la caja para recibir el efectivo del chofer"}
+              onClick={() => (cajaAbierta || totals.mustDeliver <= 0 ? setCloseOpen(true) : onToast("Abre la caja antes de hacer el corte: el efectivo que entrega el chofer debe entrar a la caja."))}
+            >
               <Calculator size={16} /> Hacer corte de ruta
             </button>
           )}

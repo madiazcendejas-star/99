@@ -3145,6 +3145,7 @@ function App() {
       .filter((sale) => sale.status === "Pagada")
       .forEach((sale) =>
         (sale.payments ?? [{ method: sale.payment, amount: sale.amount }]).forEach((part, index) =>
+          !("enRuta" in part && part.enRuta) &&
           charge(`sale-${sale.id}-${index}`, part.method, part.amount, isoOf(sale.date), sale.time, `Venta ${sale.id} · ${sale.client}`),
         ),
       );
@@ -3177,6 +3178,20 @@ function App() {
         const total = run.lines.reduce((s, l) => s + l.net, 0);
         list.push({ id: `nom-${run.id}`, accountId: payrollAccount, dateISO: TODAY_ISO, at: "", kind: "Pago de nómina", gross: total, fee: 0, net: -total, reference: `Nómina ${run.label}`, status: "Confirmado" });
       });
+    // Cobros del chofer por transferencia o tarjeta: lo cobrado exacto en cada parada (total o parcial)
+    routePlans.forEach((route) =>
+      route.stops
+        .filter((stop) => stop.status === "Entregada" && (stop.collectMethod === "Transferencia" || stop.collectMethod === "Tarjeta") && (stop.collected ?? 0) > 0)
+        // Cobros registrados antes de este cambio: la venta pagada ya genera su movimiento (sin marca de ruta)
+        .filter((stop) => {
+          const orden = orders.find((o) => o.id === stop.orderId);
+          const venta = orden ? ventaDeOrden(orden) : undefined;
+          return !venta || venta.status !== "Pagada" || (venta.payments ?? []).some((p) => p.enRuta === route.id);
+        })
+        .forEach((stop) =>
+          charge(`ruta-${route.id}-${stop.orderId}`, stop.collectMethod!, stop.collected!, route.dateISO, stop.deliveredAt?.split("· ")[1] ?? "", `Cobro en ruta ${route.id} · ${stop.customer}`),
+        ),
+    );
     // Pagos a proveedores (compras)
     purchases.forEach((po) =>
       (po.payments ?? [])
@@ -4182,6 +4197,7 @@ function App() {
               routes={routePlans}
               onAddRoute={(route) => setRoutePlans((items) => [route, ...items])}
               onUpdateRoute={updateRoutePlan}
+              cajaAbierta={!!openCash}
               onUpdateOrder={updateOrder}
               sales={sales}
               onUpdateSale={updateSale}

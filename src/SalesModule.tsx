@@ -58,7 +58,12 @@ import {
 
 export type SaleStatus = "Pagada" | "Pendiente" | "Cancelada";
 export type PayMethod = "Efectivo" | "Tarjeta" | "Transferencia" | "Contra entrega" | "Saldo a favor" | "Anticipo" | "Apartado";
-export type SalePayment = { method: PayMethod; amount: number };
+export type SalePayment = {
+  method: PayMethod;
+  amount: number;
+  /** Cobrado por el chofer en esa ruta: en Bancos se toma lo que cobró en la parada, no esta parte */
+  enRuta?: string;
+};
 export type SaleLine = {
   sku: string;
   name: string;
