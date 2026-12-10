@@ -89,7 +89,25 @@ export type PurchaseOrder = {
   arrivedAt?: string;
   receivedAt?: string;
   receptionOrderId?: string;
+  /** Pagos hechos al proveedor (los que no son en efectivo salen en Bancos) */
+  payments?: PurchasePayment[];
 };
+export type PurchasePayment = {
+  id: string;
+  dateISO: string;
+  amount: number;
+  method: "Transferencia" | "Cheque" | "Tarjeta" | "Efectivo";
+  accountId?: string;
+  reference?: string;
+  by: string;
+};
+/** Lo que se le debe al proveedor: lo recibido (o lo pedido si aún no llega), con IVA */
+export const totalAPagar = (po: PurchaseOrder) => {
+  const recibido = po.lines.some((l) => l.received !== undefined);
+  const subtotal = po.lines.reduce((s, l) => s + (recibido ? l.received ?? 0 : l.quantity) * l.unitCost, 0);
+  return Math.round(subtotal * 1.16 * 100) / 100;
+};
+export const pagadoDeCompra = (po: PurchaseOrder) => Math.round((po.payments ?? []).reduce((s, p) => s + p.amount, 0) * 100) / 100;
 
 // ---------- Datos de ejemplo ----------
 export const initialSuppliers: Supplier[] = [
@@ -265,7 +283,9 @@ export default function PurchasesModule({
   kits = [],
   canApprove = true,
   onOpenPlanning,
+  accounts = [],
 }: {
+  accounts?: { id: string; label: string }[];
   /** Abre el módulo de Planeación de la demanda */
   onOpenPlanning?: () => void;
   canApprove?: boolean;
@@ -374,6 +394,7 @@ export default function PurchasesModule({
           onToast={onToast}
           canApprove={canApprove}
           onOpen={onOpen}
+          accounts={accounts}
         />
         {printing && <PurchasePrintView po={printing} supplier={supplierOf(printing.supplierId)} onClose={() => setPrintId(null)} />}
       </>
@@ -1150,8 +1171,11 @@ function PurchaseDetail({
   onToast,
   onOpen,
   canApprove = true,
+  accounts = [],
 }: {
   canApprove?: boolean;
+  /** Cuentas bancarias para registrar pagos */
+  accounts?: { id: string; label: string }[];
   po: PurchaseOrder;
   supplier?: Supplier;
   userName: string;
@@ -1356,6 +1380,9 @@ function PurchaseDetail({
           </div>
         </section>
         <div className="space-y-5">
+          {po.status !== "Cancelada" && po.status !== "Borrador" && (
+            <PagosProveedor po={po} accounts={accounts} userName={userName} onUpdate={onUpdate} onToast={onToast} />
+          )}
           <section className="panel p-5">
             <p className="eyebrow">Proveedor</p>
             <p className="mt-3 text-sm font-semibold">{po.supplierName}</p>
@@ -1407,6 +1434,164 @@ function PurchaseDetail({
     </>
   );
 }
+
+// ---------- Pagos al proveedor ----------
+function PagosProveedor({
+  po,
+  accounts,
+  userName,
+  onUpdate,
+  onToast,
+}: {
+  po: PurchaseOrder;
+  accounts: { id: string; label: string }[];
+  userName: string;
+  onUpdate: (po: PurchaseOrder) => void;
+  onToast: (message: string) => void;
+}) {
+  const total = totalAPagar(po);
+  const pagado = pagadoDeCompra(po);
+  const saldo = Math.round((total - pagado) * 100) / 100;
+  const [abierto, setAbierto] = useState(false);
+  const [fecha, setFecha] = useState(TODAY_ISO);
+  const [monto, setMonto] = useState("");
+  const [metodo, setMetodo] = useState<PurchasePayment["method"]>("Transferencia");
+  const [cuenta, setCuenta] = useState(accounts[0]?.id ?? "");
+  const [referencia, setReferencia] = useState("");
+  const conCuenta = metodo !== "Efectivo";
+  const valido = Number(monto) > 0 && (!conCuenta || !!cuenta);
+  const nombreCuenta = (id?: string) => accounts.find((a) => a.id === id)?.label ?? "";
+  return (
+    <section className="panel p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="eyebrow">Pagos al proveedor</p>
+        <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${saldo <= 0.009 ? "bg-[#edf6ef] text-[#2f6a45]" : pagado > 0 ? "bg-[#fff6df] text-[#8a651e]" : "bg-slate-100 text-slate-500"}`}>
+          {saldo <= 0.009 ? "Pagada" : pagado > 0 ? "Pago parcial" : "Sin pagar"}
+        </span>
+      </div>
+      <div className="mt-3 space-y-1 text-xs">
+        <div className="flex justify-between text-slate-500">
+          <span>{po.lines.some((l) => l.received !== undefined) ? "Total de lo recibido (con IVA)" : "Total (con IVA)"}</span>
+          <span>{money(total)}</span>
+        </div>
+        <div className="flex justify-between text-slate-500">
+          <span>Pagado</span>
+          <span>{money(pagado)}</span>
+        </div>
+        <div className="flex justify-between border-t border-slate-100 pt-1.5 font-semibold">
+          <span>Saldo por pagar</span>
+          <span className={saldo > 0.009 ? "text-[#9a4a35]" : ""}>{money(Math.max(0, saldo))}</span>
+        </div>
+      </div>
+      {(po.payments ?? []).length > 0 && (
+        <ul className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+          {po.payments!.map((p) => (
+            <li key={p.id} className="flex items-start justify-between gap-2">
+              <span>
+                {displayDate(p.dateISO)} · {p.method}
+                {p.accountId && conCuentaMetodo(p.method) ? ` · ${nombreCuenta(p.accountId)}` : ""}
+                {p.reference ? ` · ${p.reference}` : ""}
+              </span>
+              <span className="flex shrink-0 items-center gap-2 font-semibold text-slate-700">
+                {money(p.amount)}
+                <button
+                  className="text-slate-300 hover:text-[#c9664f]"
+                  title="Quitar pago (registrado por error)"
+                  aria-label="Quitar pago"
+                  onClick={() => {
+                    onUpdate({ ...po, payments: po.payments!.filter((x) => x.id !== p.id) });
+                    onToast(`Pago de ${money(p.amount)} quitado de ${po.id}`);
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {abierto ? (
+        <div className="mt-3 space-y-2 rounded-xl bg-[#f7faf9] p-3 text-xs">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="form-label">
+              Fecha
+              <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="form-input h-9" />
+            </label>
+            <label className="form-label">
+              Monto
+              <input type="number" min={0} step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} className="form-input h-9 text-right" aria-label="Monto del pago" />
+            </label>
+            <label className="form-label">
+              Método
+              <select value={metodo} onChange={(e) => setMetodo(e.target.value as PurchasePayment["method"])} className="form-input h-9">
+                {(["Transferencia", "Cheque", "Tarjeta", "Efectivo"] as const).map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </label>
+            {conCuenta && (
+              <label className="form-label">
+                Cuenta
+                <select value={cuenta} onChange={(e) => setCuenta(e.target.value)} className="form-input h-9" aria-label="Cuenta de donde sale">
+                  {!accounts.length && <option value="">Sin cuentas</option>}
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <input value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="Referencia / factura (opcional)" className="form-input h-9" />
+          {conCuenta && !accounts.length && <p className="text-[10px] text-[#9a4a35]">Da de alta tus cuentas en Bancos → Cuentas y terminales.</p>}
+          {!conCuenta && <p className="text-[10px] text-slate-400">En efectivo no sale en Bancos; si sale de la caja, regístralo también como retiro en Caja.</p>}
+          <div className="flex gap-2">
+            <button
+              className="primary-button flex-1 justify-center py-2 text-xs"
+              disabled={!valido}
+              onClick={() => {
+                const amount = Math.round(Number(monto) * 100) / 100;
+                const pago: PurchasePayment = {
+                  id: nuevoId(`pp-${Date.now()}`),
+                  dateISO: fecha || TODAY_ISO,
+                  amount,
+                  method: metodo,
+                  accountId: conCuenta ? cuenta : undefined,
+                  reference: referencia.trim() || undefined,
+                  by: userName,
+                };
+                onUpdate({ ...po, payments: [...(po.payments ?? []), pago] });
+                onToast(`Pago de ${money(amount)} registrado en ${po.id}${conCuenta ? " · aparece en Bancos" : ""}`);
+                setAbierto(false);
+                setReferencia("");
+              }}
+            >
+              Guardar pago
+            </button>
+            <button className="secondary-button bg-white py-2 text-xs" onClick={() => setAbierto(false)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : (
+        saldo > 0.009 && (
+          <button
+            className="secondary-button mt-3 w-full justify-center bg-white py-2 text-xs"
+            onClick={() => {
+              setMonto(String(saldo));
+              setCuenta((c) => c || accounts[0]?.id || "");
+              setAbierto(true);
+            }}
+          >
+            Registrar pago
+          </button>
+        )
+      )}
+    </section>
+  );
+}
+const conCuentaMetodo = (m: PurchasePayment["method"]) => m !== "Efectivo";
 
 // ---------- Alta / edición de proveedor ----------
 function SupplierModal({

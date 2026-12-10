@@ -3177,7 +3177,28 @@ function App() {
         const total = run.lines.reduce((s, l) => s + l.net, 0);
         list.push({ id: `nom-${run.id}`, accountId: payrollAccount, dateISO: TODAY_ISO, at: "", kind: "Pago de nómina", gross: total, fee: 0, net: -total, reference: `Nómina ${run.label}`, status: "Confirmado" });
       });
-    return [...list, ...manualBank].map((m) => {
+    // Pagos a proveedores (compras)
+    purchases.forEach((po) =>
+      (po.payments ?? [])
+        .filter((p) => p.method !== "Efectivo")
+        .forEach((p) =>
+          list.push({
+            id: `oc-${p.id}`,
+            accountId: p.accountId || transferAccount,
+            dateISO: p.dateISO,
+            at: "",
+            kind: "Pago a proveedor",
+            gross: p.amount,
+            fee: 0,
+            net: -p.amount,
+            reference: `Pago ${po.id} · ${po.supplierName}${p.reference ? ` · ${p.reference}` : ""}`,
+            status: "Por confirmar",
+          }),
+        ),
+    );
+    // Solo cuenta lo que pasó desde la fecha del saldo inicial de cada cuenta (lo anterior ya está en ese saldo)
+    const desdeCuenta = new Map(bankAccounts.map((a) => [a.id, a.openingISO || ""]));
+    return [...list, ...manualBank].filter((m) => m.dateISO >= (desdeCuenta.get(m.accountId) ?? "")).map((m) => {
       const o = bankOverrides[m.id];
       if (!o) return m;
       if (o.received !== undefined) return { ...m, net: o.received, fee: Math.round((m.gross - o.received) * 100) / 100, estimated: false, status: "Confirmado" as const };
@@ -4084,6 +4105,7 @@ function App() {
               onSendToWarehouse={sendPurchaseToWarehouse}
               specialPending={specialOrders.filter((order) => order.status === "Por pedir")}
               onOpenPlanning={() => navigate("Planeación")}
+              accounts={bankAccounts.map((a) => ({ id: a.id, label: `${a.bank}${a.last4 ? ` ···${a.last4}` : ""}${a.alias ? ` · ${a.alias}` : ""}` }))}
               kits={kits}
               onSpecialToPurchase={specialToPurchase}
               onSaveSupplier={(supplier) => {

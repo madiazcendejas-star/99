@@ -23,6 +23,7 @@ export type BankKind =
   | "Transferencia recibida"
   | "Depósito de efectivo"
   | "Pago de nómina"
+  | "Pago a proveedor"
   | "Otro ingreso"
   | "Otro egreso";
 export type BankMovement = {
@@ -60,7 +61,7 @@ export const money = (v: number) => v.toLocaleString("es-MX", { style: "currency
 /** Comisión de la terminal: % sobre el cobro, más IVA si aplica */
 export const terminalFee = (gross: number, t?: Terminal) => (t ? round(gross * (t.feeRate / 100) * (t.feeVat ? 1.16 : 1)) : 0);
 
-const kindIcon = (k: BankKind) => (k === "Venta con tarjeta" ? CreditCard : k === "Depósito de efectivo" ? Banknote : k === "Transferencia recibida" ? CircleDollarSign : k === "Pago de nómina" || k === "Otro egreso" ? ArrowUpRight : ArrowDownLeft);
+const kindIcon = (k: BankKind) => (k === "Venta con tarjeta" ? CreditCard : k === "Depósito de efectivo" ? Banknote : k === "Transferencia recibida" ? CircleDollarSign : k === "Pago de nómina" || k === "Pago a proveedor" || k === "Otro egreso" ? ArrowUpRight : ArrowDownLeft);
 
 // ---------- Pestaña Bancos ----------
 export function BanksPanel({
@@ -485,19 +486,40 @@ function ConfigModal({ accounts, terminals, onClose, onSave }: { accounts: BankA
       }
     >
       <p className="text-xs font-semibold text-slate-700">Cuentas bancarias</p>
+      <p className="mt-1 text-[11px] text-slate-400">
+        Captura el saldo que trae el estado de cuenta a una fecha. Solo cuentan los movimientos desde ese día; lo anterior ya va incluido en el saldo.
+      </p>
+      {acc.length > 0 && (
+        <div className="mt-3 grid grid-cols-[110px_1fr_80px_130px_140px_28px] gap-2 px-1 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+          <span>Banco</span>
+          <span>Alias</span>
+          <span>Últimos 4</span>
+          <span className="text-right">Saldo inicial</span>
+          <span>Al día</span>
+          <span />
+        </div>
+      )}
       <div className="mt-2 space-y-2">
         {acc.map((a, i) => (
-          <div key={a.id} className="grid grid-cols-[110px_1fr_80px_140px_28px] items-center gap-2">
+          <div key={a.id} className="grid grid-cols-[110px_1fr_80px_130px_140px_28px] items-center gap-2">
             <input value={a.bank} onChange={(e) => setA(i, { bank: e.target.value })} className="form-input h-9" placeholder="Banco" />
             <input value={a.alias} onChange={(e) => setA(i, { alias: e.target.value })} className="form-input h-9" placeholder="Alias" />
             <input value={a.last4} maxLength={4} onChange={(e) => setA(i, { last4: e.target.value.replace(/\D/g, "") })} className="form-input h-9" placeholder="···0000" />
-            <input type="number" value={a.openingBalance} onChange={(e) => setA(i, { openingBalance: Number(e.target.value) || 0 })} className="form-input h-9 text-right" aria-label="Saldo inicial" title="Saldo inicial al 16 nov" />
+            <input type="number" value={a.openingBalance} onChange={(e) => setA(i, { openingBalance: Number(e.target.value) || 0 })} className="form-input h-9 text-right" aria-label="Saldo inicial" title="Saldo de la cuenta en esa fecha (según estado de cuenta)" />
+            <input
+              type="date"
+              value={a.openingISO}
+              onChange={(e) => e.target.value && setA(i, { openingISO: e.target.value })}
+              className="form-input h-9 text-xs"
+              aria-label="Fecha del saldo inicial"
+              title="Desde esta fecha cuentan los movimientos de la cuenta"
+            />
             <button className="text-slate-300 hover:text-[#c9664f]" onClick={() => setAcc((l) => l.filter((_, j) => j !== i))} aria-label="Quitar cuenta">
               <Trash2 size={13} />
             </button>
           </div>
         ))}
-        <button className="link-button" onClick={() => setAcc((l) => [...l, { id: `acc-${Date.now()}`, bank: "", alias: "", last4: "", openingBalance: 0, openingISO: "2026-11-16" }])}>
+        <button className="link-button" onClick={() => setAcc((l) => [...l, { id: `acc-${Date.now()}`, bank: "", alias: "", last4: "", openingBalance: 0, openingISO: new Date().toISOString().slice(0, 10) }])}>
           + Agregar cuenta
         </button>
       </div>
