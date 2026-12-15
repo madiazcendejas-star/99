@@ -50,6 +50,8 @@ export type Collaborator = {
   bank: string;
   emergencyContact: string;
   notes: string;
+  /** Modo conectado: ya creó su usuario (puede entrar con correo y contraseña) */
+  tieneUsuario?: boolean;
 };
 export type Advance = {
   id: string;
@@ -225,6 +227,7 @@ export default function CollaboratorsModule({
   cashOpen,
   userName,
   onSaveCollaborator,
+  onRestablecerContrasena,
   onSaveAdvance,
   onPayPayroll,
   onSocialRate,
@@ -243,6 +246,8 @@ export default function CollaboratorsModule({
   cashOpen: boolean;
   userName: string;
   onSaveCollaborator: (c: Collaborator) => void;
+  /** Modo conectado, solo administrador: contraseña nueva sin correos (null si salió bien, o el error) */
+  onRestablecerContrasena?: (c: Collaborator, pw: string) => Promise<string | null>;
   onSaveAdvance: (a: Advance, cash: boolean) => void;
   onPayPayroll: (run: PayrollRun) => void;
   onSocialRate: (rate: number) => void;
@@ -692,6 +697,7 @@ export default function CollaboratorsModule({
           collaborator={editing}
           socialRate={socialRate}
           isNew={!collaborators.some((c) => c.id === editing.id)}
+          onRestablecer={onRestablecerContrasena}
           onClose={() => setEditing(null)}
           onSave={(c) => {
             onSaveCollaborator(c);
@@ -773,7 +779,77 @@ function Shell({ title, eyebrow, onClose, children, footer, wide }: { title: str
   );
 }
 
-function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, roles, canPayroll }: { collaborator: Collaborator; socialRate: number; isNew: boolean; onClose: () => void; onSave: (c: Collaborator) => void; roles: Role[]; canPayroll: boolean }) {
+/** El administrador le pone una contraseña nueva (sin correos); al entrar se le pide cambiarla */
+function RestablecerContrasena({ c, onRestablecer }: { c: Collaborator; onRestablecer: (c: Collaborator, pw: string) => Promise<string | null> }) {
+  const [abierto, setAbierto] = useState(false);
+  const [pw, setPw] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+  const [lista, setLista] = useState("");
+  // Fácil de dictar: 4 letras (sin i, l, o) y 4 números
+  const generar = () => {
+    const letras = "abcdefghjkmnpqrstuvwxyz";
+    const r = crypto.getRandomValues(new Uint32Array(8));
+    setPw(Array.from(r, (n, i) => (i < 4 ? letras[n % letras.length] : String(n % 10))).join(""));
+  };
+  if (!c.tieneUsuario)
+    return (
+      <p className="mt-3 rounded-lg bg-slate-50 p-2.5 text-[10px] text-slate-500">
+        Todavía no crea su usuario. Que entre con su correo y "¿Es tu primera vez? Crea tu contraseña".
+      </p>
+    );
+  if (lista)
+    return (
+      <div className="mt-3 rounded-lg bg-[#edf6ef] p-3 text-[11px] text-[#2f6a45]">
+        Listo. Su contraseña temporal es <strong className="font-mono text-[13px]">{lista}</strong>. Dásela a {c.name.split(" ")[0]}: al entrar, el sistema le pedirá crear una propia. Se cerraron sus sesiones abiertas.
+      </div>
+    );
+  return abierto ? (
+    <div className="mt-3 space-y-2 rounded-lg border border-slate-200 p-3">
+      <p className="text-[11px] font-semibold text-slate-700">Contraseña nueva para {c.name}</p>
+      <div className="flex gap-2">
+        <input value={pw} onChange={(e) => setPw(e.target.value.trim())} className="form-input h-9 flex-1 font-mono text-xs" placeholder="Mínimo 8 caracteres" aria-label="Contraseña nueva" />
+        <button type="button" className="secondary-button bg-white py-1.5 text-[11px]" onClick={generar}>
+          Generar
+        </button>
+      </div>
+      {error && <p className="text-[10px] font-semibold text-[#c9664f]">{error}</p>}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="primary-button py-1.5 text-[11px]"
+          disabled={pw.length < 8 || ocupado}
+          onClick={async () => {
+            setOcupado(true);
+            setError("");
+            const m = await onRestablecer(c, pw);
+            setOcupado(false);
+            if (m) setError(m);
+            else setLista(pw);
+          }}
+        >
+          {ocupado ? "Guardando…" : "Guardar contraseña"}
+        </button>
+        <button type="button" className="text-[11px] text-slate-400" onClick={() => setAbierto(false)}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  ) : (
+    <button
+      type="button"
+      className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2f7468]"
+      onClick={() => {
+        setAbierto(true);
+        generar();
+      }}
+    >
+      Restablecer su contraseña
+    </button>
+  );
+}
+
+function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, roles, canPayroll, onRestablecer }: { collaborator: Collaborator; socialRate: number; isNew: boolean; onClose: () => void; onSave: (c: Collaborator) => void; roles: Role[]; canPayroll: boolean; onRestablecer?: (c: Collaborator, pw: string) => Promise<string | null> }) {
   const [f, setF] = useState(collaborator);
   const set = <K extends keyof Collaborator>(k: K, v: Collaborator[K]) => setF((x) => ({ ...x, [k]: v }));
   const canAuthorize = can(roles, f.role, "ventas.autorizar");
@@ -918,6 +994,7 @@ function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, r
               Su <strong>correo</strong> es su usuario para entrar con contraseña; el <strong>PIN</strong> sirve para el cambio rápido de usuario y para desbloquear.
               {canAuthorize ? " Con este rol, su PIN también autoriza devoluciones y descuentos." : ""} Los permisos se configuran en Configuración → Roles y permisos.
             </p>
+            {!isNew && onRestablecer && <RestablecerContrasena c={collaborator} onRestablecer={onRestablecer} />}
           </div>
         </div>
       </div>

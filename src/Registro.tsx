@@ -321,7 +321,7 @@ export function AvisoSuscripcion({ s, empresa, esAdmin }: { s: Suscripcion | nul
 }
 
 /** Después del enlace de "olvidé mi contraseña": crea la nueva */
-export function NuevaContrasena({ correo, onGuardar }: { correo: string; onGuardar: (pw: string) => Promise<string | null> }) {
+export function NuevaContrasena({ correo, aviso, onGuardar }: { correo: string; aviso?: string; onGuardar: (pw: string) => Promise<string | null> }) {
   const [pw, setPw] = useState("");
   const [otra, setOtra] = useState("");
   const [ver, setVer] = useState(false);
@@ -331,6 +331,7 @@ export function NuevaContrasena({ correo, onGuardar }: { correo: string; onGuard
     <Marco>
       <p className="text-sm font-semibold text-[#162523]">Crea tu contraseña nueva</p>
       {correo && <p className="mt-1 text-xs text-slate-500">Para {correo}</p>}
+      {aviso && <p className="mt-3 rounded-xl bg-[#fff6df] px-3 py-2.5 text-[11px] text-[#8a651e]">{aviso}</p>}
       <form
         className="mt-5 space-y-4"
         onSubmit={async (e) => {
@@ -363,5 +364,68 @@ export function NuevaContrasena({ correo, onGuardar }: { correo: string; onGuard
         </button>
       </form>
     </Marco>
+  );
+}
+
+/** Desde el perfil: cambiar la propia contraseña confirmando la actual */
+export function CambiarMiContrasena({ correo, onClose, onGuardar }: { correo: string; onClose: () => void; onGuardar: (actual: string, nueva: string) => Promise<string | null> }) {
+  const [actual, setActual] = useState("");
+  const [pw, setPw] = useState("");
+  const [otra, setOtra] = useState("");
+  const [ver, setVer] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <div className="fixed inset-0 z-[70] grid place-items-center bg-[#102521]/60 p-4 backdrop-blur-sm" onClick={onClose}>
+      <form
+        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setError("");
+          if (pw.length < 8) return setError("La contraseña nueva debe tener al menos 8 caracteres.");
+          if (pw !== otra) return setError("Las contraseñas nuevas no coinciden.");
+          if (pw === actual) return setError("La contraseña nueva debe ser distinta de la actual.");
+          setOcupado(true);
+          const m = await onGuardar(actual, pw);
+          setOcupado(false);
+          if (m) setError(m);
+        }}
+      >
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-sm font-semibold">Cambiar mi contraseña</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">{correo}</p>
+          </div>
+          <button type="button" className="grid size-8 place-items-center rounded-lg bg-slate-100 text-slate-500" onClick={onClose} aria-label="Cerrar">
+            ×
+          </button>
+        </div>
+        <div className="mt-5 space-y-3">
+          <label className="form-label">
+            Contraseña actual
+            <input type={ver ? "text" : "password"} required value={actual} onChange={(e) => setActual(e.target.value)} className="form-input" autoComplete="current-password" />
+          </label>
+          <label className="form-label">
+            Contraseña nueva
+            <div className="relative">
+              <input type={ver ? "text" : "password"} required value={pw} onChange={(e) => setPw(e.target.value)} className="form-input pr-10" autoComplete="new-password" />
+              <button type="button" aria-label={ver ? "Ocultar contraseñas" : "Mostrar contraseñas"} onClick={() => setVer(!ver)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                {ver ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </label>
+          <label className="form-label">
+            Confirma la nueva
+            <input type={ver ? "text" : "password"} required value={otra} onChange={(e) => setOtra(e.target.value)} className="form-input" autoComplete="new-password" />
+          </label>
+        </div>
+        <p className="mt-2 min-h-4 text-[11px] font-semibold text-[#c9664f]">{error}</p>
+        <button type="submit" disabled={ocupado} className="primary-button mt-2 w-full justify-center disabled:opacity-50">
+          {ocupado ? "Guardando…" : "Guardar contraseña"}
+        </button>
+        <p className="mt-3 text-center text-[10px] text-slate-400">¿No recuerdas la actual? Pide a tu administrador que te asigne una nueva.</p>
+      </form>
+    </div>
   );
 }

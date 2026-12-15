@@ -7,6 +7,7 @@ import {
   Barcode,
   Bell,
   Boxes,
+  KeyRound,
   Building2,
   ChartColumn,
   Check,
@@ -63,7 +64,7 @@ import { auth, rpc, signUp } from "./supabase";
 import { SinEmpresaError, cargarEmpresa } from "./datos";
 import Arranque, { type PasoArranque } from "./Arranque";
 import PlataformaModule from "./PlataformaModule";
-import { AvisoSuscripcion, CrearEmpresa, NuevaContrasena, RegistroCuenta, registroPendiente, type DatosRegistro, type Suscripcion } from "./Registro";
+import { AvisoSuscripcion, CambiarMiContrasena, CrearEmpresa, NuevaContrasena, RegistroCuenta, registroPendiente, type DatosRegistro, type Suscripcion } from "./Registro";
 import * as sync from "./sync";
 import { prepararFolios } from "./folios";
 import { select as dbSelect } from "./supabase";
@@ -1696,6 +1697,9 @@ function App() {
   // ---------- Plataforma: registro con prueba gratis, suscripción y dueño ----------
   const [suscripcion, setSuscripcion] = useState<Suscripcion | null>(null);
   const [nuevaContrasena, setNuevaContrasena] = useState(false);
+  /** Entró con una contraseña temporal que le puso el administrador */
+  const [contrasenaTemporal, setContrasenaTemporal] = useState(false);
+  const [miContrasenaOpen, setMiContrasenaOpen] = useState(false);
   const [esDueno, setEsDueno] = useState(false);
   const [registrando, setRegistrando] = useState(() => REGISTRO_ABIERTO && typeof location !== "undefined" && new URLSearchParams(location.search).has("registro"));
   const datosRegistro = (d: DatosRegistro) => ({
@@ -1811,6 +1815,10 @@ function App() {
       setSessionUserId(d.usuarioId);
       setDeviceReady(true);
       setSuscripcion(d.suscripcion);
+      if (d.cambiarContrasena) {
+        setNuevaContrasena(true);
+        setContrasenaTemporal(true);
+      }
       setEsDueno(!!d.suscripcion?.es_dueno);
       setLiveState({ status: "ready" });
       lastActivity.current = Date.now();
@@ -3836,13 +3844,21 @@ function App() {
     return (
       <NuevaContrasena
         correo={auth.current()?.user.email ?? ""}
+        aviso={contrasenaTemporal ? "Tu administrador te asignó una contraseña temporal. Crea una propia para seguir." : undefined}
         onGuardar={async (pw) => {
           try {
             await auth.cambiarContrasena(pw);
+            await rpc("contrasena_cambiada").catch(() => undefined);
           } catch (err) {
             return err instanceof Error ? err.message : "No se pudo cambiar la contraseña";
           }
           setNuevaContrasena(false);
+          // Con contraseña temporal los datos ya están cargados; desde el enlace del correo se cargan ahora
+          if (contrasenaTemporal) {
+            setContrasenaTemporal(false);
+            showToast("Contraseña actualizada");
+            return null;
+          }
           const s = auth.current();
           if (s) await loadLive(s.user.id);
           return null;
@@ -3900,7 +3916,7 @@ function App() {
     return LIVE ? (
       <LoginScreen
         onRegistro={REGISTRO_ABIERTO ? () => setRegistrando(true) : undefined}
-        onOlvide={async (correo) => {
+        onOlvide={!REGISTRO_ABIERTO ? undefined : async (correo) => {
           try {
             await auth.resetPassword(correo);
           } catch {
@@ -4210,6 +4226,17 @@ function App() {
                       <Lock size={14} className="text-slate-400" /> Bloquear ahora
                     </button>
                     </>
+                    )}
+                    {LIVE && (
+                      <button
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold hover:bg-slate-50"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          setMiContrasenaOpen(true);
+                        }}
+                      >
+                        <KeyRound size={14} className="text-slate-400" /> Cambiar mi contraseña
+                      </button>
                     )}
                     <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#c9664f] hover:bg-[#fff6f3]" onClick={logout}>
                       <LogOut size={14} /> Cerrar sesión
@@ -4527,6 +4554,19 @@ function App() {
               returns={returns}
               cashOpen={Boolean(openCash)}
               userName={user.name}
+              onRestablecerContrasena={
+                LIVE && esAdmin
+                  ? async (c, pw) => {
+                      try {
+                        await rpc("restablecer_contrasena", { p_colaborador: c.id, p_contrasena: pw });
+                        return null;
+                      } catch (err) {
+                        const m = err instanceof Error ? err.message : "";
+                        return /function|does not exist|schema cache/i.test(m) ? "Falta correr la actualización 0006 en la base de datos." : m || "No se pudo cambiar la contraseña";
+                      }
+                    }
+                  : undefined
+              }
               onSaveCollaborator={(c) => {
                 const nuevo = !collaborators.some((x) => x.id === c.id);
                 setCollaborators((items) => (items.some((x) => x.id === c.id) ? items.map((x) => (x.id === c.id ? c : x)) : [...items, c]));
@@ -4993,6 +5033,29 @@ function App() {
         />
       )}
       <ChatPanel chat={chat} />
+      {miContrasenaOpen && (
+        <CambiarMiContrasena
+          correo={auth.current()?.user.email ?? currentUser.email}
+          onClose={() => setMiContrasenaOpen(false)}
+          onGuardar={async (actual, nueva) => {
+            const correo = auth.current()?.user.email ?? currentUser.email;
+            try {
+              await auth.signIn(correo, actual);
+            } catch {
+              return "La contraseña actual no es correcta.";
+            }
+            try {
+              await auth.cambiarContrasena(nueva);
+              await rpc("contrasena_cambiada").catch(() => undefined);
+            } catch (err) {
+              return err instanceof Error ? err.message : "No se pudo cambiar la contraseña";
+            }
+            setMiContrasenaOpen(false);
+            showToast("Tu contraseña se cambió");
+            return null;
+          }}
+        />
+      )}
       {entregando && (
         <EntregarPendiente
           pendiente={entregando}

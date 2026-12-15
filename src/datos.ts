@@ -59,6 +59,8 @@ export type DatosEmpresa = {
   productosCursor: string;
   /** Plan, días de prueba y si la empresa puede registrar cambios (null si la base aún no tiene 0005) */
   suscripcion: Suscripcion | null;
+  /** El administrador le asignó una contraseña temporal: debe crear la suya al entrar */
+  cambiarContrasena: boolean;
 };
 
 /** El usuario entró pero no es colaborador de ninguna empresa */
@@ -223,6 +225,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     bank: c.banco ?? "",
     emergencyContact: "",
     notes: "",
+    tieneUsuario: !!c.user_id,
   }));
   const colabName = new Map(colabs.map((c) => [c.id, c.nombre as string]));
 
@@ -494,10 +497,15 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     });
 
   // Sin la actualización 0005 (o con una respuesta rara) no se muestra ningún aviso de plan
+  // ¿El administrador le puso una contraseña temporal? (sin la actualización 0006 la consulta falla y no se pide nada)
+  const cambiarContrasena = await select<Row>("colaboradores", `select=cambiar_contrasena&id=eq.${yo.id}`)
+    .then((r) => r[0]?.cambiar_contrasena === true)
+    .catch(() => false);
   const suscripcion = await rpc<Suscripcion>("estado_empresa", { p_empresa: e })
     .then((r) => (r && typeof r === "object" && typeof r.vigente === "boolean" && typeof r.plan === "string" ? r : null))
     .catch(() => null);
   return {
+    cambiarContrasena,
     suscripcion,
     empresaId: e,
     usuarioId: yo.id,
