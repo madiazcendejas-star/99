@@ -4528,8 +4528,9 @@ function App() {
               cashOpen={Boolean(openCash)}
               userName={user.name}
               onSaveCollaborator={(c) => {
+                const nuevo = !collaborators.some((x) => x.id === c.id);
                 setCollaborators((items) => (items.some((x) => x.id === c.id) ? items.map((x) => (x.id === c.id ? c : x)) : [...items, c]));
-                guarda(() => db.guardarColaborador(c));
+                guarda(() => db.guardarColaborador(c, nuevo));
               }}
               onSaveAdvance={(a, cash) => {
                 setAdvances((items) => [a, ...items]);

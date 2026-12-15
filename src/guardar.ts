@@ -222,13 +222,13 @@ export async function eliminarRol(r: Role) {
   ctx.roles.delete(r.name);
 }
 
-export async function guardarColaborador(c: Collaborator) {
+/**
+ * Alta (nuevo) o cambio de un colaborador. Se manda por separado y no como "insertar o actualizar":
+ * la base protege los sueldos (solo se leen con permiso de nómina) y por eso rechaza esa operación combinada.
+ */
+export async function guardarColaborador(c: Collaborator, nuevo = false) {
   if (!LIVE) return;
-  await insert(
-    "colaboradores",
-    {
-      id: c.id,
-      empresa_id: ctx.empresaId,
+  const fila = {
       nombre: c.name,
       puesto: nul(c.position),
       area: c.area,
@@ -244,9 +244,9 @@ export async function guardarColaborador(c: Collaborator) {
       meta_mensual: c.monthlyGoal || 0,
       banco: nul(c.bank),
       notas: nul(c.notes),
-    },
-    { upsertOn: "id", minimal: true },
-  );
+  };
+  if (nuevo) await insert("colaboradores", { id: c.id, empresa_id: ctx.empresaId, ...fila }, { minimal: true });
+  else await update("colaboradores", `id=eq.${c.id}&empresa_id=eq.${ctx.empresaId}`, fila);
   if (c.pin && /^\d{4}$/.test(c.pin)) await rpc("asignar_pin", { p_colaborador: c.id, p_pin: c.pin });
 }
 
