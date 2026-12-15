@@ -1231,6 +1231,21 @@ function RouteSheet({
     onToast(`${stop.customer}: marcada como no entregada`);
   };
 
+  /** Regresa el pedido no entregado a "Liberada a ruta" sin esperar el corte, para meterlo en otra hoja de ruta */
+  const reprogramarAhora = (stop: RouteStop) => {
+    const order = orderOf(stop);
+    if (!order) return onToast("No encontré la orden de esa parada");
+    onUpdateOrder({
+      ...order,
+      status: "Liberada a ruta",
+      route: "Por asignar",
+      requiredAt: "Por programar",
+      rescheduledFrom: route.id,
+      notes: `${order.notes ? `${order.notes} · ` : ""}No entregada en ${route.id}: ${stop.failReason || "sin motivo"}.`,
+    });
+    updateStop(stop.orderId, { resolution: "Reprogramada" });
+    onToast(`${stop.customer}: la orden ${stop.orderId} quedó lista para una nueva hoja de ruta`);
+  };
   const undo = (stop: RouteStop) => {
     const order = orderOf(stop);
     if (stop.status === "Entregada" && order) onUpdateOrder({ ...order, status: "Asignada a ruta" });
@@ -1273,14 +1288,16 @@ function RouteSheet({
       return;
     }
     const stops = route.stops.map((stop) => {
-      if (stop.status === "Entregada") return stop;
+      if (stop.status === "Entregada" || stop.resolution) return stop;
       const decision = decisions[stop.orderId];
+      if (!decision) return stop;
       const order = orderOf(stop);
       if (order && decision.action === "Reprogramar") {
         onUpdateOrder({
           ...order,
           status: "Liberada a ruta",
           route: "Por asignar",
+          requiredAt: "Por programar",
           rescheduledFrom: route.id,
           notes: `${order.notes} · No entregada en ${route.id}: ${decision.reason}.`,
         });
@@ -1458,7 +1475,12 @@ function RouteSheet({
                     {stop.status === "No entregada" && (
                       <div className="mt-3 rounded-xl bg-[#fff8f5] px-3 py-2.5 text-[11px] text-[#a95845]">
                         Motivo: {stop.failReason}
-                        {stop.resolution && ` · Orden ${stop.resolution.toLowerCase()}`}
+                        {stop.resolution === "Reprogramada"
+                          ? ` · Reprogramada: ${(() => {
+                              const o = orderOf(stop);
+                              return o && o.route && o.route !== "Por asignar" && !o.route.startsWith(route.id) ? `va en ${o.route.split(" · ")[0]}` : "lista para una nueva hoja de ruta";
+                            })()}`
+                          : stop.resolution && ` · Orden ${stop.resolution.toLowerCase()}`}
                       </div>
                     )}
 
@@ -1479,13 +1501,23 @@ function RouteSheet({
                               <Ban size={13} /> No entregada
                             </button>
                           </>
-                        ) : (
-                          <button
-                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-[#2f7468]"
-                            onClick={() => undo(stop)}
-                          >
-                            <Undo2 size={13} /> Deshacer
-                          </button>
+                        ) : stop.resolution ? null : (
+                          <>
+                            {stop.status === "No entregada" && (
+                              <button
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2f7468] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#285f56]"
+                                onClick={() => reprogramarAhora(stop)}
+                              >
+                                <RotateCcw size={13} /> Reprogramar en otra ruta
+                              </button>
+                            )}
+                            <button
+                              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-[#2f7468]"
+                              onClick={() => undo(stop)}
+                            >
+                              <Undo2 size={13} /> Deshacer
+                            </button>
+                          </>
                         )}
                       </div>
                     )}
@@ -1931,7 +1963,7 @@ function CloseRouteModal({
   onClose: () => void;
   onConfirm: (decisions: Record<string, { action: "Reprogramar" | "Cancelar"; reason: string }>, cashReturned: number) => void;
 }) {
-  const unresolved = route.stops.filter((stop) => stop.status !== "Entregada");
+  const unresolved = route.stops.filter((stop) => stop.status !== "Entregada" && !stop.resolution);
   const [decisions, setDecisions] = useState<Record<string, { action: "Reprogramar" | "Cancelar"; reason: string }>>(
     Object.fromEntries(
       unresolved.map((stop) => [stop.orderId, { action: "Reprogramar" as const, reason: stop.failReason || "No alcanzó el tiempo" }]),
