@@ -52,6 +52,8 @@ export type Policies = {
   vehicles?: Vehicle[];
   /** Rutas: clave de Google Maps de la empresa (restringida a su dominio) */
   googleMapsKey?: string;
+  /** Se ocultó la guía de primeros pasos en Inicio */
+  arranqueOculto?: boolean;
 };
 
 export type Fuel = "Magna" | "Premium" | "Diésel";

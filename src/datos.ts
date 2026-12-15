@@ -1,4 +1,5 @@
 // Carga los datos reales de la empresa desde Supabase y los convierte a los tipos de la app.
+import type { Suscripcion } from "./Registro";
 import type { Collaborator, Area } from "./CollaboratorsModule";
 import type { CompanyConfig, Policies, PriceList } from "./config";
 import { initialPolicies } from "./config";
@@ -56,7 +57,16 @@ export type DatosEmpresa = {
   cursor: string;
   /** Último cambio de existencias que se cargó (hora de la base) */
   productosCursor: string;
+  /** Plan, días de prueba y si la empresa puede registrar cambios (null si la base aún no tiene 0005) */
+  suscripcion: Suscripcion | null;
 };
+
+/** El usuario entró pero no es colaborador de ninguna empresa */
+export class SinEmpresaError extends Error {
+  constructor() {
+    super("Tu usuario todavía no está dado de alta como colaborador de ninguna empresa. Pide al administrador que te registre con este correo.");
+  }
+}
 
 /** Colecciones de la app que se guardan como documentos */
 export const COLECCIONES = [
@@ -133,7 +143,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
   await rpc("reclamar_acceso").catch(() => 0);
 
   const [yo] = await select<Row>("colaboradores", `select=id,empresa_id,nombre&user_id=eq.${userId}&estado=eq.Activo`);
-  if (!yo) throw new Error("Tu usuario todavía no está dado de alta como colaborador de ninguna empresa. Pide al administrador que te registre con este correo.");
+  if (!yo) throw new SinEmpresaError();
   const e = yo.empresa_id as string;
   const porEmpresa = `empresa_id=eq.${e}`;
 
@@ -483,7 +493,12 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
       };
     });
 
+  // Sin la actualización 0005 (o con una respuesta rara) no se muestra ningún aviso de plan
+  const suscripcion = await rpc<Suscripcion>("estado_empresa", { p_empresa: e })
+    .then((r) => (r && typeof r === "object" && typeof r.vigente === "boolean" && typeof r.plan === "string" ? r : null))
+    .catch(() => null);
   return {
+    suscripcion,
     empresaId: e,
     usuarioId: yo.id,
     company,

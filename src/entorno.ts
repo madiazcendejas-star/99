@@ -6,6 +6,12 @@ const env = ((import.meta as unknown as { env?: Record<string, string | undefine
 export const SUPABASE_URL = (env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "");
 export const SUPABASE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_ANON_KEY ?? "";
 export const LIVE = !!(SUPABASE_URL && SUPABASE_KEY);
+/** Plataforma 99 ERP (no la instalación de un cliente): cualquiera puede crear su cuenta con prueba gratis */
+export const REGISTRO_ABIERTO = LIVE && env.VITE_REGISTRO === "1";
+/** WhatsApp de 99 ERP para activar el plan o pedir ayuda (solo dígitos, con lada: 525512345678) */
+export const WHATSAPP_99 = (env.VITE_WHATSAPP_99 ?? "").replace(/\D/g, "");
+/** Sitio de ventas de 99 ERP (términos, aviso de privacidad, precios) */
+export const SITIO_99 = (env.VITE_SITIO_99 ?? "").replace(/\/$/, "");
 
 const localISO = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 const now = new Date();

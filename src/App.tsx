@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DETAIL_FROM, LIVE, TODAY_ISO, TODAY_TEXT, fechaCorta, fechaTexto, nuevoId } from "./entorno";
+import { DETAIL_FROM, LIVE, REGISTRO_ABIERTO, TODAY_ISO, TODAY_TEXT, fechaCorta, fechaTexto, nuevoId } from "./entorno";
 import { siguienteFolio } from "./folios";
 import {
   ArrowRight,
@@ -7,6 +7,7 @@ import {
   Barcode,
   Bell,
   Boxes,
+  Building2,
   ChartColumn,
   Check,
   ChevronDown,
@@ -58,8 +59,11 @@ import CustomersModule, {
 import QuotePrintView from "./QuoteDocument";
 import CompanyLogo from "./CompanyLogo";
 import { LockScreen, LoginScreen, type LoginUser } from "./LoginScreen";
-import { auth, signUp } from "./supabase";
-import { cargarEmpresa } from "./datos";
+import { auth, rpc, signUp } from "./supabase";
+import { SinEmpresaError, cargarEmpresa } from "./datos";
+import Arranque, { type PasoArranque } from "./Arranque";
+import PlataformaModule from "./PlataformaModule";
+import { AvisoSuscripcion, CrearEmpresa, NuevaContrasena, RegistroCuenta, registroPendiente, type DatosRegistro, type Suscripcion } from "./Registro";
 import * as sync from "./sync";
 import { prepararFolios } from "./folios";
 import { select as dbSelect } from "./supabase";
@@ -1675,6 +1679,8 @@ function App() {
   };
   const logout = () => {
     setSessionUserId(null);
+    setSuscripcion(null);
+    setEsDueno(false);
     setLocked(false);
     setProfileOpen(false);
     if (LIVE) {
@@ -1684,9 +1690,21 @@ function App() {
   };
 
   // ---------- Modo conectado: sesión de Supabase y datos reales de la empresa ----------
-  const [liveState, setLiveState] = useState<{ status: "idle" | "loading" | "ready" | "error"; message?: string }>(() =>
+  const [liveState, setLiveState] = useState<{ status: "idle" | "loading" | "ready" | "error" | "sin-empresa"; message?: string }>(() =>
     LIVE && auth.current() ? { status: "loading" } : { status: "idle" },
   );
+  // ---------- Plataforma: registro con prueba gratis, suscripción y dueño ----------
+  const [suscripcion, setSuscripcion] = useState<Suscripcion | null>(null);
+  const [nuevaContrasena, setNuevaContrasena] = useState(false);
+  const [esDueno, setEsDueno] = useState(false);
+  const [registrando, setRegistrando] = useState(() => REGISTRO_ABIERTO && typeof location !== "undefined" && new URLSearchParams(location.search).has("registro"));
+  const datosRegistro = (d: DatosRegistro) => ({
+    p_nombre: d.negocio,
+    p_nombre_admin: d.nombre,
+    p_telefono: d.telefono,
+    p_ciudad: d.ciudad,
+    p_registro: { giro: d.giro, sucursales: d.sucursales, fuente: typeof location !== "undefined" ? new URLSearchParams(location.search).get("origen") ?? undefined : undefined },
+  });
   const loadLive = async (userId: string) => {
     setLiveState({ status: "loading" });
     try {
@@ -1792,10 +1810,63 @@ function App() {
       setCurrentUserId(d.usuarioId);
       setSessionUserId(d.usuarioId);
       setDeviceReady(true);
+      setSuscripcion(d.suscripcion);
+      setEsDueno(!!d.suscripcion?.es_dueno);
       setLiveState({ status: "ready" });
       lastActivity.current = Date.now();
     } catch (err) {
+      if (err instanceof SinEmpresaError) {
+        const correo = auth.current()?.user.email ?? "";
+        // Creó su cuenta con los datos del negocio y acaba de confirmar su correo: la empresa se crea sola
+        const pendiente = REGISTRO_ABIERTO ? registroPendiente.leer(correo) : null;
+        if (pendiente) {
+          try {
+            await rpc("registrar_empresa", datosRegistro(pendiente));
+            registroPendiente.borrar();
+            return loadLive(userId);
+          } catch {
+            /* se le muestra la pantalla para crearla */
+          }
+        }
+        setEsDueno(await rpc<boolean>("soy_dueno_plataforma").catch(() => false));
+        setLiveState({ status: "sin-empresa", message: correo });
+        return;
+      }
       setLiveState({ status: "error", message: err instanceof Error ? err.message : "No se pudieron cargar los datos" });
+    }
+  };
+  /** Ya con sesión y sin empresa: crea la suya con prueba gratis */
+  const crearEmpresa = async (d: DatosRegistro) => {
+    const s = auth.current();
+    if (!s) return "Tu sesión terminó: vuelve a entrar.";
+    try {
+      await rpc("registrar_empresa", datosRegistro(d));
+      registroPendiente.borrar();
+      await loadLive(s.user.id);
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : "No se pudo crear la empresa";
+    }
+  };
+  /** Cuenta nueva desde la plataforma: correo, contraseña y datos del negocio */
+  const registrarCuenta = async (correo: string, contrasena: string, d: DatosRegistro) => {
+    try {
+      await signUp(correo, contrasena);
+    } catch (err) {
+      const m = err instanceof Error ? err.message : "";
+      return { ok: false, mensaje: /already|registered|exists/i.test(m) ? "Ese correo ya tiene cuenta: entra con tu contraseña." : m || "No se pudo crear la cuenta" };
+    }
+    registroPendiente.guardar(correo, d);
+    try {
+      const s = await auth.signIn(correo, contrasena);
+      setRegistrando(false);
+      await loadLive(s.user.id);
+      return { ok: true, mensaje: "Listo." };
+    } catch {
+      return {
+        ok: true,
+        mensaje: `Te enviamos un correo a ${correo.trim().toLowerCase()}. Ábrelo y da clic en el enlace para confirmar tu cuenta; después entra con tu correo y contraseña y tu empresa quedará lista.`,
+      };
     }
   };
   const liveLogin = async (email: string, password: string) => {
@@ -1823,9 +1894,22 @@ function App() {
     }
   };
   useEffect(() => {
-    // Al abrir de nuevo la página, si hay sesión guardada se cargan los datos sin pedir contraseña
-    const s = LIVE ? auth.current() : null;
-    if (s) auth.restore().then((r) => (r ? loadLive(r.user.id) : setLiveState({ status: "idle" })));
+    if (!LIVE) return;
+    // Enlace de un correo (confirmar cuenta o recuperar contraseña): la sesión viene en la dirección
+    auth
+      .desdeEnlace()
+      .then((r) => {
+        if (r?.tipo === "recovery") {
+          setNuevaContrasena(true);
+          setLiveState({ status: "idle" });
+          return;
+        }
+        // Al abrir de nuevo la página, si hay sesión guardada se cargan los datos sin pedir contraseña
+        const s = auth.current();
+        if (s) auth.restore().then((x) => (x ? loadLive(x.user.id) : setLiveState({ status: "idle" })));
+        else setLiveState({ status: "idle" });
+      })
+      .catch((err) => setLiveState({ status: "error", message: err instanceof Error ? err.message : "El enlace ya no es válido" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Vistas de impresión: se cierran con Esc o con un clic fuera de la hoja
@@ -2997,6 +3081,153 @@ function App() {
   };
   const solicitudes = useSolicitudesPendientes(esAdmin && (!LIVE || liveState.status === "ready"));
 
+  const fechaSaludo = (() => {
+    const t = new Date(`${TODAY_ISO}T12:00:00`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  })();
+  // ---------- Primeros pasos de una empresa nueva (asistente de arranque) ----------
+  const pasosArranque: PasoArranque[] = [
+    {
+      id: "empresa",
+      titulo: "Completa los datos de tu empresa",
+      detalle: "Razón social, RFC, dirección y teléfono: salen en cotizaciones, notas y tickets.",
+      listo: !!(companyCfg.rfc && companyCfg.street && companyCfg.phone),
+      accion: "Abrir configuración",
+      ir: () => navigate("Configuración", { status: "Empresa" }),
+    },
+    {
+      id: "logo",
+      titulo: "Sube tu logotipo",
+      detalle: "Aparece en el sistema y en todos tus documentos.",
+      listo: !!companyCfg.logo,
+      accion: "Subir logo",
+      ir: () => navigate("Configuración", { status: "Empresa" }),
+    },
+    {
+      id: "productos",
+      titulo: "Carga tus productos",
+      detalle: "Desde Excel con la carga masiva: clave, nombre, costo, precios por lista y existencia.",
+      listo: inventoryProducts.length > 0,
+      accion: "Ir a inventario",
+      ir: () => navigate("Inventario"),
+    },
+    {
+      id: "clientes",
+      titulo: "Agrega a tus clientes",
+      detalle: "Con su lista de precios, días de crédito y ubicación para las entregas.",
+      listo: customers.length > 0,
+      accion: "Ir a clientes",
+      ir: () => navigate("Clientes"),
+    },
+    {
+      id: "equipo",
+      titulo: "Da de alta a tu equipo",
+      detalle: "Cada persona con su correo y su rol; entra con su propio usuario y su PIN.",
+      listo: collaborators.filter((c) => c.status === "Activo").length > 1,
+      accion: "Ir a colaboradores",
+      ir: () => navigate("Colaboradores"),
+    },
+    {
+      id: "venta",
+      titulo: "Haz tu primera venta",
+      detalle: "Abre la caja y cobra en el punto de venta, o convierte una cotización en venta.",
+      listo: sales.length > 0,
+      accion: "Abrir punto de venta",
+      ir: () => navigate("Punto de venta"),
+    },
+    {
+      id: "rutas",
+      titulo: "Configura tus rutas de entrega",
+      detalle: "Ubicación del almacén, camionetas y precio del combustible.",
+      listo: !!policyCfg.warehouseLocation && (policyCfg.vehicles ?? []).length > 0,
+      accion: "Configurar",
+      opcional: true,
+      ir: () => navigate("Configuración", { status: "Políticas" }),
+    },
+  ];
+  const verArranque = LIVE && esAdmin && !policyCfg.arranqueOculto && (suscripcion?.origen === "registro" || inventoryProducts.length === 0);
+  const ocultarArranque = () => {
+    const p = { ...policyCfg, arranqueOculto: true };
+    setPolicyCfg(p);
+    guarda(() => db.guardarEmpresa(companyCfg, p));
+    showToast("Guía de primeros pasos oculta");
+  };
+
+  // ---------- Tareas del día: en modo conectado salen de los datos (en demostración, las de ejemplo) ----------
+  const tareasPorArea: Record<Role, Task[]> = (() => {
+    if (!LIVE) return taskSets;
+    const lista = (xs: string[]) => xs.slice(0, 3).join(" · ") + (xs.length > 3 ? ` y ${xs.length - 3} más` : "");
+    const ventas: Task[] = [];
+    const enviadas = quotes.filter((q) => q.status === "Enviada");
+    if (enviadas.length)
+      ventas.push({
+        title: `Dar seguimiento a ${enviadas.length} cotización(es) enviada(s)`,
+        meta: lista(enviadas.map((q) => `${q.id} ${q.client}`)),
+        type: "Seguimiento",
+        nav: "Cotizaciones",
+        focus: { status: "Enviada" },
+        action: "Ver cotizaciones",
+      });
+    const porCobrar = sales.filter((s) => s.status === "Pendiente" && pendingAmount(s) > 0.009);
+    if (porCobrar.length)
+      ventas.push({
+        title: `Cobrar ${porCobrar.length} venta(s) pendientes`,
+        meta: `${mxn(porCobrar.reduce((t, s) => t + pendingAmount(s), 0))} por cobrar · ${lista(porCobrar.map((s) => s.client))}`,
+        type: "Cobranza",
+        nav: "Ventas",
+        focus: { status: "Pendiente" },
+        action: "Ver ventas",
+      });
+    const almacen: Task[] = [];
+    const porSurtir = orders.filter((o) => !isReception(o) && ["Pendiente", "En surtido"].includes(o.status));
+    if (porSurtir.length)
+      almacen.push({
+        title: `Surtir ${porSurtir.length} orden(es)`,
+        meta: lista(porSurtir.map((o) => `${o.id} ${o.customer}`)),
+        type: porSurtir.some((o) => o.priority === "Alta") ? "Urgente" : "Hoy",
+        nav: "Órdenes",
+        focus: { status: "Por surtir" },
+        action: "Ver órdenes",
+      });
+    const paraRuta = orders.filter((o) => o.status === "Liberada a ruta" && o.fulfillment === "Ruta");
+    if (paraRuta.length)
+      almacen.push({
+        title: `Armar hoja de ruta con ${paraRuta.length} pedido(s)`,
+        meta: lista(paraRuta.map((o) => o.customer)),
+        type: "Rutas",
+        nav: "Rutas",
+        action: "Ir a rutas",
+      });
+    if (pendientesAbiertos.length)
+      almacen.push({
+        title: `Entregar ${pendientesAbiertos.length} pendiente(s) a clientes`,
+        meta: lista(pendientesAbiertos.map((p) => `${p.id} ${p.client}`)),
+        type: "Por entregar",
+        nav: "Órdenes",
+        focus: { status: "Por entregar" },
+        action: "Ver pendientes",
+      });
+    if (lowStockCount)
+      almacen.push({
+        title: `Reabastecer ${lowStockCount} producto(s) bajo mínimo`,
+        meta: "Revisa la planeación de la demanda y genera las órdenes de compra",
+        type: "Compras",
+        nav: "Inventario",
+        focus: { status: "Bajo stock" },
+        action: "Ver inventario",
+      });
+    const admin: Task[] = [];
+    if (solicitudes.lista.length)
+      admin.push({
+        title: `Autorizar ${solicitudes.lista.length} solicitud(es)`,
+        meta: lista(solicitudes.lista.map((s) => `${s.accion} ${s.folio} · ${s.solicitante}`)),
+        type: "Urgente",
+        nav: "Inicio",
+        action: "Ver en la campana",
+      });
+    return { Administrador: [...admin, ...ventas.slice(0, 1), ...almacen.slice(0, 2)], Ventas: ventas, Almacén: almacen };
+  })();
+
   // Venta de mostrador. Si tiene pago contra entrega se genera la orden de surtido con envío a domicilio.
   // ---------- Caja ----------
   const openCash = cashSessions.find((session) => session.status === "Abierta") || null;
@@ -3601,9 +3832,82 @@ function App() {
         </div>
       </div>
     );
+  if (LIVE && nuevaContrasena)
+    return (
+      <NuevaContrasena
+        correo={auth.current()?.user.email ?? ""}
+        onGuardar={async (pw) => {
+          try {
+            await auth.cambiarContrasena(pw);
+          } catch (err) {
+            return err instanceof Error ? err.message : "No se pudo cambiar la contraseña";
+          }
+          setNuevaContrasena(false);
+          const s = auth.current();
+          if (s) await loadLive(s.user.id);
+          return null;
+        }}
+      />
+    );
+  if (LIVE && liveState.status === "sin-empresa" && esDueno)
+    return (
+      <div className="min-h-screen bg-[#f4f7f6] p-4 text-[#162523] sm:p-8">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-6 flex items-center justify-between">
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <span className="grid size-9 place-items-center rounded-xl bg-[#183b36] text-xs font-black text-[#b8f34a]">99</span> 99 ERP
+            </span>
+            <button
+              className="secondary-button bg-white text-xs"
+              onClick={() => {
+                void auth.signOut();
+                setEsDueno(false);
+                setLiveState({ status: "idle" });
+              }}
+            >
+              Salir
+            </button>
+          </div>
+          <PlataformaModule onToast={showToast} />
+        </div>
+        {toast && <div className="fixed bottom-5 right-5 z-[80] rounded-xl bg-[#183b36] px-4 py-3 text-xs text-white shadow-xl">{toast}</div>}
+      </div>
+    );
+  if (LIVE && liveState.status === "sin-empresa")
+    return REGISTRO_ABIERTO ? (
+      <CrearEmpresa
+        correo={liveState.message ?? ""}
+        inicial={registroPendiente.leer(liveState.message ?? "")}
+        onCrear={crearEmpresa}
+        onSalir={() => {
+          void auth.signOut();
+          setLiveState({ status: "idle" });
+        }}
+      />
+    ) : (
+      <LoginScreen
+        users={[]}
+        onLogin={startSession}
+        deviceReady={false}
+        onPasswordLogin={liveLogin}
+        onSignUp={liveSignUp}
+        notice="Tu usuario todavía no está dado de alta como colaborador de esta empresa. Pide al administrador que te registre con este correo."
+      />
+    );
+  if (!sessionUserId && REGISTRO_ABIERTO && registrando)
+    return <RegistroCuenta onRegistrar={registrarCuenta} onEntrar={() => setRegistrando(false)} />;
   if (!sessionUserId)
     return LIVE ? (
       <LoginScreen
+        onRegistro={REGISTRO_ABIERTO ? () => setRegistrando(true) : undefined}
+        onOlvide={async (correo) => {
+          try {
+            await auth.resetPassword(correo);
+          } catch {
+            /* no se revela si el correo existe */
+          }
+          return "Si ese correo tiene cuenta, te llegará un enlace para crear una contraseña nueva. Revisa también tu carpeta de spam.";
+        }}
         users={[]}
         onLogin={startSession}
         deviceReady={false}
@@ -3617,6 +3921,7 @@ function App() {
 
   return (
     <div ref={topRef} className="min-h-screen bg-[#f4f7f6] text-[#162523]">
+      {LIVE && <AvisoSuscripcion s={suscripcion} empresa={companyCfg.commercialName} esAdmin={esAdmin} />}
       {LIVE && (
         <div className="relative z-[60] bg-[#183b36] px-4 py-1.5 text-center text-[11px] font-medium text-white/80">
           <strong className="text-[#b8f34a]">{companyCfg.commercialName}</strong> ·{" "}
@@ -3674,7 +3979,10 @@ function App() {
             Operación
           </p>
           <div className="space-y-1">
-            {navItems.filter(({ label }) => navAllowed(label)).map(({ label, icon: Icon, count }) => (
+            {[...navItems, ...(esDueno ? [{ label: "Plataforma", icon: Building2, count: undefined }] : [])]
+              // En modo conectado los contadores salen de los datos: cotizaciones enviadas y productos bajo mínimo
+              .map((item) => (LIVE ? { ...item, count: item.label === "Cotizaciones" ? quotes.filter((q) => q.status === "Enviada").length || undefined : item.label === "Inventario" ? lowStockCount || undefined : undefined } : item))
+              .filter(({ label }) => navAllowed(label)).map(({ label, icon: Icon, count }) => (
               <button
                 key={label}
                 onClick={() => {
@@ -3692,7 +4000,8 @@ function App() {
                     label !== "Clientes" &&
                     label !== "Órdenes" &&
                     label !== "Rutas" &&
-                    label !== "Reportes"
+                    label !== "Reportes" &&
+                    label !== "Plataforma"
                   )
                     showToast(`${label}: módulo en preparación`);
                 }}
@@ -4087,6 +4396,8 @@ function App() {
               }}
               onToast={showToast}
             />
+          ) : activeNav === "Plataforma" && esDueno ? (
+            <PlataformaModule onToast={showToast} />
           ) : activeNav === "Planeación" ? (
             <DemandModule
               key={navKey}
@@ -4308,7 +4619,7 @@ function App() {
               <section className="mb-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                 <div>
                   <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#2f7468]">
-                    <span className="size-1.5 rounded-full bg-[#73aa43]" /> Martes, 18 de noviembre
+                    <span className="size-1.5 rounded-full bg-[#73aa43]" /> {fechaSaludo}
                   </div>
                   <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-[38px]">
                     {user.greeting}
@@ -4327,6 +4638,8 @@ function App() {
                   </span>
                 </button>
               </section>
+
+              {verArranque && <Arranque pasos={pasosArranque} onOcultar={ocultarArranque} />}
 
               <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatCard
@@ -4382,7 +4695,10 @@ function App() {
                     </button>
                   </div>
                   <div className="divide-y divide-slate-100">
-                    {[...specialTasks, ...taskSets[role]].map((task) => {
+                    {[...specialTasks, ...tareasPorArea[role]].length === 0 && (
+                      <p className="px-5 py-8 text-center text-xs text-slate-400">Sin pendientes por ahora. Aquí aparecen cotizaciones por seguir, cobros, surtidos y rutas.</p>
+                    )}
+                    {[...specialTasks, ...tareasPorArea[role]].map((task) => {
                       const isDone = completed.includes(task.title);
                       return (
                         <div
@@ -4548,12 +4864,12 @@ function App() {
                           <div className="flex items-center justify-between bg-[#fafcfb] px-6 py-2.5">
                             <p className="eyebrow">{area}</p>
                             <span className="text-[10px] text-slate-400">
-                              {taskSets[area].filter((task) => !completed.includes(task.title)).length}{" "}
+                              {tareasPorArea[area].filter((task) => !completed.includes(task.title)).length}{" "}
                               pendientes
                             </span>
                           </div>
                           <div className="divide-y divide-slate-100">
-                            {taskSets[area].map((task) => {
+                            {tareasPorArea[area].map((task) => {
                               const isDone = completed.includes(task.title);
                               return (
                                 <div

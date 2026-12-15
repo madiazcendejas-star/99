@@ -114,9 +114,44 @@ export const auth = {
     if (token)
       await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` } }).catch(() => undefined);
   },
-  /** Correo para restablecer la contraseña (Supabase lo envía) */
+  /** Correo para restablecer la contraseña (Supabase lo envía); el enlace regresa a esta página */
   async resetPassword(email: string) {
-    await authFetch("recover", { email: email.trim().toLowerCase() });
+    const regreso = typeof location !== "undefined" ? `?redirect_to=${encodeURIComponent(location.origin + location.pathname)}` : "";
+    await authFetch(`recover${regreso}`, { email: email.trim().toLowerCase() });
+  },
+  /**
+   * Enlace de un correo de Supabase (confirmar cuenta, recuperar contraseña): la sesión llega en la dirección
+   * (#access_token=…&refresh_token=…&type=…). Se guarda y se limpia la dirección.
+   */
+  async desdeEnlace(): Promise<{ tipo: string } | null> {
+    if (typeof location === "undefined" || !location.hash.includes("access_token=")) {
+      if (typeof location !== "undefined" && location.hash.includes("error_description=")) {
+        const p = new URLSearchParams(location.hash.slice(1));
+        history.replaceState(null, "", location.pathname + location.search);
+        throw new SupabaseError(p.get("error_description")?.replace(/\+/g, " ") || "El enlace ya no es válido", 400);
+      }
+      return null;
+    }
+    const p = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, "", location.pathname + location.search);
+    const access_token = p.get("access_token") ?? "";
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${access_token}` } });
+    const user = await res.json().catch(() => ({}));
+    if (!res.ok || !user.id) throw new SupabaseError("El enlace ya no es válido: pide uno nuevo", res.status);
+    save(toSession({ access_token, refresh_token: p.get("refresh_token") ?? "", expires_in: Number(p.get("expires_in")) || 3600, user }));
+    return { tipo: p.get("type") ?? "" };
+  },
+  /** Cambia la contraseña del usuario con sesión (después del enlace de recuperación) */
+  async cambiarContrasena(password: string) {
+    const t = session?.access_token;
+    if (!t) throw new SupabaseError("Tu sesión terminó: pide otro enlace", 401);
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      method: "PUT",
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${t}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new SupabaseError(data.msg || data.message || "No se pudo cambiar la contraseña", res.status);
   },
 };
 
@@ -197,7 +232,9 @@ export async function remove(table: string, filter: string) {
 
 /** Alta de cuenta (primer acceso de un colaborador ya registrado por su administrador) */
 export async function signUp(email: string, password: string) {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+  // Al confirmar el correo, Supabase regresa a esta misma página
+  const regreso = typeof location !== "undefined" ? `?redirect_to=${encodeURIComponent(location.origin + location.pathname)}` : "";
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup${regreso}`, {
     method: "POST",
     headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim().toLowerCase(), password }),

@@ -145,15 +145,23 @@ function PinLogin({ users, onLogin, preselected, title }: { users: LoginUser[]; 
   );
 }
 
-function Frame({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
+function Frame({ children, footer, marca99 = false }: { children: React.ReactNode; footer?: React.ReactNode; marca99?: boolean }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f4f7f6] p-4">
       <div className="w-full max-w-[440px]">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <CompanyLogo className="grid size-14 place-items-center rounded-2xl bg-[#183b36] text-lg font-black text-[#b8f34a]" />
-          <h1 className="mt-3 text-xl font-semibold text-[#162523]">{company.commercialName}</h1>
-          <p className="text-xs text-slate-400">{company.branch}</p>
-        </div>
+        {marca99 ? (
+          <div className="mb-6 flex flex-col items-center text-center">
+            <span className="grid size-14 place-items-center rounded-2xl bg-[#183b36] text-lg font-black text-[#b8f34a]">99</span>
+            <h1 className="mt-3 text-xl font-semibold text-[#162523]">99 ERP</h1>
+            <p className="text-xs text-slate-400">El sistema para ferreterías y materiales</p>
+          </div>
+        ) : (
+          <div className="mb-6 flex flex-col items-center text-center">
+            <CompanyLogo className="grid size-14 place-items-center rounded-2xl bg-[#183b36] text-lg font-black text-[#b8f34a]" />
+            <h1 className="mt-3 text-xl font-semibold text-[#162523]">{company.commercialName}</h1>
+            <p className="text-xs text-slate-400">{company.branch}</p>
+          </div>
+        )}
         <div className="panel p-7">{children}</div>
         {footer}
         <p className="mt-6 text-center text-[10px] text-slate-400">
@@ -172,7 +180,13 @@ export function LoginScreen({
   onPasswordLogin,
   onSignUp,
   notice,
+  onRegistro,
+  onOlvide,
 }: {
+  /** Modo conectado: manda el correo para crear una contraseña nueva; devuelve el aviso */
+  onOlvide?: (email: string) => Promise<string>;
+  /** Plataforma 99 ERP: abre el registro de un negocio nuevo con prueba gratis */
+  onRegistro?: () => void;
   users: LoginUser[];
   onLogin: (id: string) => void;
   deviceReady: boolean;
@@ -230,7 +244,16 @@ export function LoginScreen({
   const withEmail = users.filter((u) => u.email);
   return (
     <Frame
+      marca99={!!onRegistro}
       footer={
+        onRegistro ? (
+          <p className="mt-4 text-center text-[11px] text-slate-500">
+            ¿Tu negocio todavía no usa 99 ERP?{" "}
+            <button type="button" className="font-semibold text-[#2f7468]" onClick={onRegistro}>
+              Pruébalo gratis 14 días
+            </button>
+          </p>
+        ) : 
         mode === "password" && !onPasswordLogin && (
           <div className="mt-4 rounded-2xl border border-dashed border-[#cfe3dd] bg-white/60 p-4 text-[11px] text-slate-500">
             <p className="font-semibold text-[#2f7468]">Modo demostración</p>
@@ -303,9 +326,25 @@ export function LoginScreen({
               {signup ? "Ya tengo contraseña: entrar" : "¿Es tu primera vez? Crea tu contraseña"}
             </button>
           ) : null}
-          <p className="text-center text-[10px] text-slate-400">
-            {signup ? "Solo funciona si tu administrador ya te registró con este correo en Colaboradores." : "¿Olvidaste tu contraseña? Pide al administrador que la restablezca."}
-          </p>
+          {signup || !onOlvide ? (
+            <p className="text-center text-[10px] text-slate-400">
+              {signup ? "Solo funciona si tu administrador ya te registró con este correo en Colaboradores." : "¿Olvidaste tu contraseña? Pide al administrador que la restablezca."}
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="block w-full text-center text-[10px] font-semibold text-slate-400 hover:text-[#2f7468]"
+              onClick={async () => {
+                setError("");
+                if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Escribe tu correo arriba y vuelve a dar clic aquí.");
+                setBusy(true);
+                setInfo(await onOlvide(email));
+                setBusy(false);
+              }}
+            >
+              ¿Olvidaste tu contraseña? Te mandamos un enlace a tu correo
+            </button>
+          )}
         </form>
       ) : (
         <PinLogin users={users} onLogin={onLogin} title="¿Quién eres?" />
