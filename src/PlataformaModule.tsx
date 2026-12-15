@@ -30,7 +30,9 @@ export type EmpresaPlataforma = {
   ultimo_movimiento: string | null;
 };
 type Filtro = "Todas" | "En prueba" | "Por vencer" | "Vencidas" | "De pago" | "Suspendidas";
-const PLANES = ["prueba", "basico", "profesional", "empresarial", "piloto", "cortesia"];
+const PLANES = ["prueba", "plan99", "basico", "profesional", "empresarial", "piloto", "cortesia"];
+/** Precio al mes sin IVA (MXN) */
+export const PRECIO_PLAN: Record<string, number> = { plan99: 99, basico: 349, profesional: 790, empresarial: 1490 };
 const DIA = 86_400_000;
 
 const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "—");
@@ -105,7 +107,11 @@ export default function PlataformaModule({ onToast }: { onToast: (m: string) => 
           [
             ["Empresas", (empresas ?? []).length, "registradas"],
             ["En prueba", cuenta("En prueba"), `${cuenta("Por vencer")} vencen en 3 días o menos`],
-            ["De pago", cuenta("De pago"), "plan activo, piloto o cortesía"],
+            [
+              "De pago",
+              cuenta("De pago"),
+              `$${(empresas ?? []).filter((e) => e.activa).reduce((t, e) => t + (PRECIO_PLAN[e.plan] ?? 0), 0).toLocaleString("es-MX")} al mes + IVA`,
+            ],
             ["Por atender", cuenta("Vencidas") + cuenta("Suspendidas"), "pruebas vencidas o suspendidas"],
           ] as const
         ).map(([t, v, d]) => (
@@ -281,6 +287,7 @@ function FichaEmpresa({ e, onClose, onGuardar }: { e: EmpresaPlataforma; onClose
                 {PLANES.map((p) => (
                   <option key={p} value={p}>
                     {nombrePlan[p] ?? p}
+                    {PRECIO_PLAN[p] ? ` · $${PRECIO_PLAN[p].toLocaleString("es-MX")} al mes` : ""}
                   </option>
                 ))}
               </select>

@@ -281,6 +281,7 @@ export type Suscripcion = {
 };
 export const nombrePlan: Record<string, string> = {
   prueba: "Prueba gratis",
+  plan99: "Plan 99",
   basico: "Básico",
   profesional: "Profesional",
   empresarial: "Empresarial",

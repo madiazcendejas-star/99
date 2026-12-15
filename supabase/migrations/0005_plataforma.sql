@@ -39,10 +39,11 @@ create table if not exists app.notas_empresa (
 );
 revoke all on app.notas_empresa from public, anon, authenticated;
 
--- Planes posibles. "piloto" y "cortesia" no pagan; "prueba" vence en prueba_hasta.
+-- Planes posibles (precio al mes + IVA): plan99 $99, basico $349, profesional $790, empresarial $1,490.
+-- "piloto" y "cortesia" no pagan; "prueba" vence en prueba_hasta.
 alter table public.empresas drop constraint if exists empresas_plan_valido;
 alter table public.empresas add constraint empresas_plan_valido
-  check (plan in ('prueba', 'basico', 'profesional', 'empresarial', 'piloto', 'cortesia'));
+  check (plan in ('prueba', 'plan99', 'basico', 'profesional', 'empresarial', 'piloto', 'cortesia'));
 
 -- El administrador edita los datos de su empresa, pero no su plan, prueba o estado:
 -- eso solo lo cambia el dueño de la plataforma (o el SQL Editor, donde no hay usuario de la app).
