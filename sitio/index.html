@@ -382,7 +382,7 @@ footer a:hover{color:#fff}
   const SITIO = {
     app: "https://app.99erp.com.mx",  // registro: app + "/?registro"
     demo: "",       // dirección de la demostración con datos de ejemplo
-    whatsapp: ""    // solo dígitos con lada: "5215512345678"
+    whatsapp: "525638397103"  // 52 + 10 dígitos
   };
 
   const mods = [
@@ -440,7 +440,8 @@ footer a:hover{color:#fff}
     msg.style.color = "";
     if (SITIO.whatsapp) {
       const link = `https://wa.me/${SITIO.whatsapp}?text=${encodeURIComponent(texto)}`;
-      msg.innerHTML = `Listo. <a href="${link}" target="_blank" rel="noopener">Abre WhatsApp para enviarnos tus datos</a>.`;
+      const w = window.open(link, "_blank", "noopener");
+      msg.innerHTML = w ? "Listo, se abrió WhatsApp con tus datos. Solo dale enviar." : `Listo. <a href="${link}" target="_blank" rel="noopener">Abre WhatsApp para enviarnos tus datos</a>.`;
     } else {
       msg.textContent = "Gracias. Muy pronto podrás enviarnos tus datos por WhatsApp desde aquí.";
     }
