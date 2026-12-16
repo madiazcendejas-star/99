@@ -425,7 +425,7 @@ footer a:hover{color:#fff}
   document.getElementById("faq").innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
 
   // Botones de registro y demostración: apuntan al sistema cuando ya hay dominio
-  if (SITIO.app) document.querySelectorAll(".js-registro").forEach((a) => (a.href = `${SITIO.app}/?registro&origen=sitio`));
+  if (SITIO.app) document.querySelectorAll(".js-registro").forEach((a) => (a.href = `${SITIO.app}/?registro&giro=ferreteria&origen=${location.pathname.includes("ferreterias") ? "sitio-ferreterias" : "sitio"}`));
   if (SITIO.demo) document.querySelectorAll(".js-demo").forEach((a) => (a.href = SITIO.demo));
 
   document.querySelectorAll("[data-fundador]").forEach((a) => a.addEventListener("click", () => (document.getElementById("f-fundador").checked = true)));

@@ -102,7 +102,21 @@ function CamposNegocio({ d, set }: { d: DatosRegistro; set: (c: Partial<DatosReg
   );
 }
 
-const vacio: DatosRegistro = { negocio: "", nombre: "", telefono: "", ciudad: "", giro: GIROS[0], sucursales: "1" };
+/** Giro que viene en la dirección (?giro=ferreteria), desde la página de cada giro del sitio */
+const GIRO_URL: Record<string, string> = {
+  ferreteria: "Ferretería",
+  ferreterias: "Ferretería",
+  materiales: "Materiales para construcción",
+  plomeria: "Plomería e hidráulica",
+  electrico: "Material eléctrico",
+  pinturas: "Pinturas",
+};
+export function giroDeUrl(): string {
+  if (typeof location === "undefined") return GIROS[0];
+  const g = (new URLSearchParams(location.search).get("giro") ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return GIRO_URL[g] ?? GIROS[0];
+}
+const vacio: DatosRegistro = { negocio: "", nombre: "", telefono: "", ciudad: "", giro: giroDeUrl(), sucursales: "1" };
 const legales = (
   <>
     Acepto los{" "}
