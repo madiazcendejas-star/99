@@ -46,7 +46,7 @@ a{color:inherit}
     <a class="logo" href="#inicio"><b>99</b>99 ERP</a>
     <nav aria-label="Secciones">
       <a href="#modulos">Qué incluye</a>
-      <a href="#rutas">Rutas y surtido</a>
+      <a href="#historia">Nuestra historia</a>
       <a href="#precios">Precios</a>
       <a href="#preguntas">Preguntas</a>
       <a href="#contacto">Contacto</a>
@@ -157,7 +157,7 @@ a{color:inherit}
 <section class="band feat" id="rutas">
   <div class="in">
     <h2>Lo que un punto de venta normal no hace</h2>
-    <p class="lead" style="margin-top:14px">99 ERP nació operando una distribuidora con almacén y camionetas de reparto. Por eso resuelve el camino completo del pedido.</p>
+    <p class="lead" style="margin-top:14px">99 ERP se usa todos los días en una distribuidora con mostrador, almacén y camionetas de reparto. Por eso resuelve el camino completo del pedido.</p>
     <div class="grid">
       <article>
         <h3>Rutas con mapa real y costo de cada viaje</h3>
@@ -206,32 +206,91 @@ a{color:inherit}
     <div class="extra">
       <p><strong>Pago anual:</strong> dos meses gratis.</p>
       <p><strong>Arranque asistido, $3,500:</strong> cargamos tus productos, clientes y saldos desde Excel y capacitamos a tu equipo.</p>
-      <p><strong>Primeras 5 empresas:</strong> 50% de descuento los primeros 6 meses.</p>
+      <p><strong>15 ferreterías fundadoras:</strong> 50% de descuento para siempre. <a href="#fundadores">Ver el programa</a>.</p>
     </div>
   </div>
 </section>
 
 <style>
-.proof{background:var(--deep);color:#fff}
-.proof .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
-.proof .lead{color:#c8dbd5;margin-top:14px}
-.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:rgba(255,255,255,.12);border-radius:20px;overflow:hidden}
-.nums div{background:var(--deep);padding:22px}
-.nums strong{display:block;font-size:clamp(30px,3.6vw,44px);color:var(--lime);line-height:1.05}
-.nums span{color:#c8dbd5;font-size:15px}
-@media(max-width:860px){.proof .in{grid-template-columns:minmax(0,1fr)}}
+.story .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,72px);align-items:start}
+.story .kicker{color:var(--teal);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+.story .lead{margin-top:16px}
+.big{margin-top:28px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.big strong{font-size:clamp(56px,8vw,96px);line-height:.9;font-weight:800;color:var(--deep)}
+:root:not([data-theme=light]) .big strong{color:light-dark(var(--deep),var(--lime))}
+.big span{color:var(--mute);max-width:24ch}
+.tl{list-style:none;margin:0;padding:0;display:grid}
+.tl li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px;padding:0 0 26px;position:relative}
+.tl li::before{content:"";position:absolute;left:35px;top:34px;bottom:0;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl b{display:grid;place-items:center;height:34px;border-radius:10px;background:var(--soft);color:var(--teal);font-size:14px;position:relative}
+.tl li.now b{background:var(--deep);color:var(--lime)}
+.tl h3{font-size:18px;margin:4px 0 6px}
+.tl p{color:var(--mute);font-size:15px}
+@media(max-width:860px){.story .in{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="band proof">
+<section class="band story" id="historia">
   <div class="in">
     <div>
-      <h2>Probado todos los días en una distribuidora real</h2>
-      <p class="lead">Desde el 4 de diciembre de 2026, 99 ERP opera una distribuidora de material hidráulico con mostrador, almacén y rutas de reparto diarias. Cada función que ves aquí se usa ahí antes de llegar a tu negocio.</p>
+      <p class="kicker">Nuestra historia</p>
+      <h2>No lo hicimos en una oficina de software. Lo hicimos detrás de un mostrador.</h2>
+      <p class="lead">99 ERP nació dentro de una distribuidora familiar que creció más rápido que sus herramientas. Si alguna vez sentiste que tu sistema te estorba más de lo que te ayuda, esta historia también es tuya.</p>
+      <div class="big"><strong>+500%</strong><span>de crecimiento acumulado en ventas desde que el negocio empezó a trabajar con 99 ERP.</span></div>
     </div>
-    <div class="nums">
-      <div><strong>473</strong><span>productos con existencias al día</span></div>
-      <div><strong>144</strong><span>clientes con su lista de precios</span></div>
-      <div><strong>7,131</strong><span>movimientos de inventario migrados</span></div>
-      <div><strong>1 día</strong><span>para pasar del sistema anterior a 99</span></div>
+    <ol class="tl">
+      <li><b>2016</b><div><h3>Un negocio familiar y local</h3><p>Empezamos como muchas ferreterías: con pocos clientes, la libreta y mucho trabajo. El negocio creció rápido y, con él, la necesidad de organizarnos.</p></div></li>
+      <li><b>Años</b><div><h3>Probamos infinidad de sistemas</h3><p>Instalados y en la nube. Los accesibles tenían muchas carencias y casi no se adaptaban a cómo trabajamos. Los que sí cubrían lo que necesitábamos costaban demasiado.</p></div></li>
+      <li><b>El caro</b><div><h3>Pagamos uno muy caro… y fue peor</h3><p>Pensamos que por costar más resolvería todo. Estaba hecho para empresas mucho más grandes y terminó entorpeciendo el día a día del mostrador y del almacén.</p></div></li>
+      <li><b>2023</b><div><h3>Nace 99 ERP</h3><p>Decidimos construir el nuestro, pensado solo en lo que el negocio necesitaba: inventario confiable, cotizaciones en minutos y cada pedido en orden, del almacén a la entrega.</p></div></li>
+      <li class="now"><b>Hoy</b><div><h3>Lo abrimos a negocios como el tuyo</h3><p>Mejor organización se volvió mejor servicio, y mejor servicio se volvió más ventas. Queremos que eso mismo se vea en tus utilidades.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.found{background:var(--deep);color:#fff}
+.found .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.letter p{color:#d3e4df;font-size:clamp(17px,1.5vw,19px);margin-top:16px}
+.letter p:first-of-type{margin-top:20px}
+.sign{display:flex;align-items:center;gap:14px;margin-top:28px}
+.sign b{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--lime);color:var(--deep);font-size:18px}
+.sign strong{display:block;font-size:18px}
+.sign span{color:#9fbcb4;font-size:15px}
+.offer{background:#fff;color:#162523;border-radius:24px;padding:clamp(22px,3vw,34px)}
+.offer .seats{display:flex;align-items:baseline;gap:10px}
+.offer .seats strong{font-size:56px;line-height:1;font-weight:800;color:var(--deep)}
+.offer .seats span{font-weight:700;color:#2f7468}
+.offer h3{font-size:24px;margin:12px 0 4px}
+.offer > p{color:#566763}
+.offer ul{list-style:none;margin:20px 0;padding:0;display:grid;gap:14px}
+.offer li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px}
+.offer li i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#eaf7d2;color:var(--deep);font-style:normal;font-weight:800}
+.offer li strong{display:block}
+.offer li span{color:#566763;font-size:15px}
+.offer .btn{width:100%;background:var(--deep);color:#fff}
+.offer small{display:block;margin-top:12px;color:#566763;font-size:14px}
+@media(max-width:900px){.found .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band found" id="fundadores">
+  <div class="in">
+    <div class="letter">
+      <h2>Busco 15 ferreterías para crecer juntos</h2>
+      <p>Mi nombre es Miguel Díaz y soy el creador de 99 ERP. Lo hice para mi propio negocio, y ver cómo cambió la forma en que trabajamos me convenció de abrirlo a otros negocios como el nuestro.</p>
+      <p>Ahora busco 15 ferreterías que quieran probarlo. El trato es sencillo: yo les ayudo a organizar su empresa y ustedes me ayudan a perfeccionar 99 ERP con sus métricas y su experiencia del día a día.</p>
+      <p>Como agradecimiento, esas 15 empresas tendrán el 50% de descuento de forma permanente.</p>
+      <div class="sign"><b>MD</b><div><strong>Miguel Díaz</strong><span>Creador de 99 ERP</span></div></div>
+    </div>
+    <div class="offer">
+      <div class="seats"><strong>15</strong><span>lugares para ferreterías fundadoras</span></div>
+      <h3>Programa de fundadores</h3>
+      <p>Para negocios que quieren organizarse y ayudar a construir el sistema.</p>
+      <ul>
+        <li><i>½</i><div><strong>50% de descuento para siempre</strong><span>En el plan que elijas, mientras tu cuenta siga activa.</span></div></li>
+        <li><i>★</i><div><strong>Prioridad en tus sugerencias</strong><span>Propón mejoras según lo que tu negocio necesita; las tuyas se revisan primero.</span></div></li>
+        <li><i>→</i><div><strong>Primeros en probar lo nuevo</strong><span>Si tu idea se aprueba, la usas antes que cualquier otro usuario.</span></div></li>
+      </ul>
+      <a class="btn" href="#contacto" data-fundador>Quiero ser una de las 15</a>
+      <small>A cambio te pedimos usar 99 ERP en tu operación diaria y platicar con nosotros sobre cómo te va.</small>
     </div>
   </div>
 </section>
@@ -289,6 +348,7 @@ a{color:inherit}
         <label>Ciudad<input id="f-ciudad" autocomplete="address-level2"></label>
         <label>Giro<select id="f-giro"><option>Ferretería</option><option>Materiales para construcción</option><option>Plomería e hidráulica</option><option>Material eléctrico</option><option>Pinturas</option><option>Otro</option></select></label>
       </div>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="f-fundador" style="min-height:0;width:20px;height:20px"> Quiero participar en el programa de 15 ferreterías fundadoras</label>
       <label>¿Qué te gustaría resolver?<textarea id="f-nota" placeholder="Por ejemplo: controlar el inventario y organizar las entregas"></textarea></label>
       <button class="btn" type="submit">Enviar por WhatsApp</button>
       <p class="msg" id="f-msg" role="status"></p>
@@ -359,6 +419,7 @@ footer a:hover{color:#fff}
     ["¿Puedo pasar mis productos y clientes desde Excel?", "Sí. La carga masiva acepta tu lista de productos con costos, precios y existencias. Con el arranque asistido lo hacemos nosotros."],
     ["¿Qué pasa al terminar la prueba gratis?", "Eliges tu plan y sigues trabajando con todo lo que capturaste. Si no continúas, tu información no se borra: puedes consultarla y exportarla."],
     ["¿Mis datos están seguros?", "Cada empresa solo ve su propia información, protegida en la base de datos, no solo en la pantalla. Cada persona entra con su usuario y solo ve lo que su rol le permite."],
+    ["¿Cómo funciona el programa de 15 ferreterías fundadoras?", "Te registras, eliges tu plan y pagas la mitad de forma permanente mientras tu cuenta siga activa. Usas 99 ERP en tu operación, nos compartes cómo te va y tus sugerencias se revisan con prioridad. Cuando se llenen los 15 lugares, el programa se cierra."],
     ["¿Puedo cancelar cuando quiera?", "Sí. El pago es mensual o anual y no hay plazo forzoso."]
   ];
   document.getElementById("faq").innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
@@ -367,13 +428,15 @@ footer a:hover{color:#fff}
   if (SITIO.app) document.querySelectorAll(".js-registro").forEach((a) => (a.href = `${SITIO.app}/?registro&origen=sitio`));
   if (SITIO.demo) document.querySelectorAll(".js-demo").forEach((a) => (a.href = SITIO.demo));
 
+  document.querySelectorAll("[data-fundador]").forEach((a) => a.addEventListener("click", () => (document.getElementById("f-fundador").checked = true)));
+
   // Formulario: arma el mensaje para WhatsApp (el sitio no guarda datos por su cuenta)
   const f = document.getElementById("f"), msg = document.getElementById("f-msg");
   const val = (id) => document.getElementById(id).value.trim();
   f.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!val("f-negocio") || !val("f-nombre") || !val("f-tel")) { msg.style.color = "#9a4a35"; msg.textContent = "Escribe el nombre de tu negocio, tu nombre y tu WhatsApp."; return; }
-    const texto = `Hola, me interesa 99 ERP.\nNegocio: ${val("f-negocio")}\nNombre: ${val("f-nombre")}\nWhatsApp: ${val("f-tel")}\nCiudad: ${val("f-ciudad") || "—"}\nGiro: ${val("f-giro")}\n${val("f-nota") ? "Quiero resolver: " + val("f-nota") : ""}`;
+    const texto = `Hola, me interesa 99 ERP.\nNegocio: ${val("f-negocio")}\nNombre: ${val("f-nombre")}\nWhatsApp: ${val("f-tel")}\nCiudad: ${val("f-ciudad") || "—"}\nGiro: ${val("f-giro")}\n${document.getElementById("f-fundador").checked ? "Me interesa el programa de fundadores (15 ferreterías).\n" : ""}${val("f-nota") ? "Quiero resolver: " + val("f-nota") : ""}`;
     msg.style.color = "";
     if (SITIO.whatsapp) {
       const link = `https://wa.me/${SITIO.whatsapp}?text=${encodeURIComponent(texto)}`;
