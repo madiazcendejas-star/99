@@ -206,7 +206,7 @@ a{color:inherit}
     <div class="extra">
       <p><strong>Pago anual:</strong> dos meses gratis.</p>
       <p><strong>Arranque asistido, $3,500:</strong> cargamos tus productos, clientes y saldos desde Excel y capacitamos a tu equipo.</p>
-      <p><strong>15 ferreterías fundadoras:</strong> 50% de descuento para siempre. <a href="#fundadores">Ver el programa</a>.</p>
+      <p><strong>15 negocios fundadores:</strong> 50% de descuento para siempre, también si subes de plan. <a href="#fundadores">Ver el programa</a>.</p>
     </div>
   </div>
 </section>
@@ -274,22 +274,22 @@ a{color:inherit}
 <section class="band found" id="fundadores">
   <div class="in">
     <div class="letter">
-      <h2>Busco 15 ferreterías para crecer juntos</h2>
+      <h2>Busco 15 negocios para crecer juntos</h2>
       <p>Mi nombre es Miguel Díaz y soy el creador de 99 ERP. Lo hice para mi propio negocio, y ver cómo cambió la forma en que trabajamos me convenció de abrirlo a otros negocios como el nuestro.</p>
-      <p>Ahora busco 15 ferreterías que quieran probarlo. El trato es sencillo: yo les ayudo a organizar su empresa y ustedes me ayudan a perfeccionar 99 ERP con sus métricas y su experiencia del día a día.</p>
+      <p>Ahora busco 15 ferreterías y distribuidoras de materiales que quieran probarlo. El trato es sencillo: yo les ayudo a organizar su empresa y ustedes me ayudan a perfeccionar 99 ERP con sus métricas y su experiencia del día a día.</p>
       <p>Como agradecimiento, esas 15 empresas tendrán el 50% de descuento de forma permanente.</p>
       <div class="sign"><b>MD</b><div><strong>Miguel Díaz</strong><span>Creador de 99 ERP</span></div></div>
     </div>
     <div class="offer">
-      <div class="seats"><strong>15</strong><span>lugares para ferreterías fundadoras</span></div>
+      <div class="seats"><strong>15</strong><span>lugares para ferreterías y distribuidoras fundadoras</span></div>
       <h3>Programa de fundadores</h3>
       <p>Para negocios que quieren organizarse y ayudar a construir el sistema.</p>
       <ul>
-        <li><i>½</i><div><strong>50% de descuento para siempre</strong><span>En el plan que elijas, mientras tu cuenta siga activa.</span></div></li>
+        <li><i>½</i><div><strong>50% de descuento para siempre</strong><span>En el plan que elijas, y se respeta aunque después subas de plan. Vale mientras tu cuenta siga activa.</span></div></li>
         <li><i>★</i><div><strong>Prioridad en tus sugerencias</strong><span>Propón mejoras según lo que tu negocio necesita; las tuyas se revisan primero.</span></div></li>
         <li><i>→</i><div><strong>Primeros en probar lo nuevo</strong><span>Si tu idea se aprueba, la usas antes que cualquier otro usuario.</span></div></li>
       </ul>
-      <a class="btn" href="#contacto" data-fundador>Quiero ser una de las 15</a>
+      <a class="btn" href="#contacto" data-fundador>Quiero ser uno de los 15</a>
       <small>A cambio te pedimos usar 99 ERP en tu operación diaria y platicar con nosotros sobre cómo te va.</small>
     </div>
   </div>
@@ -348,7 +348,7 @@ a{color:inherit}
         <label>Ciudad<input id="f-ciudad" autocomplete="address-level2"></label>
         <label>Giro<select id="f-giro"><option>Ferretería</option><option>Materiales para construcción</option><option>Plomería e hidráulica</option><option>Material eléctrico</option><option>Pinturas</option><option>Otro</option></select></label>
       </div>
-      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="f-fundador" style="min-height:0;width:20px;height:20px"> Quiero participar en el programa de 15 ferreterías fundadoras</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="f-fundador" style="min-height:0;width:20px;height:20px"> Quiero participar en el programa de 15 negocios fundadores</label>
       <label>¿Qué te gustaría resolver?<textarea id="f-nota" placeholder="Por ejemplo: controlar el inventario y organizar las entregas"></textarea></label>
       <button class="btn" type="submit">Enviar por WhatsApp</button>
       <p class="msg" id="f-msg" role="status"></p>
@@ -419,7 +419,7 @@ footer a:hover{color:#fff}
     ["¿Puedo pasar mis productos y clientes desde Excel?", "Sí. La carga masiva acepta tu lista de productos con costos, precios y existencias. Con el arranque asistido lo hacemos nosotros."],
     ["¿Qué pasa al terminar la prueba gratis?", "Eliges tu plan y sigues trabajando con todo lo que capturaste. Si no continúas, tu información no se borra: puedes consultarla y exportarla."],
     ["¿Mis datos están seguros?", "Cada empresa solo ve su propia información, protegida en la base de datos, no solo en la pantalla. Cada persona entra con su usuario y solo ve lo que su rol le permite."],
-    ["¿Cómo funciona el programa de 15 ferreterías fundadoras?", "Te registras, eliges tu plan y pagas la mitad de forma permanente mientras tu cuenta siga activa. Usas 99 ERP en tu operación, nos compartes cómo te va y tus sugerencias se revisan con prioridad. Cuando se llenen los 15 lugares, el programa se cierra."],
+    ["¿Cómo funciona el programa de 15 negocios fundadores?", "Es para ferreterías y distribuidoras de materiales. Te registras, eliges tu plan y pagas la mitad de forma permanente mientras tu cuenta siga activa. Si tu negocio crece y subes de plan, el 50% se mantiene. Usas 99 ERP en tu operación, nos compartes cómo te va y tus sugerencias se revisan con prioridad. Cuando se llenen los 15 lugares, el programa se cierra."],
     ["¿Puedo cancelar cuando quiera?", "Sí. El pago es mensual o anual y no hay plazo forzoso."]
   ];
   document.getElementById("faq").innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
@@ -436,7 +436,7 @@ footer a:hover{color:#fff}
   f.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!val("f-negocio") || !val("f-nombre") || !val("f-tel")) { msg.style.color = "#9a4a35"; msg.textContent = "Escribe el nombre de tu negocio, tu nombre y tu WhatsApp."; return; }
-    const texto = `Hola, me interesa 99 ERP.\nNegocio: ${val("f-negocio")}\nNombre: ${val("f-nombre")}\nWhatsApp: ${val("f-tel")}\nCiudad: ${val("f-ciudad") || "—"}\nGiro: ${val("f-giro")}\n${document.getElementById("f-fundador").checked ? "Me interesa el programa de fundadores (15 ferreterías).\n" : ""}${val("f-nota") ? "Quiero resolver: " + val("f-nota") : ""}`;
+    const texto = `Hola, me interesa 99 ERP.\nNegocio: ${val("f-negocio")}\nNombre: ${val("f-nombre")}\nWhatsApp: ${val("f-tel")}\nCiudad: ${val("f-ciudad") || "—"}\nGiro: ${val("f-giro")}\n${document.getElementById("f-fundador").checked ? "Me interesa el programa de fundadores (15 negocios).\n" : ""}${val("f-nota") ? "Quiero resolver: " + val("f-nota") : ""}`;
     msg.style.color = "";
     if (SITIO.whatsapp) {
       const link = `https://wa.me/${SITIO.whatsapp}?text=${encodeURIComponent(texto)}`;
