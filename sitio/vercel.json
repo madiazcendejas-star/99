@@ -1,7 +1,4 @@
 {
   "cleanUrls": true,
-  "trailingSlash": false,
-  "rewrites": [
-    { "source": "/ferreterias", "destination": "/index.html" }
-  ]
+  "trailingSlash": false
 }
