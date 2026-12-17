@@ -82,6 +82,7 @@ export default function DemandModule({
   const [semanas, setSemanas] = useState(2);
   const [verTodos, setVerTodos] = useState(false);
   const [buscar, setBuscar] = useState("");
+  const [familias, setFamilias] = useState<string[]>([]); // categorías elegidas; vacío = todas
   const [cantidades, setCantidades] = useState<Record<string, string>>({});
   const [excluidos, setExcluidos] = useState<string[]>([]);
   const [proveedorDe, setProveedorDe] = useState<Record<string, string>>({}); // SKU sin proveedor → proveedor elegido
@@ -178,8 +179,22 @@ export default function DemandModule({
   );
 
   const texto = buscar.trim().toLowerCase();
+  const familiaDe = (f: Fila) => (f.product.category || "").trim() || "Sin categoría";
+  // Familias con cuántos productos hay que pedir en cada una (respeta "ver todos")
+  const listaFamilias = Object.entries(
+    filas.reduce<Record<string, number>>((acc, f) => {
+      const k = familiaDe(f);
+      acc[k] = (acc[k] ?? 0) + (f.sugerido > 0 ? 1 : 0);
+      return acc;
+    }, {}),
+  )
+    .filter(([, n]) => verTodos || n > 0)
+    .sort(([a], [b]) => (a === "Sin categoría" ? 1 : b === "Sin categoría" ? -1 : a.localeCompare(b, "es")));
   const visibles = filas.filter(
-    (f) => (verTodos || f.sugerido > 0) && (!texto || f.product.name.toLowerCase().includes(texto) || f.product.sku.toLowerCase().includes(texto)),
+    (f) =>
+      (verTodos || f.sugerido > 0) &&
+      (!familias.length || familias.includes(familiaDe(f))) &&
+      (!texto || f.product.name.toLowerCase().includes(texto) || f.product.sku.toLowerCase().includes(texto) || familiaDe(f).toLowerCase().includes(texto)),
   );
   const cantidad = (f: Fila) => (cantidades[f.product.sku] !== undefined ? Math.max(0, Number(cantidades[f.product.sku]) || 0) : f.sugerido);
   const proveedorFila = (f: Fila) => f.supplier ?? suppliers.find((s) => s.id === proveedorDe[f.product.sku]);
@@ -255,7 +270,7 @@ export default function DemandModule({
 
       <section className="grid gap-3 sm:grid-cols-4">
         {[
-          { label: "Productos por pedir", value: String(filas.filter((f) => f.sugerido > 0).length), detail: `Para cubrir ${semanas} semana${semanas === 1 ? "" : "s"}` },
+          { label: "Productos por pedir", value: String(visibles.filter((f) => f.sugerido > 0).length), detail: `Para cubrir ${semanas} semana${semanas === 1 ? "" : "s"}${familias.length ? ` · ${familias.length === 1 ? familias[0] : familias.length + " familias"}` : ""}` },
           { label: "Faltan para pedidos", value: String(faltantesPedidos), detail: "Lo comprometido supera lo que hay y viene" },
           { label: "Importe a comprar", value: money(importe), detail: "A costo, sin IVA" },
           { label: "Proveedores", value: String(new Set(aPedir.map((f) => proveedorFila(f)?.id).filter(Boolean)).size), detail: sinProveedor.length ? `${sinProveedor.length} producto(s) sin proveedor` : "Una OC por proveedor" },
@@ -283,6 +298,39 @@ export default function DemandModule({
           <ShoppingBasket size={15} /> Generar órdenes de compra
         </button>
       </section>
+      {listaFamilias.length > 1 && (
+        <section className="panel -mt-2 p-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-slate-600">Filtrar por familia</p>
+            {familias.length > 0 && (
+              <button className="text-xs font-semibold text-[#2f7468]" onClick={() => setFamilias([])}>
+                Ver todas
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Familias de producto">
+            {listaFamilias.map(([nombre, n]) => {
+              const activa = familias.includes(nombre);
+              return (
+                <button
+                  key={nombre}
+                  aria-pressed={activa}
+                  onClick={() => setFamilias((x) => (activa ? x.filter((k) => k !== nombre) : [...x, nombre]))}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    activa ? "border-[#183b36] bg-[#183b36] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-[#2f7468]"
+                  }`}
+                >
+                  {nombre}
+                  <span className={`rounded-full px-1.5 text-[10px] ${activa ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          {familias.length > 0 && (
+            <p className="mt-2 text-[11px] text-slate-500">Las órdenes de compra se generan solo con los productos de {familias.length === 1 ? "esta familia" : "estas familias"}.</p>
+          )}
+        </section>
+      )}
       {sinProveedor.length > 0 && (
         <p className="-mt-3 flex items-center gap-2 text-xs text-[#9a4a35]">
           <Info size={14} /> {sinProveedor.length} producto(s) no tienen proveedor: elige uno en su fila o quedarán fuera de las órdenes.
@@ -329,7 +377,7 @@ export default function DemandModule({
                         <div className="min-w-0">
                           <p className="truncate font-semibold">{f.product.name}</p>
                           <p className="mt-0.5 truncate text-[10px] text-slate-400" title={f.motivo}>
-                            {f.product.sku} · {f.motivo}
+                            {f.product.sku} · {familiaDe(f)} · {f.motivo}
                           </p>
                         </div>
                         <div>
