@@ -3,7 +3,21 @@
 // VITE_SUPABASE_PUBLISHABLE_KEY corre CONECTADO: datos reales de la empresa y fecha de hoy.
 const env = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}) as Record<string, string | undefined>;
 
-export const SUPABASE_URL = (env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "");
+/** Deja solo el origen del proyecto (https://<ref>.supabase.co) aunque se haya copiado con
+ *  /rest/v1/, espacios o la dirección del panel (supabase.com/dashboard/project/<ref>). */
+export function limpiarUrlSupabase(crudo: string): string {
+  const t = (crudo ?? "").trim();
+  if (!t) return "";
+  try {
+    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+    const panel = u.pathname.match(/\/project\/([a-z0-9]{10,})/i);
+    if (/(^|\.)supabase\.com$/i.test(u.hostname) && panel) return `https://${panel[1].toLowerCase()}.supabase.co`;
+    return u.origin;
+  } catch {
+    return t.replace(/\/+$/, "");
+  }
+}
+export const SUPABASE_URL = limpiarUrlSupabase(env.VITE_SUPABASE_URL ?? "");
 export const SUPABASE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_ANON_KEY ?? "";
 export const LIVE = !!(SUPABASE_URL && SUPABASE_KEY);
 /** Plataforma 99 ERP (no la instalación de un cliente): cualquiera puede crear su cuenta con prueba gratis */
