@@ -337,8 +337,8 @@ export default function InventoryModule({
   movements = [],
   onUpdateProduct,
   onAdjust,
-  revisionApartado,
   onCorregirApartado,
+  apartadoAbierto,
 }: {
   products: InventoryProduct[];
   onAddProducts: (products: InventoryProduct[]) => void;
@@ -350,11 +350,11 @@ export default function InventoryModule({
   onAdjust?: (sku: string, input: AdjustInput) => void;
   kits?: Kit[];
   onSaveKit?: (kit: Kit) => void;
-  /** Productos cuyo apartado no cuadra con lo abierto (solo administradores) */
-  revisionApartado?: { sku: string; name: string; unit: string; actual: number; esperado: number; refs: string[] }[];
-  onCorregirApartado?: () => void;
+  /** Ajusta el apartado de un producto a lo que de verdad está abierto (solo administradores) */
+  onCorregirApartado?: (sku: string) => void;
+  /** Por SKU: órdenes, apartados y pedidos especiales abiertos que lo tienen apartado */
+  apartadoAbierto?: Record<string, { ref: string; qty: number }[]>;
 }) {
-  const [revisarOpen, setRevisarOpen] = useState(false);
   const [view, setView] = useState<"Productos" | "Kits">("Productos");
   const [query, setQuery] = useState(initialQuery);
   const [stockFilter, setStockFilter] = useState<"Todos" | "Bajo stock" | "Sin stock">(
@@ -576,14 +576,6 @@ export default function InventoryModule({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {revisionApartado && (
-            <button className="secondary-button flex items-center gap-2 bg-white" onClick={() => setRevisarOpen(true)}>
-              Revisar apartado
-              {revisionApartado.length > 0 && (
-                <span className="rounded-full bg-amber-100 px-2 text-[11px] font-bold text-amber-800">{revisionApartado.length}</span>
-              )}
-            </button>
-          )}
           <button
             className="secondary-button flex items-center gap-2 bg-white"
             onClick={() => setBulkOpen(true)}
@@ -595,65 +587,6 @@ export default function InventoryModule({
           </button>
         </div>
       </section>
-
-      {revisarOpen && revisionApartado && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="dialog" aria-modal="true" aria-label="Revisar apartado">
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="border-b border-slate-100 p-5">
-              <h2 className="text-xl font-semibold">Revisar apartado</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Compara lo que aparece como apartado con lo que de verdad está abierto: órdenes sin entregar, apartados vigentes y pedidos especiales recibidos.
-              </p>
-            </div>
-            <div className="flex-1 overflow-auto p-5">
-              {revisionApartado.length === 0 ? (
-                <p className="rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Todo cuadra: el apartado de cada producto coincide con lo abierto.</p>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-[11px] uppercase tracking-wide text-slate-400">
-                      <th className="pb-2">Producto</th>
-                      <th className="pb-2 text-right">Apartado hoy</th>
-                      <th className="pb-2 text-right">Debería</th>
-                      <th className="pb-2 pl-4">Abierto en</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {revisionApartado.map((d) => (
-                      <tr key={d.sku} className="border-t border-slate-100 align-top">
-                        <td className="py-2 pr-2">
-                          <p className="font-semibold">{d.name}</p>
-                          <p className="text-[11px] text-slate-400">{d.sku}</p>
-                        </td>
-                        <td className="py-2 text-right font-semibold text-amber-700">{d.actual} {d.unit}</td>
-                        <td className="py-2 text-right font-semibold text-emerald-700">{d.esperado} {d.unit}</td>
-                        <td className="py-2 pl-4 text-xs text-slate-500">{d.refs.length ? d.refs.join(", ") : "Nada abierto"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 p-4">
-              {revisionApartado.length > 0 && (
-                <p className="mr-auto text-xs text-slate-500">Al corregir se registra un movimiento en el kardex de cada producto. La existencia no cambia.</p>
-              )}
-              <button className="secondary-button" onClick={() => setRevisarOpen(false)}>Cerrar</button>
-              {revisionApartado.length > 0 && onCorregirApartado && (
-                <button
-                  className="primary-button"
-                  onClick={() => {
-                    onCorregirApartado();
-                    setRevisarOpen(false);
-                  }}
-                >
-                  Corregir {revisionApartado.length} producto(s)
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       <section className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
@@ -1330,6 +1263,34 @@ export default function InventoryModule({
                     </div>
                   ))}
                 </div>
+                {apartadoAbierto && (product.reserved > 0 || (apartadoAbierto[product.sku]?.length ?? 0) > 0) && (() => {
+                  const lista = apartadoAbierto[product.sku] ?? [];
+                  const suma = lista.reduce((t, x) => t + x.qty, 0);
+                  const cuadra = Math.abs(suma - product.reserved) < 0.0001;
+                  return (
+                    <div className={`mt-3 rounded-xl p-3 text-xs ${cuadra ? "bg-[#f6f8f7] text-slate-600" : "bg-amber-50 text-amber-900"}`}>
+                      <p className="font-semibold">Dónde está apartado</p>
+                      {lista.length ? (
+                        <p className="mt-1">{lista.map((x) => `${x.ref} · ${x.qty} ${product.saleUnit}`).join("  ·  ")}</p>
+                      ) : (
+                        <p className="mt-1">Ninguna orden, apartado ni pedido especial abierto tiene este producto.</p>
+                      )}
+                      {!cuadra && onCorregirApartado && (
+                        <button className="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-sm" onClick={() => onCorregirApartado(product.sku)}>
+                          Ajustar apartado a {Math.round(suma * 1000) / 1000} {product.saleUnit}
+                        </button>
+                      )}
+                      {!cuadra && !onCorregirApartado && (
+                        <p className="mt-1">
+                          {product.reserved > suma
+                            ? `Sobran ${Math.round((product.reserved - suma) * 1000) / 1000} ${product.saleUnit} apartados que no corresponden a nada abierto (quedaron de entregas anteriores). `
+                            : `Faltan ${Math.round((suma - product.reserved) * 1000) / 1000} ${product.saleUnit} por apartar para lo que está abierto. `}
+                          Pide a un administrador que lo ajuste desde aquí.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
                 <div className="mt-3">
                   <div className="relative h-2 overflow-visible rounded-full bg-slate-100">
                     <div

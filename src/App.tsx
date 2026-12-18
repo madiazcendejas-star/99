@@ -3524,13 +3524,14 @@ function App() {
 
   // ---------- Revisión de apartado ----------
   /** Lo que debería estar apartado: órdenes abiertas, apartados vigentes y pedidos especiales recibidos */
-  const revisionApartado = useMemo(() => {
-    const esperado = new Map<string, { qty: number; refs: string[] }>();
+  /** Por producto: dónde está apartado (orden, apartado o pedido especial abierto) y cuánto */
+  const apartadoAbierto = useMemo(() => {
+    const porSku: Record<string, { ref: string; qty: number }[]> = {};
     const suma = (sku: string, qty: number, ref: string) => {
-      const e = esperado.get(sku) ?? { qty: 0, refs: [] };
-      e.qty += qty;
-      if (!e.refs.includes(ref)) e.refs.push(ref);
-      esperado.set(sku, e);
+      const lista = (porSku[sku] ??= []);
+      const ya = lista.find((x) => x.ref === ref);
+      if (ya) ya.qty += qty;
+      else lista.push({ ref, qty });
     };
     orders
       .filter((o) => !isReception(o) && o.status !== "Entregada" && o.status !== "Cancelada")
@@ -3541,15 +3542,21 @@ function App() {
     specialOrders
       .filter((sp) => sp.status === "Recibido" || sp.status === "Avisado")
       .forEach((sp) => sp.items.filter((i) => i.inCatalog).forEach((i) => suma(i.sku, i.quantity, sp.id)));
-    return inventoryProducts
-      .map((p) => {
-        const e = esperado.get(p.sku);
-        return { sku: p.sku, name: p.name, unit: p.baseUnit, actual: p.reserved, esperado: Math.round((e?.qty ?? 0) * 1000) / 1000, refs: e?.refs ?? [] };
-      })
-      .filter((d) => Math.abs(d.actual - d.esperado) > 0.0001);
-  }, [orders, layaways, specialOrders, inventoryProducts, kits]);
-  const corregirApartado = () => {
-    const difs = revisionApartado;
+    return porSku;
+  }, [orders, layaways, specialOrders, kits]);
+  const revisionApartado = useMemo(
+    () =>
+      inventoryProducts
+        .map((p) => {
+          const lista = apartadoAbierto[p.sku] ?? [];
+          const esperado = Math.round(lista.reduce((t, x) => t + x.qty, 0) * 1000) / 1000;
+          return { sku: p.sku, name: p.name, unit: p.baseUnit, actual: p.reserved, esperado, refs: lista.map((x) => x.ref) };
+        })
+        .filter((d) => Math.abs(d.actual - d.esperado) > 0.0001),
+    [inventoryProducts, apartadoAbierto],
+  );
+  const corregirApartado = (sku: string) => {
+    const difs = revisionApartado.filter((d) => d.sku === sku);
     if (!difs.length) return;
     const porSku = new Map(difs.map((d) => [d.sku, d]));
     setInventoryProducts((items) => items.map((p) => (porSku.has(p.sku) ? { ...p, reserved: porSku.get(p.sku)!.esperado } : p)));
@@ -3562,7 +3569,7 @@ function App() {
         note: d.refs.length ? `Abierto: ${d.refs.join(", ")}` : "Sin órdenes, apartados ni pedidos especiales abiertos",
       })),
     );
-    showToast(`Apartado corregido en ${difs.length} producto(s)`);
+    showToast(`Apartado de ${difs[0].name} ajustado a ${difs[0].esperado}`);
   };
 
   // ---------- Apartados ----------
@@ -4452,7 +4459,7 @@ function App() {
               movements={movements}
               onUpdateProduct={updateProduct}
               onAdjust={adjustStock}
-              revisionApartado={esAdmin ? revisionApartado : undefined}
+              apartadoAbierto={apartadoAbierto}
               onCorregirApartado={esAdmin ? corregirApartado : undefined}
               onAddProducts={(newProducts) => {
                 setInventoryProducts((items) => [...newProducts, ...items]);
