@@ -2639,9 +2639,10 @@ function App() {
           return qty ? { ...product, stock: Math.max(0, product.stock - qty), reserved: Math.max(0, product.reserved - qty) } : product;
         }),
       );
-      recordMovements(
-        catalog.map((item) => ({ sku: item.sku, kind: "Salida" as const, qty: -item.quantity, reference: `Entrega pedido especial ${sp.id} · venta ${saleId}` })),
-      );
+      recordMovements([
+        ...catalog.map((item) => ({ sku: item.sku, kind: "Salida" as const, qty: -item.quantity, reference: `Entrega pedido especial ${sp.id} · venta ${saleId}` })),
+        ...catalog.map((item) => ({ sku: item.sku, kind: "Liberación" as const, qty: item.quantity, reference: `Entrega pedido especial ${sp.id} · venta ${saleId}` })),
+      ]);
     }
     if (method === "Saldo a favor") addWallet(sp.client, "Consumo", -remaining, `Liquidación pedido especial ${sp.id} · venta ${saleId}`);
     updateSpecial(id, { status: "Entregado", deliveredAt: `${fullDate(TODAY_ISO)} · ${nowTime()}`, saleId });
@@ -2819,14 +2820,18 @@ function App() {
     if (previous && previous.status !== updated.status) {
       if (updated.status === "Entregada") {
         delta(1, true);
-        recordMovements(
-          shippedLines().map((line) => ({ sku: line.sku, kind: "Salida" as const, qty: -line.qty, reference: `Entrega orden ${updated.id}` })),
-        );
+        // Sale el material entregado y se libera todo lo que la orden tenía apartado
+        // (lo que faltó surtir, si quedó pendiente, se aparta de nuevo con su propia orden)
+        recordMovements([
+          ...shippedLines().map((line) => ({ sku: line.sku, kind: "Salida" as const, qty: -line.qty, reference: `Entrega orden ${updated.id}` })),
+          ...updated.items.map((item) => ({ sku: item.sku, kind: "Liberación" as const, qty: item.quantity, reference: `Entrega orden ${updated.id}` })),
+        ]);
       } else if (previous.status === "Entregada") {
         delta(-1, true);
-        recordMovements(
-          shippedLines().map((line) => ({ sku: line.sku, kind: "Entrada" as const, qty: line.qty, reference: `Corrección de entrega ${updated.id}` })),
-        );
+        recordMovements([
+          ...shippedLines().map((line) => ({ sku: line.sku, kind: "Entrada" as const, qty: line.qty, reference: `Corrección de entrega ${updated.id}` })),
+          ...updated.items.map((item) => ({ sku: item.sku, kind: "Apartado" as const, qty: item.quantity, reference: `Corrección de entrega ${updated.id}` })),
+        ]);
       }
       if (updated.status === "Cancelada" && previous.status !== "Cancelada") {
         delta(1, false);
@@ -3515,6 +3520,49 @@ function App() {
     addWallet(client, "Anticipo", amount, `Anticipo a cuenta`, method);
     collect(client, amount, method, "Anticipo", "Anticipo a cuenta (monedero)");
     showToast(`Anticipo de ${mxn(amount)} abonado al monedero de ${client}`);
+  };
+
+  // ---------- Revisión de apartado ----------
+  /** Lo que debería estar apartado: órdenes abiertas, apartados vigentes y pedidos especiales recibidos */
+  const revisionApartado = useMemo(() => {
+    const esperado = new Map<string, { qty: number; refs: string[] }>();
+    const suma = (sku: string, qty: number, ref: string) => {
+      const e = esperado.get(sku) ?? { qty: 0, refs: [] };
+      e.qty += qty;
+      if (!e.refs.includes(ref)) e.refs.push(ref);
+      esperado.set(sku, e);
+    };
+    orders
+      .filter((o) => !isReception(o) && o.status !== "Entregada" && o.status !== "Cancelada")
+      .forEach((o) => o.items.forEach((i) => suma(i.sku, i.quantity, o.id)));
+    layaways
+      .filter((l) => l.status === "Vigente")
+      .forEach((l) => explodeLines(l.items, kits).forEach((i) => suma(i.sku, i.quantity, l.id)));
+    specialOrders
+      .filter((sp) => sp.status === "Recibido" || sp.status === "Avisado")
+      .forEach((sp) => sp.items.filter((i) => i.inCatalog).forEach((i) => suma(i.sku, i.quantity, sp.id)));
+    return inventoryProducts
+      .map((p) => {
+        const e = esperado.get(p.sku);
+        return { sku: p.sku, name: p.name, unit: p.baseUnit, actual: p.reserved, esperado: Math.round((e?.qty ?? 0) * 1000) / 1000, refs: e?.refs ?? [] };
+      })
+      .filter((d) => Math.abs(d.actual - d.esperado) > 0.0001);
+  }, [orders, layaways, specialOrders, inventoryProducts, kits]);
+  const corregirApartado = () => {
+    const difs = revisionApartado;
+    if (!difs.length) return;
+    const porSku = new Map(difs.map((d) => [d.sku, d]));
+    setInventoryProducts((items) => items.map((p) => (porSku.has(p.sku) ? { ...p, reserved: porSku.get(p.sku)!.esperado } : p)));
+    recordMovements(
+      difs.map((d) => ({
+        sku: d.sku,
+        kind: d.actual > d.esperado ? ("Liberación" as const) : ("Apartado" as const),
+        qty: Math.abs(d.actual - d.esperado),
+        reference: "Corrección de apartado (revisión)",
+        note: d.refs.length ? `Abierto: ${d.refs.join(", ")}` : "Sin órdenes, apartados ni pedidos especiales abiertos",
+      })),
+    );
+    showToast(`Apartado corregido en ${difs.length} producto(s)`);
   };
 
   // ---------- Apartados ----------
@@ -4404,6 +4452,8 @@ function App() {
               movements={movements}
               onUpdateProduct={updateProduct}
               onAdjust={adjustStock}
+              revisionApartado={esAdmin ? revisionApartado : undefined}
+              onCorregirApartado={esAdmin ? corregirApartado : undefined}
               onAddProducts={(newProducts) => {
                 setInventoryProducts((items) => [...newProducts, ...items]);
                 guarda(() => db.altaProductos(newProducts, user.name));
