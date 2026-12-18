@@ -21,7 +21,7 @@ export default function Arranque({ pasos, onOcultar }: { pasos: PasoArranque[]; 
     <section className="panel mb-6 overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 bg-[#f7fbf9] p-5">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#183b36] text-[#b8f34a]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-[var(--marca-acento)]">
             <Rocket size={18} />
           </span>
           <div>
@@ -36,7 +36,7 @@ export default function Arranque({ pasos, onOcultar }: { pasos: PasoArranque[]; 
           <X size={13} /> Ocultar guía
         </button>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
-          <div className="h-full rounded-full bg-[#2f7468] transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-[var(--marca)] transition-all" style={{ width: `${pct}%` }} />
         </div>
       </div>
       <ol className="divide-y divide-slate-100">
@@ -45,7 +45,7 @@ export default function Arranque({ pasos, onOcultar }: { pasos: PasoArranque[]; 
             <button className="group flex w-full items-center gap-4 px-5 py-3.5 text-left hover:bg-[#fafcfb]" onClick={p.ir}>
               <span
                 className={`grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
-                  p.listo ? "bg-[#2f7468] text-white" : p === siguiente ? "border-2 border-[#2f7468] text-[#2f7468]" : "border border-slate-300 text-slate-400"
+                  p.listo ? "bg-[var(--marca)] text-white" : p === siguiente ? "border-2 border-[var(--marca)] text-[var(--marca)]" : "border border-slate-300 text-slate-400"
                 }`}
               >
                 {p.listo ? <Check size={14} /> : i + 1}
@@ -57,8 +57,8 @@ export default function Arranque({ pasos, onOcultar }: { pasos: PasoArranque[]; 
                 </span>
                 <span className="mt-0.5 block text-xs text-slate-400">{p.detalle}</span>
               </span>
-              {!p.listo && <span className="hidden text-[11px] font-semibold text-[#2f7468] sm:inline">{p.accion}</span>}
-              <ChevronRight size={16} className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#2f7468]" />
+              {!p.listo && <span className="hidden text-[11px] font-semibold text-[var(--marca)] sm:inline">{p.accion}</span>}
+              <ChevronRight size={16} className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[var(--marca)]" />
             </button>
           </li>
         ))}

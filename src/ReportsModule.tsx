@@ -483,7 +483,7 @@ export default function ReportsModule({
               <button
                 key={item}
                 onClick={() => setPeriod(item)}
-                className={`rounded-lg px-3.5 py-2 transition ${period === item ? "bg-[#2f7468] text-white shadow-sm" : "text-slate-500 hover:text-[#2f7468]"}`}
+                className={`rounded-lg px-3.5 py-2 transition ${period === item ? "bg-[var(--marca)] text-white shadow-sm" : "text-slate-500 hover:text-[var(--marca)]"}`}
               >
                 {item === "7 días" ? "Últimos 7 días" : item === "Rango" ? "Rango de fechas" : item}
               </button>
@@ -522,7 +522,7 @@ export default function ReportsModule({
               <button
                 key={label}
                 onClick={() => setCustom({ from, to })}
-                className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${custom.from === from && custom.to === to ? "border-[#2f7468] bg-[#edf4f2] text-[#285e56]" : "border-slate-200 text-slate-500 hover:border-[#2f7468]"}`}
+                className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${custom.from === from && custom.to === to ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[#285e56]" : "border-slate-200 text-slate-500 hover:border-[var(--marca)]"}`}
               >
                 {label}
               </button>
@@ -542,7 +542,7 @@ export default function ReportsModule({
             className={`relative shrink-0 px-5 py-3 text-xs font-semibold transition ${tab === item ? "text-[#285e56]" : "text-slate-400 hover:text-slate-600"}`}
           >
             {item === "Resultados" ? "Estado de resultados" : item}
-            {tab === item && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#2f7468]" />}
+            {tab === item && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[var(--marca)]" />}
           </button>
         ))}
       </nav>
@@ -839,7 +839,7 @@ function TrendChart({ days, title, highlight, showProfit = true }: { days: Day[]
             </span>
             {showProfit && (
               <span className="flex items-center gap-1">
-                <span className="size-2 rounded-sm bg-[#2f7468]" /> Utilidad bruta
+                <span className="size-2 rounded-sm bg-[var(--marca)]" /> Utilidad bruta
               </span>
             )}
           </p>
@@ -852,9 +852,9 @@ function TrendChart({ days, title, highlight, showProfit = true }: { days: Day[]
             <div className="relative flex flex-1 items-end">
               <div className={`relative w-full rounded-t-md ${d.iso === highlight ? "bg-[#b9d8cf]" : "bg-[#dce9e6]"} transition group-hover:bg-[#cfe3dd]`} style={{ height: `${(d.sales / max) * 100}%` }}>
                 <div className="absolute inset-x-0 bottom-0 rounded-t-md bg-[#8fbfb2]" style={{ height: d.sales ? `${Math.min(1, Math.max(0, d.collected / d.sales)) * 100}%` : 0 }} />
-                {showProfit && <div className="absolute inset-x-0 bottom-0 rounded-t-md bg-[#2f7468]" style={{ height: d.sales ? `${Math.max(0, d.gross / d.sales) * 100}%` : 0 }} />}
+                {showProfit && <div className="absolute inset-x-0 bottom-0 rounded-t-md bg-[var(--marca)]" style={{ height: d.sales ? `${Math.max(0, d.gross / d.sales) * 100}%` : 0 }} />}
               </div>
-              <span className="pointer-events-none absolute -top-10 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded bg-[#183b36] px-2 py-1 text-[9px] text-white group-hover:block">
+              <span className="pointer-events-none absolute -top-10 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded bg-[var(--marca-oscuro)] px-2 py-1 text-[9px] text-white group-hover:block">
                 {shortLabel(d.iso)} · vendido {money(d.sales)}
                 <br />
                 Cobrado {money(d.collected)}
@@ -866,7 +866,7 @@ function TrendChart({ days, title, highlight, showProfit = true }: { days: Day[]
                 )}
               </span>
             </div>
-            <span className={`mt-2 text-center text-[8px] ${d.iso === highlight ? "font-bold text-[#2f7468]" : "text-slate-400"}`}>
+            <span className={`mt-2 text-center text-[8px] ${d.iso === highlight ? "font-bold text-[var(--marca)]" : "text-slate-400"}`}>
               {many ? (Number(d.iso.slice(8)) % 3 === 1 ? Number(d.iso.slice(8)) : "") : shortLabel(d.iso)}
             </span>
           </div>
@@ -1016,7 +1016,7 @@ function ResultsStatement({
           </dl>
         </section>
         <section className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-4 text-[11px] leading-relaxed text-slate-500">
-          <Info size={15} className="mt-0.5 shrink-0 text-[#2f7468]" />
+          <Info size={15} className="mt-0.5 shrink-0 text-[var(--marca)]" />
           <span>
             La utilidad se calcula <strong>solo sobre lo cobrado</strong>: una venta a crédito o contra entrega aún sin pagar no genera utilidad hasta que se cobra (por la parte cobrada). El <strong>costo</strong> usa el costo promedio de cada producto vendido. La <strong>nómina</strong> sale de Colaboradores ({money(now.payrollMonthly)} al mes con carga social) y
             las <strong>comisiones</strong> del % de cada vendedor sobre lo cobrado. La nómina y los <strong>gastos fijos</strong> ({money(now.fixedMonthly)} al mes) se prorratean por día, por eso un solo día puede verse con utilidad neta negativa aunque el mes sea positivo. Las ventas se muestran con IVA, igual que los precios; la <strong>utilidad y los márgenes se calculan sin IVA</strong>, porque el costo se guarda sin IVA (el IVA de las compras se acredita y el de las ventas se entera al SAT).
@@ -1159,7 +1159,7 @@ function SalesReport({
             {sales.map((sale) => (
               <tr key={sale.id} className="hover:bg-[#fafcfb]">
                 <td className="px-5 py-3">
-                  <button className="font-semibold text-[#2f7468] hover:underline" onClick={() => onOpenSale(sale.id)}>
+                  <button className="font-semibold text-[var(--marca)] hover:underline" onClick={() => onOpenSale(sale.id)}>
                     {sale.id}
                   </button>
                 </td>
@@ -1305,7 +1305,7 @@ function OperationsReport({ orders, routes, onNavigate }: { orders: Order[]; rou
               const I = Icon as typeof Truck;
               return (
                 <div key={label as string} className="rounded-xl bg-[#f6f8f7] p-4">
-                  <I size={15} className="text-[#2f7468]" />
+                  <I size={15} className="text-[var(--marca)]" />
                   <p className="mt-3 text-[9px] font-semibold uppercase tracking-wider text-slate-400">{label as string}</p>
                   <p className="mt-1 text-lg font-semibold">{value as string}</p>
                 </div>
@@ -1348,7 +1348,7 @@ function ResultsPrintView({
   const prevRows = statementRows(before, fixedExpenses);
   return (
     <div className="print-overlay fixed inset-0 z-[80] overflow-y-auto bg-[#2b3633]/80 backdrop-blur-sm">
-      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[#183b36] px-6 py-3 text-white">
+      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[var(--marca-oscuro)] px-6 py-3 text-white">
         <div>
           <p className="text-sm font-semibold">Vista de impresión · Estado de resultados</p>
           <p className="text-[10px] text-white/50">Tamaño carta (8.5 × 11 in) · listo para imprimir o guardar como PDF</p>
@@ -1357,7 +1357,7 @@ function ResultsPrintView({
           <button className="flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-semibold text-white/80 hover:bg-white/10" onClick={onClose}>
             <X size={15} /> Cerrar
           </button>
-          <button className="flex min-h-10 items-center gap-2 rounded-xl bg-[#b8f34a] px-4 text-xs font-semibold text-[#183b36] hover:bg-[#c6f76a]" onClick={() => window.print()}>
+          <button className="flex min-h-10 items-center gap-2 rounded-xl bg-[var(--marca-acento)] px-4 text-xs font-semibold text-[var(--marca-oscuro)] hover:bg-[#c6f76a]" onClick={() => window.print()}>
             <Printer size={15} /> Imprimir / Guardar PDF
           </button>
         </div>
@@ -1366,7 +1366,7 @@ function ResultsPrintView({
         <article className="print-sheet mx-auto flex flex-col bg-white px-[0.6in] py-[0.55in] text-[#162523] shadow-2xl">
           <header className="flex items-start justify-between gap-6">
             <div className="flex items-start gap-3">
-              <CompanyLogo className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#183b36] text-lg font-black text-[#b8f34a]" />
+              <CompanyLogo className="grid size-14 shrink-0 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-lg font-black text-[var(--marca-acento)]" />
               <div>
                 <p className="text-[18px] font-bold leading-tight">{company.commercialName}</p>
                 <p className="mt-0.5 text-[9.5px] text-slate-500">{company.legalName}</p>
@@ -1374,12 +1374,12 @@ function ResultsPrintView({
               </div>
             </div>
             <div className="text-right">
-              <p className="text-[20px] font-bold tracking-[0.12em] text-[#2f7468]">ESTADO DE RESULTADOS</p>
+              <p className="text-[20px] font-bold tracking-[0.12em] text-[var(--marca)]">ESTADO DE RESULTADOS</p>
               <p className="text-[10px] font-semibold text-slate-500">Periodo: {periodLabel}</p>
               <p className="text-[10px] text-slate-500">Comparativo: {previousLabel}</p>
             </div>
           </header>
-          <div className="mt-5 h-[3px] rounded-full bg-[#2f7468]" />
+          <div className="mt-5 h-[3px] rounded-full bg-[var(--marca)]" />
           <section className="mt-5 grid grid-cols-4 gap-3 text-[10px]">
             {[
               ["Ventas totales", now.netSales],
@@ -1388,14 +1388,14 @@ function ResultsPrintView({
               ["Utilidad neta", now.net],
             ].map(([label, value]) => (
               <div key={label as string} className="rounded-lg border border-slate-200 p-3">
-                <p className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-[#2f7468]">{label as string}</p>
+                <p className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-[var(--marca)]">{label as string}</p>
                 <p className={`mt-1 text-[14px] font-bold ${(value as number) < 0 ? "text-[#c9664f]" : ""}`}>{money(value as number)}</p>
               </div>
             ))}
           </section>
           <table className="mt-5 w-full border-collapse text-[10px]">
             <thead>
-              <tr className="bg-[#183b36] text-left text-[8.5px] uppercase tracking-wider text-white">
+              <tr className="bg-[var(--marca-oscuro)] text-left text-[8.5px] uppercase tracking-wider text-white">
                 <th className="rounded-l-md px-2.5 py-2">Concepto</th>
                 <th className="px-2.5 py-2 text-right">Periodo</th>
                 <th className="px-2.5 py-2 text-right">% cobrado</th>
@@ -1404,7 +1404,7 @@ function ResultsPrintView({
             </thead>
             <tbody>
               {rows.map((row, index) => (
-                <tr key={row.label} className={row.final ? "bg-[#edf4f2] font-bold" : row.strong ? "bg-[#f6f8f7] font-bold" : ""}>
+                <tr key={row.label} className={row.final ? "bg-[var(--marca-suave)] font-bold" : row.strong ? "bg-[#f6f8f7] font-bold" : ""}>
                   <td className={`px-2.5 py-1.5 ${row.level ? "pl-6 text-slate-600" : ""}`}>{row.label}</td>
                   <td className={`px-2.5 py-1.5 text-right ${row.value < 0 && row.strong ? "text-[#c9664f]" : ""}`}>{money2(row.value)}</td>
                   <td className="px-2.5 py-1.5 text-right text-slate-500">{now.collected ? pct((row.value / now.collected) * 100) : "—"}</td>

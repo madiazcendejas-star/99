@@ -129,7 +129,7 @@ export function BanksPanel({
             { label: "Cobrado con tarjeta", value: cardGross, hint: `Comisiones ${money(cardFees)} · neto ${money(cardGross - cardFees)}`, icon: CreditCard },
           ].map(({ label, value, hint, icon: Icon }) => (
             <div key={label} className="rounded-xl bg-[#f6f8f7] p-4">
-              <Icon size={16} className="text-[#2f7468]" />
+              <Icon size={16} className="text-[var(--marca)]" />
               <p className="mt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{label}</p>
               <p className="mt-0.5 text-lg font-bold">{money(value)}</p>
               <p className="text-[10px] text-slate-400">{hint}</p>
@@ -146,7 +146,7 @@ export function BanksPanel({
           const diff = real === undefined || real === "" ? undefined : round(Number(real) - confirmed);
           return (
             <section key={acc.id} className="panel overflow-hidden">
-              <div className="flex items-start justify-between bg-[#183b36] p-5 text-white">
+              <div className="flex items-start justify-between bg-[var(--marca-oscuro)] p-5 text-white">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/50">
                     {acc.bank} ···{acc.last4}
@@ -155,7 +155,7 @@ export function BanksPanel({
                   <p className="mt-2 text-2xl font-bold">{money(confirmed)}</p>
                   <p className="text-[10px] text-white/60">Saldo confirmado · con pendientes {money(books)}</p>
                 </div>
-                <Landmark size={26} className="text-[#b8f34a]" />
+                <Landmark size={26} className="text-[var(--marca-acento)]" />
               </div>
               <div className="flex flex-wrap items-center gap-3 p-4 text-xs">
                 <label className="flex items-center gap-2 font-semibold text-slate-600">
@@ -166,7 +166,7 @@ export function BanksPanel({
                       type="number"
                       value={real ?? ""}
                       onChange={(e) => setReconcile((r) => ({ ...r, [acc.id]: e.target.value }))}
-                      className="h-9 w-36 rounded-lg border border-slate-200 pl-6 pr-2 text-right font-semibold outline-none focus:border-[#2f7468]"
+                      className="h-9 w-36 rounded-lg border border-slate-200 pl-6 pr-2 text-right font-semibold outline-none focus:border-[var(--marca)]"
                       placeholder="Cotejar"
                       aria-label={`Saldo real ${acc.bank}`}
                     />
@@ -435,7 +435,7 @@ function ManualModal({ accounts, onClose, onSave }: { accounts: BankAccount[]; o
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-2">
           {(["Otro ingreso", "Otro egreso"] as const).map((k) => (
-            <button key={k} onClick={() => setKind(k)} className={`rounded-xl border px-3 py-2.5 text-xs font-semibold ${kind === k ? "border-[#2f7468] bg-[#edf4f2] text-[#285e56]" : "border-slate-200 text-slate-500"}`}>
+            <button key={k} onClick={() => setKind(k)} className={`rounded-xl border px-3 py-2.5 text-xs font-semibold ${kind === k ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[#285e56]" : "border-slate-200 text-slate-500"}`}>
               {k === "Otro ingreso" ? "Ingreso" : "Egreso"}
             </button>
           ))}
@@ -540,10 +540,10 @@ function ConfigModal({ accounts, terminals, onClose, onSave }: { accounts: BankA
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">%</span>
             </div>
             <label className="flex items-center gap-1 text-[10px] text-slate-500">
-              <input type="checkbox" checked={t.feeVat} onChange={(e) => setT(i, { feeVat: e.target.checked })} className="accent-[#2f7468]" /> + IVA
+              <input type="checkbox" checked={t.feeVat} onChange={(e) => setT(i, { feeVat: e.target.checked })} className="accent-[var(--marca)]" /> + IVA
             </label>
             <label className="flex items-center gap-1 text-[10px] text-slate-500">
-              <input type="radio" checked={t.isDefault} onChange={() => setTer((l) => l.map((x, j) => ({ ...x, isDefault: j === i })))} className="accent-[#2f7468]" /> Principal
+              <input type="radio" checked={t.isDefault} onChange={() => setTer((l) => l.map((x, j) => ({ ...x, isDefault: j === i })))} className="accent-[var(--marca)]" /> Principal
             </label>
             <button className="text-slate-300 hover:text-[#c9664f]" onClick={() => setTer((l) => l.filter((_, j) => j !== i))} aria-label="Quitar terminal">
               <Trash2 size={13} />

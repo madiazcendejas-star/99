@@ -76,7 +76,7 @@ export function DiscountControl({
     return (
       <button
         type="button"
-        className="flex items-center gap-1 text-[10px] font-semibold text-[#2f7468] hover:underline"
+        className="flex items-center gap-1 text-[10px] font-semibold text-[var(--marca)] hover:underline"
         onClick={() => setOpen(true)}
       >
         <BadgePercent size={compact ? 11 : 13} /> {compact ? "Descuento" : `Agregar ${label.toLowerCase()}`}
@@ -125,7 +125,7 @@ export function DiscountControl({
         value={value?.value ? String(value.value) : ""}
         onChange={(e) => setValue(e.target.value)}
         placeholder={type === "%" ? "0 %" : "$0.00"}
-        className={`h-7 rounded-lg border border-slate-200 bg-white px-2 text-right text-xs font-semibold outline-none focus:border-[#2f7468] ${compact ? "w-16" : "w-20"}`}
+        className={`h-7 rounded-lg border border-slate-200 bg-white px-2 text-right text-xs font-semibold outline-none focus:border-[var(--marca)] ${compact ? "w-16" : "w-20"}`}
         aria-label={label}
       />
       {amount > 0 && <span className="text-[10px] font-semibold text-[#c9664f]">−{money(amount)}</span>}

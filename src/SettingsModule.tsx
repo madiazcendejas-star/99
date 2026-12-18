@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { COLOR_99, TEMAS, aplicarTema, contraste, esHex, temaDe, temaGuardado } from "./tema";
+import { useEffect, useState } from "react";
 import { UbicacionInput } from "./Ubicacion";
 import { RolesSettings, type Role } from "./RolesModule";
 import { initialCompany, initialPolicies, initialsOf, type CompanyConfig, type Policies } from "./config";
@@ -235,12 +236,12 @@ export default function SettingsModule({
               key={name}
               onClick={() => setSection(name)}
               className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition ${
-                section === name ? "bg-[#edf4f2] text-[#285e56]" : "hover:bg-slate-50"
+                section === name ? "bg-[var(--marca-suave)] text-[#285e56]" : "hover:bg-slate-50"
               }`}
             >
               <span
                 className={`grid size-9 shrink-0 place-items-center rounded-xl ${
-                  section === name ? "bg-white text-[#2f7468]" : "bg-slate-100 text-slate-400"
+                  section === name ? "bg-white text-[var(--marca)]" : "bg-slate-100 text-slate-400"
                 }`}
               >
                 <Icon size={16} />
@@ -284,7 +285,7 @@ export default function SettingsModule({
               <div className="divide-y divide-slate-100">
                 {access.people.map((person) => (
                   <div key={person.id} className={`flex items-center gap-3 px-5 py-3 text-xs ${person.status !== "Activo" ? "opacity-50" : ""}`}>
-                    <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[10px] font-bold text-[#2f7468]">
+                    <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] text-[10px] font-bold text-[var(--marca)]">
                       {person.name
                         .split(" ")
                         .map((w) => w[0])
@@ -349,11 +350,11 @@ export default function SettingsModule({
       </div>
 
       {dirty && (
-        <div className="fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-2xl bg-[#183b36] px-4 py-3 text-xs text-white shadow-2xl">
-          <span className="size-2 rounded-full bg-[#b8f34a]" />
+        <div className="fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-2xl bg-[var(--marca-oscuro)] px-4 py-3 text-xs text-white shadow-2xl">
+          <span className="size-2 rounded-full bg-[var(--marca-acento)]" />
           <span className="hidden sm:inline">Tienes cambios sin guardar</span>
           <button
-            className="rounded-lg bg-white px-3 py-1.5 font-semibold text-[#183b36]"
+            className="rounded-lg bg-white px-3 py-1.5 font-semibold text-[var(--marca-oscuro)]"
             onClick={save}
           >
             Guardar
@@ -400,6 +401,55 @@ function SettingsCard({
   );
 }
 
+/** Color de la interfaz: combinaciones listas o un color propio, con vista previa en vivo */
+function ColorInterfaz({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+  const actual = esHex(value) ? value.toLowerCase() : COLOR_99;
+  const lista = TEMAS.find((t) => t.marca === actual);
+  // Vista previa mientras se elige; al salir sin guardar vuelve el color guardado
+  useEffect(() => () => aplicarTema(temaGuardado(), false), []);
+  const elegir = (hex: string) => {
+    onChange(hex === COLOR_99 ? "" : hex);
+    aplicarTema(hex, false);
+  };
+  const t = temaDe(actual);
+  return (
+    <div className="mb-5 rounded-2xl border border-slate-200 p-4">
+      <p className="text-sm font-semibold">Color de la interfaz</p>
+      <p className="mt-1 text-xs text-slate-400">Se aplica al menú, a los botones y a los acentos para todo tu equipo. Ves el cambio al momento; se queda al guardar.</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Color de la interfaz">
+        {TEMAS.map((tm) => {
+          const activo = tm.marca === actual;
+          return (
+            <button
+              key={tm.marca}
+              type="button"
+              role="radio"
+              aria-checked={activo}
+              title={tm.nombre}
+              onClick={() => elegir(tm.marca)}
+              className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${activo ? "border-slate-900 ring-2 ring-slate-900/10" : "border-slate-200"}`}
+            >
+              <span className="flex overflow-hidden rounded-md">
+                <span className="size-5" style={{ background: tm.oscuro }} />
+                <span className="size-5" style={{ background: tm.marca }} />
+                <span className="size-5" style={{ background: tm.acento }} />
+              </span>
+              {tm.nombre}
+            </button>
+          );
+        })}
+        <label className={`flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${!lista ? "border-slate-900 ring-2 ring-slate-900/10" : "border-slate-200"}`}>
+          <input type="color" value={actual} onChange={(e) => elegir(e.target.value.toLowerCase())} className="size-5 cursor-pointer rounded border-0 bg-transparent p-0" aria-label="Color propio" />
+          Color propio
+        </label>
+      </div>
+      {!lista && contraste(actual, "#ffffff") < 4.5 && (
+        <p className="mt-2 text-[11px] text-slate-500">Ese color es muy claro para leer texto blanco encima; se usa un tono un poco más oscuro ({t.marca}).</p>
+      )}
+    </div>
+  );
+}
+
 function CompanySettings({
   company,
   update,
@@ -430,7 +480,7 @@ function CompanySettings({
           {company.logo ? (
             <img src={company.logo} alt="Logotipo" className="size-20 shrink-0 rounded-2xl border border-slate-200 bg-white object-contain p-1" />
           ) : (
-            <span className="grid size-20 shrink-0 place-items-center rounded-2xl bg-[#183b36] text-xl font-black text-[#b8f34a]">{initialsOf(company.commercialName)}</span>
+            <span className="grid size-20 shrink-0 place-items-center rounded-2xl bg-[var(--marca-oscuro)] text-xl font-black text-[var(--marca-acento)]">{initialsOf(company.commercialName)}</span>
           )}
           <div>
             <p className="text-sm font-semibold">Logotipo de la empresa</p>
@@ -448,6 +498,7 @@ function CompanySettings({
             </div>
           </div>
         </div>
+        <ColorInterfaz value={company.colorMarca ?? ""} onChange={(v) => update("colorMarca", v)} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Nombre comercial" value={company.commercialName} onChange={(v) => update("commercialName", v)} />
           <TextField label="Razón social" value={company.legalName} onChange={(v) => update("legalName", v)} />
@@ -493,7 +544,7 @@ function CompanySettings({
             {company.logo ? (
               <img src={company.logo} alt="" className="size-11 rounded-lg bg-white object-contain" />
             ) : (
-              <span className="grid size-11 place-items-center rounded-lg bg-[#183b36] text-sm font-black text-[#b8f34a]">{initialsOf(company.commercialName)}</span>
+              <span className="grid size-11 place-items-center rounded-lg bg-[var(--marca-oscuro)] text-sm font-black text-[var(--marca-acento)]">{initialsOf(company.commercialName)}</span>
             )}
             <div>
               <p className="text-sm font-bold text-[#162523]">{company.commercialName || "Nombre comercial"}</p>
@@ -557,7 +608,7 @@ function PoliciesSettings({ values, update }: { values: Policies; update: <K ext
   return (
     <div className="space-y-5">
       <section className="flex items-start gap-3 rounded-xl border border-[#cfe3dd] bg-[#f3f8f6] p-4 text-xs text-slate-600">
-        <ClipboardList size={16} className="mt-0.5 shrink-0 text-[#2f7468]" />
+        <ClipboardList size={16} className="mt-0.5 shrink-0 text-[var(--marca)]" />
         <p>
           Estas reglas las aplica todo el sistema: punto de venta, apartados, pedidos especiales, devoluciones, kits, cotizaciones y los textos de los documentos impresos. Al guardar, los cambios aplican a las operaciones nuevas; las que ya existen conservan sus fechas.
         </p>
@@ -672,7 +723,7 @@ function PoliciesSettings({ values, update }: { values: Policies; update: <K ext
               <p className="text-xs font-semibold text-slate-600">Camionetas de reparto</p>
               <button
                 type="button"
-                className="text-xs font-semibold text-[#2f7468] hover:underline"
+                className="text-xs font-semibold text-[var(--marca)] hover:underline"
                 onClick={() =>
                   update("vehicles", [...(values.vehicles ?? []), { id: `veh-${Date.now()}`, name: "", plate: "", kmPerLiter: 8, fuel: "Magna", active: true }])
                 }
@@ -724,7 +775,7 @@ function PoliciesSettings({ values, update }: { values: Policies; update: <K ext
           <PolicyNumber label="Vigencia predeterminada" value={values.quoteValidityDays} onChange={(v) => update("quoteValidityDays", v)} suffix="días" min={1} max={90} />
         </div>
         <label className="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-xs text-slate-600">
-          <input type="checkbox" className="mt-0.5 size-4 accent-[#2f7468]" checked={Boolean(values.taxBreakdown)} onChange={(e) => update("taxBreakdown", e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 size-4 accent-[var(--marca)]" checked={Boolean(values.taxBreakdown)} onChange={(e) => update("taxBreakdown", e.target.checked)} />
           <span>
             <strong className="block text-slate-800">Mostrar el desglose de IVA en los documentos</strong>
             Cotizaciones, notas de venta y devoluciones. Si está apagado, el cliente solo ve el total con la leyenda "IVA incluido". Los precios siempre incluyen IVA.
@@ -765,7 +816,7 @@ function UsersSettings({
         <div className="divide-y divide-slate-100 rounded-xl border border-slate-100">
           {users.map((user) => (
             <div key={user.id} className="flex flex-wrap items-center gap-3 p-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#edf4f2] text-xs font-bold text-[#2f7468]">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--marca-suave)] text-xs font-bold text-[var(--marca)]">
                 {user.name
                   .split(" ")
                   .map((word) => word[0])
@@ -936,7 +987,7 @@ function PosSettings({
           <textarea
             value={values.ticketFooter}
             onChange={(e) => update("ticketFooter", e.target.value)}
-            className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]"
+            className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]"
           />
         </label>
         <button
@@ -1022,7 +1073,7 @@ function InventorySettings({
           {["Pieza", "Metro", "Tramo", "Rollo", "Caja", "Litro", "Kilogramo"].map((unit) => (
             <span
               key={unit}
-              className="rounded-xl border border-[#b8d0ca] bg-[#edf4f2] px-3 py-2 text-xs font-semibold text-[#2f7468]"
+              className="rounded-xl border border-[#b8d0ca] bg-[var(--marca-suave)] px-3 py-2 text-xs font-semibold text-[var(--marca)]"
             >
               {unit}
             </span>
@@ -1109,7 +1160,7 @@ function DocumentsSettings({
           <textarea
             value={values.legalTerms}
             onChange={(e) => update("legalTerms", e.target.value)}
-            className="min-h-24 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]"
+            className="min-h-24 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]"
           />
         </label>
       </SettingsCard>
@@ -1423,7 +1474,7 @@ function Toggle({
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? "bg-[#2f7468]" : "bg-slate-200"}`}
+        className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? "bg-[var(--marca)]" : "bg-slate-200"}`}
       >
         <span
           className={`absolute top-1 size-4 rounded-full bg-white shadow-sm transition-all ${checked ? "left-6" : "left-1"}`}
@@ -1454,7 +1505,7 @@ function ResourceCard({
 }) {
   const content = (
     <>
-      <span className="grid size-10 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+      <span className="grid size-10 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
         <Icon size={17} />
       </span>
       <span className="min-w-0 flex-1">

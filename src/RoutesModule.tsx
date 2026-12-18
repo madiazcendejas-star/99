@@ -542,7 +542,7 @@ export default function RoutesModule({
         <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <button
-              className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[#2f7468]"
+              className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[var(--marca)]"
               onClick={() => setView("list")}
             >
               <ArrowLeft size={15} /> Volver a rutas
@@ -562,7 +562,7 @@ export default function RoutesModule({
             {suggestions.length > 0 && (
               <section className="panel overflow-hidden">
                 <div className="flex items-start gap-3 border-b border-slate-100 bg-[#f2f8f6] p-5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-[#2f7468] shadow-sm">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-[var(--marca)] shadow-sm">
                     <Sparkles size={17} />
                   </span>
                   <div>
@@ -589,13 +589,13 @@ export default function RoutesModule({
                           if (!active) setDateISO(suggestion.date);
                         }}
                         className={`rounded-2xl border p-4 text-left transition ${
-                          active ? "border-[#2f7468] bg-[#edf4f2]" : "border-slate-200 hover:border-[#82aaa2]"
+                          active ? "border-[var(--marca)] bg-[var(--marca-suave)]" : "border-slate-200 hover:border-[#82aaa2]"
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <span
                             className={`grid size-9 place-items-center rounded-xl ${
-                              foranea ? "bg-[#fff6df] text-[#9a6b18]" : "bg-white text-[#2f7468]"
+                              foranea ? "bg-[#fff6df] text-[#9a6b18]" : "bg-white text-[var(--marca)]"
                             }`}
                           >
                             {foranea ? <Truck size={16} /> : <Navigation size={16} />}
@@ -627,7 +627,7 @@ export default function RoutesModule({
                           {!noGeo && <span>~{suggestion.plan.km} km</span>}
                           {!noGeo && <span>~{hours(suggestion.plan.minutes)}</span>}
                         </p>
-                        <p className="mt-2 flex items-start gap-1 text-[10px] font-semibold text-[#2f7468]">
+                        <p className="mt-2 flex items-start gap-1 text-[10px] font-semibold text-[var(--marca)]">
                           <Lightbulb size={12} className="mt-px shrink-0" />
                           {foranea
                             ? `A ${Math.round(distance(WAREHOUSE, destinations[suggestion.orders[0].customer]))} km del almacén: no combinar con entregas locales.`
@@ -666,7 +666,7 @@ export default function RoutesModule({
                     >
                       <span
                         className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border ${
-                          selected ? "border-[#2f7468] bg-[#2f7468] text-white" : "border-slate-200 text-transparent"
+                          selected ? "border-[var(--marca)] bg-[var(--marca)] text-white" : "border-slate-200 text-transparent"
                         }`}
                       >
                         <Check size={13} />
@@ -698,7 +698,7 @@ export default function RoutesModule({
                       </div>
                       <span
                         className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
-                          geo?.zone === "Foránea" ? "bg-[#fff6df] text-[#9a6b18]" : "bg-[#edf4f2] text-[#2f7468]"
+                          geo?.zone === "Foránea" ? "bg-[#fff6df] text-[#9a6b18]" : "bg-[var(--marca-suave)] text-[var(--marca)]"
                         }`}
                       >
                         {geo?.zone || "Sin zona"}
@@ -811,7 +811,7 @@ export default function RoutesModule({
                 <ol className="space-y-2 px-5 pb-4">
                   {plan.sequence.map((order, index) => (
                     <li key={order.id} className="flex items-center gap-2.5 text-xs">
-                      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#2f7468] text-[9px] font-bold text-white">
+                      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[var(--marca)] text-[9px] font-bold text-white">
                         {index + 1}
                       </span>
                       <span className="min-w-0 flex-1 truncate font-semibold">{order.customer}</span>
@@ -898,7 +898,7 @@ export default function RoutesModule({
                   <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]"
+                    className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]"
                     placeholder={extraordinary ? "Motivo de la ruta extraordinaria e indicaciones..." : "Indicaciones de entrega..."}
                   />
                 </label>
@@ -1031,7 +1031,7 @@ export default function RoutesModule({
                 className="flex w-full items-center gap-4 p-5 text-left transition hover:bg-[#fafcfb]"
                 onClick={() => setSelectedRouteId(route.id)}
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                   <Truck size={19} />
                 </span>
                 <div className="w-52 min-w-0">
@@ -1061,7 +1061,7 @@ export default function RoutesModule({
                     <span>{progress}%</span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full bg-[#2f7468]" style={{ width: `${progress}%` }} />
+                    <div className="h-full rounded-full bg-[var(--marca)]" style={{ width: `${progress}%` }} />
                   </div>
                 </div>
                 <div className="w-28 text-right">
@@ -1338,7 +1338,7 @@ function RouteSheet({
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <button
-            className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[#2f7468]"
+            className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[var(--marca)]"
             onClick={onBack}
           >
             <ArrowLeft size={15} /> Volver a rutas
@@ -1397,7 +1397,7 @@ function RouteSheet({
       )}
       {route.status === "Programada" && (
         <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-          <Clock3 size={15} className="text-[#2f7468]" />
+          <Clock3 size={15} className="text-[var(--marca)]" />
           Imprime la hoja para el chofer y presiona <strong className="text-slate-700">Iniciar ruta</strong> al salir del
           almacén para registrar entregas, cobros y gastos.
         </div>
@@ -1423,10 +1423,10 @@ function RouteSheet({
                     <span
                       className={`grid size-9 shrink-0 place-items-center rounded-xl text-sm font-semibold ${
                         stop.status === "Entregada"
-                          ? "bg-[#2f7468] text-white"
+                          ? "bg-[var(--marca)] text-white"
                           : stop.status === "No entregada"
                             ? "bg-[#fff0eb] text-[#c9664f]"
-                            : "bg-[#edf4f2] text-[#2f7468]"
+                            : "bg-[var(--marca-suave)] text-[var(--marca)]"
                       }`}
                     >
                       {stop.status === "Entregada" ? <Check size={16} /> : stop.status === "No entregada" ? <X size={16} /> : stop.sequence}
@@ -1451,7 +1451,7 @@ function RouteSheet({
                       </div>
                     </div>
                     <p className="mt-3 flex items-start gap-2 text-xs text-slate-500">
-                      <MapPin size={14} className="mt-0.5 shrink-0 text-[#2f7468]" />
+                      <MapPin size={14} className="mt-0.5 shrink-0 text-[var(--marca)]" />
                       {stop.address}
                       {stop.city ? `, ${stop.city}` : ""}
                     </p>
@@ -1489,7 +1489,7 @@ function RouteSheet({
                         {stop.status === "Pendiente" ? (
                           <>
                             <button
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2f7468] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#285f56]"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--marca)] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#285f56]"
                               onClick={() => setDeliverStop(stop.orderId)}
                             >
                               <HandCoins size={13} /> Registrar entrega
@@ -1505,14 +1505,14 @@ function RouteSheet({
                           <>
                             {stop.status === "No entregada" && (
                               <button
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2f7468] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#285f56]"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--marca)] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#285f56]"
                                 onClick={() => reprogramarAhora(stop)}
                               >
                                 <RotateCcw size={13} /> Reprogramar en otra ruta
                               </button>
                             )}
                             <button
-                              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-[#2f7468]"
+                              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-[var(--marca)]"
                               onClick={() => undo(stop)}
                             >
                               <Undo2 size={13} /> Deshacer
@@ -1529,9 +1529,9 @@ function RouteSheet({
         </section>
 
         <div className="space-y-5">
-          <section className="rounded-2xl bg-[#183b36] p-5 text-white shadow-[0_15px_40px_rgba(20,55,49,0.14)]">
+          <section className="rounded-2xl bg-[var(--marca-oscuro)] p-5 text-white shadow-[0_15px_40px_rgba(20,55,49,0.14)]">
             <div className="flex items-center justify-between">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#b8f34a]">Liquidación del chofer</p>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--marca-acento)]">Liquidación del chofer</p>
               <Calculator size={16} className="text-white/40" />
             </div>
             <dl className="mt-4 space-y-2 text-xs">
@@ -1549,7 +1549,7 @@ function RouteSheet({
               </div>
               <div className="flex items-end justify-between border-t border-white/15 pt-3">
                 <dt className="font-semibold">Debe entregar</dt>
-                <dd className="text-2xl font-semibold tracking-tight text-[#b8f34a]">{money(totals.mustDeliver)}</dd>
+                <dd className="text-2xl font-semibold tracking-tight text-[var(--marca-acento)]">{money(totals.mustDeliver)}</dd>
               </div>
             </dl>
             <div className="mt-3 space-y-1 text-[10px] text-white/45">
@@ -1574,7 +1574,7 @@ function RouteSheet({
                   onChange={(e) =>
                     onUpdate({ ...route, cashReturned: e.target.value === "" ? undefined : Number(e.target.value) })
                   }
-                  className="h-10 w-full rounded-xl border border-white/15 bg-white/10 pl-7 pr-3 text-sm font-semibold text-white outline-none placeholder:text-white/30 focus:border-[#b8f34a] disabled:opacity-70"
+                  className="h-10 w-full rounded-xl border border-white/15 bg-white/10 pl-7 pr-3 text-sm font-semibold text-white outline-none placeholder:text-white/30 focus:border-[var(--marca-acento)] disabled:opacity-70"
                   placeholder={totals.mustDeliver.toFixed(2)}
                 />
               </div>
@@ -1583,7 +1583,7 @@ function RouteSheet({
               <p
                 className={`mt-3 rounded-lg px-3 py-2 text-xs font-semibold ${
                   Math.abs(totals.difference) < 0.5
-                    ? "bg-[#b8f34a]/15 text-[#b8f34a]"
+                    ? "bg-[var(--marca-acento)]/15 text-[var(--marca-acento)]"
                     : totals.difference < 0
                       ? "bg-[#e5785f]/20 text-[#ffb3a1]"
                       : "bg-white/10 text-white"
@@ -1608,7 +1608,7 @@ function RouteSheet({
             <div className="mt-3 space-y-2">
               {route.expenses.map((item) => (
                 <div key={item.id} className="flex items-center gap-2.5 rounded-xl border border-slate-100 px-3 py-2">
-                  <Receipt size={14} className={item.receipt ? "text-[#2f7468]" : "text-slate-300"} />
+                  <Receipt size={14} className={item.receipt ? "text-[var(--marca)]" : "text-slate-300"} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold">{item.concept}</p>
                     <p className="text-[9px] text-slate-400">{item.receipt ? "Con comprobante" : "Sin comprobante"}</p>
@@ -1655,12 +1655,12 @@ function RouteSheet({
                       type="checkbox"
                       checked={expense.receipt}
                       onChange={(e) => setExpense({ ...expense, receipt: e.target.checked })}
-                      className="accent-[#2f7468]"
+                      className="accent-[var(--marca)]"
                     />
                     Tiene comprobante
                   </label>
                   <button
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#2f7468] px-3 py-1.5 text-[11px] font-semibold text-white disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--marca)] px-3 py-1.5 text-[11px] font-semibold text-white disabled:opacity-40"
                     disabled={!Number(expense.amount)}
                     onClick={addExpense}
                   >
@@ -1807,8 +1807,8 @@ function DeliveryModal({
             El chofer está cobrando menos de lo que indica la nota. Indica el motivo; los {money(short)} quedarán pendientes de cobro en la venta.
           </p>
           {shortReasons.map((item) => (
-            <label key={item} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-xs ${reason === item ? "border-[#2f7468] bg-[#f2f8f6]" : "border-slate-200"}`}>
-              <input type="radio" checked={reason === item} onChange={() => setReason(item)} className="accent-[#2f7468]" />
+            <label key={item} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-xs ${reason === item ? "border-[var(--marca)] bg-[#f2f8f6]" : "border-slate-200"}`}>
+              <input type="radio" checked={reason === item} onChange={() => setReason(item)} className="accent-[var(--marca)]" />
               {item}
             </label>
           ))}
@@ -1864,7 +1864,7 @@ function DeliveryModal({
                 <dd>−{money(sale!.returnedAmount!)}</dd>
               </div>
             )}
-            <div className="flex justify-between text-sm font-bold text-[#183b36]">
+            <div className="flex justify-between text-sm font-bold text-[var(--marca-oscuro)]">
               <dt>Debe cobrar el chofer</dt>
               <dd>{money(due)}</dd>
             </div>
@@ -1882,7 +1882,7 @@ function DeliveryModal({
                   else if (!Number(collected)) setCollected(String(due));
                 }}
                 className={`rounded-xl border px-3 py-2.5 text-[11px] font-semibold ${
-                  method === item ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500"
+                  method === item ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500"
                 }`}
               >
                 {item}
@@ -1939,8 +1939,8 @@ function FailModal({ stop, onClose, onConfirm }: { stop: RouteStop; onClose: () 
     >
       <div className="space-y-2">
         {failReasons.map((item) => (
-          <label key={item} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-xs ${reason === item ? "border-[#2f7468] bg-[#f2f8f6]" : "border-slate-200"}`}>
-            <input type="radio" checked={reason === item} onChange={() => setReason(item)} className="accent-[#2f7468]" />
+          <label key={item} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-xs ${reason === item ? "border-[var(--marca)] bg-[#f2f8f6]" : "border-slate-200"}`}>
+            <input type="radio" checked={reason === item} onChange={() => setReason(item)} className="accent-[var(--marca)]" />
             {item}
           </label>
         ))}
@@ -2015,7 +2015,7 @@ function CloseRouteModal({
                     <button
                       onClick={() => set({ action: "Reprogramar" })}
                       className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-[11px] font-semibold ${
-                        decision.action === "Reprogramar" ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500"
+                        decision.action === "Reprogramar" ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500"
                       }`}
                     >
                       <RotateCcw size={13} /> Reprogramar entrega

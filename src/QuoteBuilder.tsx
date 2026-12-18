@@ -325,7 +325,7 @@ export default function QuoteBuilder({
         </button>
         <div>
           <div className="flex items-center gap-2">
-            <span className="grid size-7 place-items-center rounded-lg bg-[#183b36] text-[9px] font-black text-[#b8f34a]">
+            <span className="grid size-7 place-items-center rounded-lg bg-[var(--marca-oscuro)] text-[9px] font-black text-[var(--marca-acento)]">
               99
             </span>
             <h1 className="text-lg font-semibold">{editing ? `Editar cotización ${editing.id}` : template ? `Nueva cotización · copia de ${template.id}` : "Nueva cotización"}</h1>
@@ -356,7 +356,7 @@ export default function QuoteBuilder({
         <div className="min-w-0 space-y-5">
           <section className="panel relative z-20 p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                 <UserRound size={18} />
               </span>
               <div className="min-w-0 flex-1">
@@ -372,7 +372,7 @@ export default function QuoteBuilder({
 
                 {selectedCustomer ? (
                   <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#c9ddd8] bg-[#f2f8f6] p-4 sm:flex-row sm:items-center">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-xs font-bold text-[#2f7468]">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-xs font-bold text-[var(--marca)]">
                       {selectedCustomer.businessName.slice(0, 2).toUpperCase()}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -388,7 +388,7 @@ export default function QuoteBuilder({
                         <p className="text-[9px] uppercase tracking-wider text-slate-400">
                           Lista aplicada
                         </p>
-                        <p className="mt-1 text-xs font-semibold text-[#2f7468]">
+                        <p className="mt-1 text-xs font-semibold text-[var(--marca)]">
                           {priceList}
                         </p>
                       </div>
@@ -437,7 +437,7 @@ export default function QuoteBuilder({
                           className="flex w-full items-center gap-3 rounded-lg p-3 text-left hover:bg-slate-50"
                           onClick={() => chooseCustomer(customer)}
                         >
-                          <span className="grid size-9 place-items-center rounded-lg bg-[#edf4f2] text-[10px] font-bold text-[#2f7468]">
+                          <span className="grid size-9 place-items-center rounded-lg bg-[var(--marca-suave)] text-[10px] font-bold text-[var(--marca)]">
                             {customer.businessName.slice(0, 2).toUpperCase()}
                           </span>
                           <span className="min-w-0 flex-1">
@@ -481,19 +481,19 @@ export default function QuoteBuilder({
                     Busca por descripción, categoría, marca o SKU.
                   </p>
                 </div>
-                <span className="rounded-lg bg-[#edf4f2] px-3 py-2 text-[10px] font-semibold text-[#2f7468]">
+                <span className="rounded-lg bg-[var(--marca-suave)] px-3 py-2 text-[10px] font-semibold text-[var(--marca)]">
                   Precios: {priceList}
                 </span>
               </div>
               <div className="relative mt-4">
                 <Search
                   size={17}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-[#2f7468]"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--marca)]"
                 />
                 <input
                   value={productQuery}
                   onChange={(event) => setProductQuery(event.target.value)}
-                  className="h-12 w-full rounded-xl border border-slate-200 bg-[#fafcfb] pl-11 pr-4 text-xs outline-none focus:border-[#2f7468] focus:ring-4 focus:ring-[#2f7468]/10"
+                  className="h-12 w-full rounded-xl border border-slate-200 bg-[#fafcfb] pl-11 pr-4 text-xs outline-none focus:border-[var(--marca)] focus:ring-4 focus:ring-[var(--marca)]/10"
                   placeholder="Ej. tubo PVC, CPVC, PVC-TUB-100..."
                 />
               </div>
@@ -503,7 +503,7 @@ export default function QuoteBuilder({
                     key={item}
                     onClick={() => setCategory(item)}
                     className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-semibold ${
-                      category === item ? "bg-[#2f7468] text-white" : "bg-slate-100 text-slate-500"
+                      category === item ? "bg-[var(--marca)] text-white" : "bg-slate-100 text-slate-500"
                     }`}
                   >
                     {item}
@@ -524,11 +524,11 @@ export default function QuoteBuilder({
                     className="group rounded-xl border border-slate-200 p-4 text-left transition hover:-translate-y-0.5 hover:border-[#82aaa2] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                      <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                         <PackagePlus size={16} />
                       </span>
                       {inCart && (
-                        <span className="grid size-6 place-items-center rounded-full bg-[#2f7468] text-[9px] font-bold text-white">
+                        <span className="grid size-6 place-items-center rounded-full bg-[var(--marca)] text-[9px] font-bold text-white">
                           {inCart.quantity}
                         </span>
                       )}

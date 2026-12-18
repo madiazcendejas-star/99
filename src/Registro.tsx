@@ -48,7 +48,7 @@ function Marco({ children, pie }: { children: React.ReactNode; pie?: React.React
     <div className="flex min-h-screen items-center justify-center bg-[#f4f7f6] p-4 py-10">
       <div className="w-full max-w-[480px]">
         <div className="mb-6 flex flex-col items-center text-center">
-          <span className="grid size-14 place-items-center rounded-2xl bg-[#183b36] text-lg font-black text-[#b8f34a]">99</span>
+          <span className="grid size-14 place-items-center rounded-2xl bg-[var(--marca-oscuro)] text-lg font-black text-[var(--marca-acento)]">99</span>
           <h1 className="mt-3 text-xl font-semibold text-[#162523]">99 ERP</h1>
           <p className="text-xs text-slate-400">El sistema para ferreterías y materiales</p>
         </div>
@@ -121,7 +121,7 @@ const legales = (
   <>
     Acepto los{" "}
     {SITIO_99 ? (
-      <a href={`${SITIO_99}/terminos`} target="_blank" rel="noreferrer" className="font-semibold text-[#2f7468]">
+      <a href={`${SITIO_99}/terminos`} target="_blank" rel="noreferrer" className="font-semibold text-[var(--marca)]">
         términos del servicio
       </a>
     ) : (
@@ -129,7 +129,7 @@ const legales = (
     )}{" "}
     y el{" "}
     {SITIO_99 ? (
-      <a href={`${SITIO_99}/privacidad`} target="_blank" rel="noreferrer" className="font-semibold text-[#2f7468]">
+      <a href={`${SITIO_99}/privacidad`} target="_blank" rel="noreferrer" className="font-semibold text-[var(--marca)]">
         aviso de privacidad
       </a>
     ) : (
@@ -184,7 +184,7 @@ export function RegistroCuenta({
       pie={
         <p className="mt-4 text-center text-[11px] text-slate-500">
           ¿Ya tienes cuenta?{" "}
-          <button className="font-semibold text-[#2f7468]" onClick={onEntrar}>
+          <button className="font-semibold text-[var(--marca)]" onClick={onEntrar}>
             Entra aquí
           </button>
         </p>
@@ -214,7 +214,7 @@ export function RegistroCuenta({
           </label>
         </div>
         <label className="flex items-start gap-2 text-[11px] text-slate-500">
-          <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} className="mt-0.5 accent-[#2f7468]" />
+          <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} className="mt-0.5 accent-[var(--marca)]" />
           <span>{legales}</span>
         </label>
         <p className="min-h-4 text-[11px] font-semibold text-[#c9664f]">{error}</p>
@@ -256,7 +256,7 @@ export function CrearEmpresa({
       pie={
         <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-slate-500">
           {ayuda && (
-            <a href={ayuda} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#2f7468]">
+            <a href={ayuda} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-[var(--marca)]">
               <MessageCircle size={13} /> Pedir ayuda
             </a>
           )}
@@ -267,7 +267,7 @@ export function CrearEmpresa({
       }
     >
       <p className="flex items-center gap-2 text-sm font-semibold text-[#162523]">
-        <Building2 size={16} className="text-[#2f7468]" /> Crea tu empresa
+        <Building2 size={16} className="text-[var(--marca)]" /> Crea tu empresa
       </p>
       <p className="mt-1 text-xs text-slate-500">
         Entraste como <strong>{correo}</strong>. Si trabajas en un negocio que ya usa 99 ERP, no crees otra empresa: pide a tu administrador que te registre con este correo en Colaboradores.

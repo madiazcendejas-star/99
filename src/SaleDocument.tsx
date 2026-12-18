@@ -37,7 +37,7 @@ export default function SalePrintView({
 
   return (
     <div className="print-overlay fixed inset-0 z-[70] overflow-y-auto bg-[#2b3633]/80 backdrop-blur-sm">
-      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[#183b36] px-6 py-3 text-white">
+      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[var(--marca-oscuro)] px-6 py-3 text-white">
         <div>
           <p className="text-sm font-semibold">Vista de impresión · Venta {sale.id}</p>
           <p className="text-[10px] text-white/50">Tamaño carta (8.5 × 11 in) · listo para imprimir o guardar como PDF</p>
@@ -50,7 +50,7 @@ export default function SalePrintView({
             <X size={15} /> Cerrar
           </button>
           <button
-            className="flex min-h-10 items-center gap-2 rounded-xl bg-[#b8f34a] px-4 text-xs font-semibold text-[#183b36] hover:bg-[#c6f76a]"
+            className="flex min-h-10 items-center gap-2 rounded-xl bg-[var(--marca-acento)] px-4 text-xs font-semibold text-[var(--marca-oscuro)] hover:bg-[#c6f76a]"
             onClick={() => window.print()}
           >
             <Printer size={15} /> Imprimir / Guardar PDF
@@ -67,7 +67,7 @@ export default function SalePrintView({
           )}
           <header className="flex items-start justify-between gap-6">
             <div className="flex items-start gap-3">
-              <CompanyLogo className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#183b36] text-lg font-black text-[#b8f34a]" />
+              <CompanyLogo className="grid size-14 shrink-0 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-lg font-black text-[var(--marca-acento)]" />
               <div>
                 <p className="text-[18px] font-bold leading-tight">{company.commercialName}</p>
                 <p className="mt-0.5 text-[9.5px] text-slate-500">{company.legalName}</p>
@@ -79,7 +79,7 @@ export default function SalePrintView({
               </div>
             </div>
             <div className="text-right">
-              <p className="text-[20px] font-bold tracking-[0.16em] text-[#2f7468]">NOTA DE VENTA</p>
+              <p className="text-[20px] font-bold tracking-[0.16em] text-[var(--marca)]">NOTA DE VENTA</p>
               <table className="ml-auto mt-2 text-[10px]">
                 <tbody>
                   {[
@@ -98,11 +98,11 @@ export default function SalePrintView({
             </div>
           </header>
 
-          <div className="mt-5 h-[3px] rounded-full bg-[#2f7468]" />
+          <div className="mt-5 h-[3px] rounded-full bg-[var(--marca)]" />
 
           <section className="mt-5 grid grid-cols-[1.4fr_1fr] gap-4 text-[10px]">
             <div className="rounded-lg border border-slate-200 p-3.5">
-              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Cliente</p>
+              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Cliente</p>
               <p className="mt-1.5 text-[12px] font-bold">{sale.client}</p>
               {customer ? (
                 <div className="mt-1 space-y-0.5 text-slate-500">
@@ -123,7 +123,7 @@ export default function SalePrintView({
               )}
             </div>
             <div className="rounded-lg border border-slate-200 p-3.5">
-              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Estado</p>
+              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Estado</p>
               <dl className="mt-1.5 space-y-1">
                 <div className="flex justify-between gap-3">
                   <dt className="text-slate-500">Pago</dt>
@@ -155,7 +155,7 @@ export default function SalePrintView({
 
           <table className="mt-5 w-full border-collapse text-[10px]">
             <thead>
-              <tr className="bg-[#183b36] text-left text-[8.5px] uppercase tracking-wider text-white">
+              <tr className="bg-[var(--marca-oscuro)] text-left text-[8.5px] uppercase tracking-wider text-white">
                 <th className="rounded-l-md px-2.5 py-2 text-center">#</th>
                 <th className="px-2.5 py-2">Código</th>
                 <th className="px-2.5 py-2">Descripción</th>
@@ -202,7 +202,7 @@ export default function SalePrintView({
                 <p className="mt-1 font-semibold leading-relaxed">({amountInWords(total)})</p>
               </div>
               <div className="rounded-lg border border-slate-200 p-3 text-[9.5px]">
-                <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Pagos recibidos</p>
+                <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Pagos recibidos</p>
                 {received.length ? (
                   <table className="mt-1.5 w-full">
                     <tbody>
@@ -256,7 +256,7 @@ export default function SalePrintView({
                     </tr>
                   </>
                 )}
-                <tr className="bg-[#edf4f2] text-[13px] font-bold text-[#183b36]">
+                <tr className="bg-[var(--marca-suave)] text-[13px] font-bold text-[var(--marca-oscuro)]">
                   <td className="rounded-l-md px-2 py-2">{policies.taxBreakdown ? "Total" : "Total (IVA incluido)"}</td>
                   <td className="rounded-r-md px-2 py-2 text-right">{money(total)}</td>
                 </tr>

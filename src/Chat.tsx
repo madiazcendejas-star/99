@@ -227,7 +227,7 @@ export function ChatTarjeta({ chat }: { chat: ChatEstado }) {
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#b8f34a]">Chat interno</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--marca-acento)]">Chat interno</p>
             {chat.totalNoLeidos > 0 && (
               <span className="grid min-w-4 place-items-center rounded-full bg-[#e5785f] px-1 text-[8px] font-bold text-white">{chat.totalNoLeidos}</span>
             )}
@@ -241,7 +241,7 @@ export function ChatTarjeta({ chat }: { chat: ChatEstado }) {
       <div className="mt-5 space-y-3">
         {recientes.map((m) => (
           <button key={m.id} className="flex w-full gap-3 rounded-xl p-1 text-left transition hover:bg-white/5" onClick={() => chat.abrir(m.canal)}>
-            <span className={`grid size-8 shrink-0 place-items-center rounded-lg text-[10px] font-bold ${m.autorId === chat.yo.id ? "bg-[#b8f34a] text-[#183b36]" : "bg-white/10 text-white"}`}>
+            <span className={`grid size-8 shrink-0 place-items-center rounded-lg text-[10px] font-bold ${m.autorId === chat.yo.id ? "bg-[var(--marca-acento)] text-[var(--marca-oscuro)]" : "bg-white/10 text-white"}`}>
               {iniciales(m.autor)}
             </span>
             <span className="min-w-0 flex-1">
@@ -263,7 +263,7 @@ export function ChatTarjeta({ chat }: { chat: ChatEstado }) {
         onClick={() => chat.abrir()}
       >
         <span className="flex items-center gap-2">
-          <MessageCircle size={15} className="text-[#b8f34a]" />
+          <MessageCircle size={15} className="text-[var(--marca-acento)]" />
           Abrir conversaciones
         </span>
         <ChevronRight size={14} className="text-white/40" />
@@ -323,7 +323,7 @@ export function ChatPanel({ chat }: { chat: ChatEstado }) {
         className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left ${activo ? "bg-white text-[#285e56] shadow-sm" : "text-slate-500 hover:bg-white/70"}`}
         onClick={() => chat.elegir(c.id)}
       >
-        <span className={`grid size-8 shrink-0 place-items-center rounded-lg text-[9px] font-bold ${activo ? "bg-[#edf4f2] text-[#2f7468]" : "bg-slate-200/60 text-slate-500"}`}>
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg text-[9px] font-bold ${activo ? "bg-[var(--marca-suave)] text-[var(--marca)]" : "bg-slate-200/60 text-slate-500"}`}>
           {c.directo ? iniciales(c.nombre) : <Users size={14} />}
         </span>
         <span className="min-w-0 flex-1">
@@ -341,7 +341,7 @@ export function ChatPanel({ chat }: { chat: ChatEstado }) {
         <aside className="hidden min-h-0 border-r border-slate-200 bg-[#f7f9f8] md:flex md:flex-col">
           <div className="border-b border-slate-200 p-5">
             <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-[#183b36] text-[10px] font-black text-[#b8f34a]">99</span>
+              <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-[10px] font-black text-[var(--marca-acento)]">99</span>
               <div>
                 <p className="text-sm font-semibold">Chat de equipo</p>
                 <p className="mt-0.5 text-[9px] text-slate-400">{chat.yo.name}</p>
@@ -359,7 +359,7 @@ export function ChatPanel({ chat }: { chat: ChatEstado }) {
 
         <div className="flex min-h-0 min-w-0 flex-col">
           <header className="flex h-[70px] items-center gap-3 border-b border-slate-200 px-4 sm:px-5">
-            <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">{actual.directo ? <UserRound size={16} /> : <Users size={16} />}</span>
+            <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">{actual.directo ? <UserRound size={16} /> : <Users size={16} />}</span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{actual.nombre}</p>
               <p className="mt-0.5 text-[9px] text-slate-400">{actual.directo ? `Mensaje directo · ${actual.detalle}` : actual.detalle}</p>
@@ -402,7 +402,7 @@ export function ChatPanel({ chat }: { chat: ChatEstado }) {
                 <div key={m.id}>
                   {nuevoDia && <p className="mb-4 text-center text-[9px] font-semibold uppercase tracking-wider text-slate-300">{dia(m.fechaISO)}</p>}
                   <div className={`flex gap-2.5 ${mio ? "flex-row-reverse" : ""}`}>
-                    <span className={`grid size-8 shrink-0 place-items-center rounded-lg text-[9px] font-bold ${mio ? "bg-[#b8f34a] text-[#183b36]" : "bg-[#dce8e5] text-[#285e56]"}`}>
+                    <span className={`grid size-8 shrink-0 place-items-center rounded-lg text-[9px] font-bold ${mio ? "bg-[var(--marca-acento)] text-[var(--marca-oscuro)]" : "bg-[#dce8e5] text-[#285e56]"}`}>
                       {iniciales(m.autor)}
                     </span>
                     <div className={`max-w-[78%] ${mio ? "text-right" : ""}`}>
@@ -412,7 +412,7 @@ export function ChatPanel({ chat }: { chat: ChatEstado }) {
                       </p>
                       <p
                         className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-left text-xs leading-relaxed ${
-                          mio ? "rounded-tr-sm bg-[#2f7468] text-white" : "rounded-tl-sm border border-slate-100 bg-white text-slate-600 shadow-sm"
+                          mio ? "rounded-tr-sm bg-[var(--marca)] text-white" : "rounded-tl-sm border border-slate-100 bg-white text-slate-600 shadow-sm"
                         } ${m.estado === "error" ? "opacity-60" : ""}`}
                       >
                         {m.texto}
@@ -436,7 +436,7 @@ export function ChatPanel({ chat }: { chat: ChatEstado }) {
             <input
               value={borrador}
               onChange={(e) => setBorrador(e.target.value)}
-              className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs outline-none focus:border-[#2f7468]"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs outline-none focus:border-[var(--marca)]"
               placeholder={actual.directo ? `Mensaje para ${actual.nombre}...` : `Escribe en ${actual.nombre}...`}
               aria-label="Mensaje"
               autoFocus
@@ -444,7 +444,7 @@ export function ChatPanel({ chat }: { chat: ChatEstado }) {
             <button
               type="submit"
               disabled={!borrador.trim()}
-              className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#2f7468] text-white transition hover:bg-[#285f56] disabled:opacity-40"
+              className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--marca)] text-white transition hover:bg-[#285f56] disabled:opacity-40"
               aria-label="Enviar mensaje"
             >
               <Send size={17} />

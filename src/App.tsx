@@ -70,6 +70,7 @@ import { prepararFolios } from "./folios";
 import { select as dbSelect } from "./supabase";
 import * as db from "./guardar";
 import { costoConIva, listForCustomer, listName, priceFor, pricesOf } from "./pricing";
+import { aplicarTema } from "./tema";
 import { applyConfig, company, initialCompany, initialPolicies, policies, type CompanyConfig, type Policies } from "./config";
 import OrdersModule, {
   initialOrders,
@@ -702,7 +703,7 @@ function QuotesModule({
         className={
           large
             ? "secondary-button flex items-center gap-2 bg-white"
-            : "inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-semibold text-slate-500 hover:border-[#2f7468] hover:text-[#2f7468]"
+            : "inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-semibold text-slate-500 hover:border-[var(--marca)] hover:text-[var(--marca)]"
         }
         onClick={() => renew(quote)}
       >
@@ -713,7 +714,7 @@ function QuotesModule({
         className={
           large
             ? "primary-button"
-            : "inline-flex items-center gap-1 rounded-lg bg-[#2f7468] px-2.5 py-1.5 text-[10px] font-semibold text-white hover:bg-[#285f56]"
+            : "inline-flex items-center gap-1 rounded-lg bg-[var(--marca)] px-2.5 py-1.5 text-[10px] font-semibold text-white hover:bg-[#285f56]"
         }
         onClick={() => setConvertId(quote.id)}
       >
@@ -726,7 +727,7 @@ function QuotesModule({
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <button
-            className="mb-3 flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-[#2f7468]"
+            className="mb-3 flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-[var(--marca)]"
             onClick={onBack}
           >
             Operación <ChevronRight size={13} />{" "}
@@ -818,7 +819,7 @@ function QuotesModule({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[#2f7468]"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[var(--marca)]"
                 placeholder="Buscar cliente o folio..."
               />
             </div>
@@ -826,7 +827,7 @@ function QuotesModule({
               <button
                 className={`relative grid size-10 shrink-0 place-items-center rounded-xl border bg-white transition ${
                   filtersOpen || advancedCount
-                    ? "border-[#2f7468] text-[#2f7468]"
+                    ? "border-[var(--marca)] text-[var(--marca)]"
                     : "border-slate-200 text-slate-500"
                 }`}
                 aria-label="Filtros avanzados"
@@ -834,7 +835,7 @@ function QuotesModule({
               >
                 <SlidersHorizontal size={16} />
                 {advancedCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-[#2f7468] text-[8px] font-bold text-white">
+                  <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-[var(--marca)] text-[8px] font-bold text-white">
                     {advancedCount}
                   </span>
                 )}
@@ -843,7 +844,7 @@ function QuotesModule({
                 <div className="dropdown right-0 w-80 p-4">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-semibold">Filtros avanzados</p>
-                    <button className="text-[10px] font-semibold text-slate-400 hover:text-[#2f7468]" onClick={clearAdvanced}>
+                    <button className="text-[10px] font-semibold text-slate-400 hover:text-[var(--marca)]" onClick={clearAdvanced}>
                       Limpiar
                     </button>
                   </div>
@@ -866,7 +867,7 @@ function QuotesModule({
                             onClick={() => setPeriod(item)}
                             className={`rounded-lg border px-2 py-2 text-[10px] font-semibold ${
                               period === item
-                                ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]"
+                                ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]"
                                 : "border-slate-200 text-slate-500"
                             }`}
                           >
@@ -887,7 +888,7 @@ function QuotesModule({
                         <span className="block text-xs font-semibold">Por vencer</span>
                         <span className="mt-0.5 block text-[10px] text-slate-400">Activas que vencen en 3 días o menos</span>
                       </span>
-                      <input type="checkbox" checked={expiringSoon} onChange={(e) => setExpiringSoon(e.target.checked)} className="size-4 accent-[#2f7468]" />
+                      <input type="checkbox" checked={expiringSoon} onChange={(e) => setExpiringSoon(e.target.checked)} className="size-4 accent-[var(--marca)]" />
                     </label>
                     <label className="form-label">
                       Ordenar por
@@ -922,7 +923,7 @@ function QuotesModule({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
-            <button className="font-semibold text-[#2f7468]" onClick={clearAdvanced}>
+            <button className="font-semibold text-[var(--marca)]" onClick={clearAdvanced}>
               Quitar filtros
             </button>
           </div>
@@ -950,7 +951,7 @@ function QuotesModule({
                     onChange={(event) =>
                       setSelected(event.target.checked ? filteredQuotes.map((quote) => quote.id) : [])
                     }
-                    className="accent-[#2f7468]"
+                    className="accent-[var(--marca)]"
                     aria-label="Seleccionar todas"
                   />
                 </th>
@@ -974,13 +975,13 @@ function QuotesModule({
                           items.includes(quote.id) ? items.filter((item) => item !== quote.id) : [...items, quote.id],
                         )
                       }
-                      className="accent-[#2f7468]"
+                      className="accent-[var(--marca)]"
                       aria-label={`Seleccionar ${quote.id}`}
                     />
                   </td>
                   <td className="py-4">
                     <button className="flex items-center gap-3 text-left" onClick={() => setPreviewId(quote.id)}>
-                      <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] font-bold text-[#2f7468]">
+                      <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] font-bold text-[var(--marca)]">
                         {quote.client.slice(0, 2).toUpperCase()}
                       </span>
                       <div>
@@ -1004,7 +1005,7 @@ function QuotesModule({
                     </span>
                     {quote.saleId ? (
                       <button
-                        className="mt-1 block text-[10px] font-semibold text-[#2f7468] hover:underline"
+                        className="mt-1 block text-[10px] font-semibold text-[var(--marca)] hover:underline"
                         onClick={() => onOpen("Órdenes", { selectedId: quote.orderId })}
                       >
                         {quote.saleId} · {quote.orderId}
@@ -1017,7 +1018,7 @@ function QuotesModule({
                   <td className="px-4 py-4">
                     <div className="flex items-center justify-end gap-0.5">
                       <button
-                        className="grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]"
+                        className="grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]"
                         onClick={() => setPreviewId(quote.id)}
                         title="Visualizar"
                         aria-label={`Ver ${quote.id}`}
@@ -1033,7 +1034,7 @@ function QuotesModule({
                         <MessageCircle size={15} />
                       </button>
                       <button
-                        className="grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]"
+                        className="grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]"
                         onClick={() => openEmail(quote)}
                         title="Enviar por correo"
                         aria-label={`Enviar ${quote.id} por correo`}
@@ -1041,7 +1042,7 @@ function QuotesModule({
                         <Mail size={15} />
                       </button>
                       <button
-                        className="grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]"
+                        className="grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]"
                         onClick={() => setPrintId(quote.id)}
                         title="Imprimir"
                         aria-label={`Imprimir ${quote.id}`}
@@ -1092,7 +1093,7 @@ function QuotesModule({
           <article className="my-4 w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-start justify-between border-b border-slate-100 p-6">
               <div className="flex items-center gap-3">
-                <CompanyLogo className="grid size-10 place-items-center rounded-xl bg-[#183b36] text-xs font-black text-[#b8f34a]" />
+                <CompanyLogo className="grid size-10 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-xs font-black text-[var(--marca-acento)]" />
                 <div>
                   <p className="eyebrow">Documento comercial</p>
                   <div className="mt-1 flex items-center gap-2">
@@ -1294,7 +1295,7 @@ function QuotesModule({
                 <textarea
                   value={emailBody}
                   onChange={(e) => setEmailBody(e.target.value)}
-                  className="min-h-40 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs leading-relaxed outline-none focus:border-[#2f7468]"
+                  className="min-h-40 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs leading-relaxed outline-none focus:border-[var(--marca)]"
                 />
               </label>
               <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
@@ -1356,7 +1357,7 @@ function QuotesModule({
                       key={item}
                       onClick={() => setConvertOptions((o) => ({ ...o, fulfillment: item }))}
                       className={`rounded-xl border p-3 text-left text-xs font-semibold ${
-                        convertOptions.fulfillment === item ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500"
+                        convertOptions.fulfillment === item ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500"
                       }`}
                     >
                       {item === "Ruta" ? "Envío a domicilio (ruta)" : "Recoge en mostrador"}
@@ -1694,6 +1695,11 @@ function App() {
   const [liveState, setLiveState] = useState<{ status: "idle" | "loading" | "ready" | "error" | "sin-empresa"; message?: string }>(() =>
     LIVE && auth.current() ? { status: "loading" } : { status: "idle" },
   );
+  // Color de la interfaz de la empresa (en modo conectado, hasta que se cargue la empresa)
+  useEffect(() => {
+    if (LIVE && liveState.status !== "ready") return;
+    aplicarTema(companyCfg.colorMarca);
+  }, [companyCfg.colorMarca, liveState.status]);
   // ---------- Plataforma: registro con prueba gratis, suscripción y dueño ----------
   const [suscripcion, setSuscripcion] = useState<Suscripcion | null>(null);
   const [nuevaContrasena, setNuevaContrasena] = useState(false);
@@ -3890,7 +3896,7 @@ function App() {
     return (
       <div className="grid min-h-screen place-items-center bg-[#f4f7f6] text-sm text-slate-500">
         <div className="text-center">
-          <div className="mx-auto mb-3 size-8 animate-spin rounded-full border-2 border-[#2f7468] border-t-transparent" />
+          <div className="mx-auto mb-3 size-8 animate-spin rounded-full border-2 border-[var(--marca)] border-t-transparent" />
           Cargando los datos de la empresa…
         </div>
       </div>
@@ -3926,7 +3932,7 @@ function App() {
         <div className="mx-auto max-w-6xl">
           <div className="mb-6 flex items-center justify-between">
             <span className="flex items-center gap-2 text-sm font-semibold">
-              <span className="grid size-9 place-items-center rounded-xl bg-[#183b36] text-xs font-black text-[#b8f34a]">99</span> 99 ERP
+              <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-xs font-black text-[var(--marca-acento)]">99</span> 99 ERP
             </span>
             <button
               className="secondary-button bg-white text-xs"
@@ -3941,7 +3947,7 @@ function App() {
           </div>
           <PlataformaModule onToast={showToast} />
         </div>
-        {toast && <div className="fixed bottom-5 right-5 z-[80] rounded-xl bg-[#183b36] px-4 py-3 text-xs text-white shadow-xl">{toast}</div>}
+        {toast && <div className="fixed bottom-5 right-5 z-[80] rounded-xl bg-[var(--marca-oscuro)] px-4 py-3 text-xs text-white shadow-xl">{toast}</div>}
       </div>
     );
   if (LIVE && liveState.status === "sin-empresa")
@@ -3994,8 +4000,8 @@ function App() {
     <div ref={topRef} className="min-h-screen bg-[#f4f7f6] text-[#162523]">
       {LIVE && <AvisoSuscripcion s={suscripcion} empresa={companyCfg.commercialName} esAdmin={esAdmin} />}
       {LIVE && (
-        <div className="relative z-[60] bg-[#183b36] px-4 py-1.5 text-center text-[11px] font-medium text-white/80">
-          <strong className="text-[#b8f34a]">{companyCfg.commercialName}</strong> ·{" "}
+        <div className="relative z-[60] bg-[var(--marca-oscuro)] px-4 py-1.5 text-center text-[11px] font-medium text-white/80">
+          <strong className="text-[var(--marca-acento)]">{companyCfg.commercialName}</strong> ·{" "}
           {guardado.error ? (
             <span className="text-amber-300">⚠ {guardado.error} {guardado.pendientes > 0 && `· ${guardado.pendientes} cambio(s) esperando; no cierres esta página`}</span>
           ) : guardado.pendientes > 0 || guardado.guardando ? (
@@ -4019,7 +4025,7 @@ function App() {
       <aside className={`sidebar ${sidebarOpen ? "sidebar--open" : ""}`}>
         <div className="flex h-[76px] items-center justify-between border-b border-white/10 px-6">
           <button className="flex items-center gap-3" onClick={() => navigate("Inicio")}>
-            <span className="grid size-9 place-items-center rounded-xl bg-[#b8f34a] font-black text-[#17332e]">
+            <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-acento)] font-black text-[#17332e]">
               99
             </span>
             <span className="text-lg font-semibold tracking-tight text-white">erp</span>
@@ -4034,7 +4040,7 @@ function App() {
             {companyCfg.logo ? (
               <img src={companyCfg.logo} alt="" className="size-9 shrink-0 rounded-xl bg-white object-contain p-0.5" />
             ) : (
-              <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#b8f34a]/15 text-[#b8f34a]">
+              <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--marca-acento)]/15 text-[var(--marca-acento)]">
                 <Store size={18} />
               </div>
             )}
@@ -4143,7 +4149,7 @@ function App() {
                   event.currentTarget.blur();
                 }
               }}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white/70 pl-10 pr-4 text-sm outline-none transition focus:border-[#2f7468] focus:bg-white focus:ring-4 focus:ring-[#2f7468]/10"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white/70 pl-10 pr-4 text-sm outline-none transition focus:border-[var(--marca)] focus:bg-white focus:ring-4 focus:ring-[var(--marca)]/10"
               placeholder="Buscar productos, clientes o pedidos..."
             />
             {searchOpen && globalQuery.trim() && (
@@ -4173,7 +4179,7 @@ function App() {
                             index === searchIndex ? "bg-[#f2f8f6]" : ""
                           }`}
                         >
-                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                             <ResultIcon size={16} />
                           </span>
                           <span className="min-w-0 flex-1">
@@ -4716,12 +4722,12 @@ function App() {
             <>
               <section className="mb-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                 <div>
-                  <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#2f7468]">
+                  <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[var(--marca)]">
                     <span className="size-1.5 rounded-full bg-[#73aa43]" /> {fechaSaludo}
                   </div>
                   <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-[38px]">
                     {user.greeting}
-                    <span className="text-[#2f7468]">.</span>
+                    <span className="text-[var(--marca)]">.</span>
                   </h1>
                   <p className="mt-2 text-sm text-slate-500">{user.description}</p>
                 </div>
@@ -4825,7 +4831,7 @@ function App() {
                             </p>
                             <p className="mt-1 truncate text-xs text-slate-400">{task.meta}</p>
                           </div>
-                          <span className="hidden text-[10px] font-semibold text-[#2f7468] opacity-0 transition group-hover:opacity-100 md:inline">
+                          <span className="hidden text-[10px] font-semibold text-[var(--marca)] opacity-0 transition group-hover:opacity-100 md:inline">
                             {task.action}
                           </span>
                           <span
@@ -4835,7 +4841,7 @@ function App() {
                           </span>
                           <ChevronRight
                             size={17}
-                            className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#2f7468]"
+                            className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[var(--marca)]"
                           />
                         </div>
                       );
@@ -4872,7 +4878,7 @@ function App() {
                       <input
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs outline-none focus:border-[#2f7468]"
+                        className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs outline-none focus:border-[var(--marca)]"
                         placeholder="Filtrar producto..."
                       />
                     </div>
@@ -4895,7 +4901,7 @@ function App() {
                         >
                           <div className="flex items-start justify-between gap-4">
                             <div className="min-w-0">
-                              <p className="truncate text-xs font-semibold transition group-hover:text-[#2f7468]">
+                              <p className="truncate text-xs font-semibold transition group-hover:text-[var(--marca)]">
                                 {item.name}
                               </p>
                               <p className="mt-1 flex items-center gap-1 text-[10px] text-slate-400">
@@ -5003,7 +5009,7 @@ function App() {
                                   >
                                     {task.type}
                                   </span>
-                                  <span className="flex items-center gap-1 text-[10px] font-semibold text-[#2f7468]">
+                                  <span className="flex items-center gap-1 text-[10px] font-semibold text-[var(--marca)]">
                                     {task.action} <ChevronRight size={13} />
                                   </span>
                                 </div>
@@ -5044,7 +5050,7 @@ function App() {
                       ).map((height, index) => (
                         <div key={index} className="group relative flex h-full flex-1 items-end">
                           <div
-                            className="w-full rounded-t-[5px] bg-[#dce9e6] transition-all group-hover:bg-[#2f7468]"
+                            className="w-full rounded-t-[5px] bg-[#dce9e6] transition-all group-hover:bg-[var(--marca)]"
                             style={{ height: `${height}%` }}
                           />
                         </div>
@@ -5061,7 +5067,7 @@ function App() {
                   </div>
                 </section>
 
-                <section className="rounded-2xl bg-[#183b36] p-5 text-white shadow-[0_15px_40px_rgba(20,55,49,0.14)]">
+                <section className="rounded-2xl bg-[var(--marca-oscuro)] p-5 text-white shadow-[0_15px_40px_rgba(20,55,49,0.14)]">
                   <ChatTarjeta chat={chat} />
                 </section>
               </div>
@@ -5175,8 +5181,8 @@ function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-[60] flex items-center gap-2 rounded-xl bg-[#183b36] px-4 py-3 text-xs font-medium text-white shadow-xl">
-          <Check size={15} className="text-[#b8f34a]" />
+        <div className="fixed bottom-5 right-5 z-[60] flex items-center gap-2 rounded-xl bg-[var(--marca-oscuro)] px-4 py-3 text-xs font-medium text-white shadow-xl">
+          <Check size={15} className="text-[var(--marca-acento)]" />
           {toast}
         </div>
       )}

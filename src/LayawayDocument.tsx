@@ -7,7 +7,7 @@ import { balanceOf, displayDate, money, paidOf, type Layaway, type WalletMovemen
 function Sheet({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="print-overlay fixed inset-0 z-[80] overflow-y-auto bg-[#2b3633]/80 backdrop-blur-sm">
-      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[#183b36] px-6 py-3 text-white">
+      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[var(--marca-oscuro)] px-6 py-3 text-white">
         <div>
           <p className="text-sm font-semibold">Vista de impresión · {subtitle}</p>
           <p className="text-[10px] text-white/50">Tamaño carta (8.5 × 11 in) · listo para imprimir o guardar como PDF</p>
@@ -16,7 +16,7 @@ function Sheet({ title, subtitle, onClose, children }: { title: string; subtitle
           <button className="flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-semibold text-white/80 hover:bg-white/10" onClick={onClose}>
             <X size={15} /> Cerrar
           </button>
-          <button className="flex min-h-10 items-center gap-2 rounded-xl bg-[#b8f34a] px-4 text-xs font-semibold text-[#183b36] hover:bg-[#c6f76a]" onClick={() => window.print()}>
+          <button className="flex min-h-10 items-center gap-2 rounded-xl bg-[var(--marca-acento)] px-4 text-xs font-semibold text-[var(--marca-oscuro)] hover:bg-[#c6f76a]" onClick={() => window.print()}>
             <Printer size={15} /> Imprimir / Guardar PDF
           </button>
         </div>
@@ -25,7 +25,7 @@ function Sheet({ title, subtitle, onClose, children }: { title: string; subtitle
         <article className="print-sheet mx-auto flex flex-col bg-white px-[0.6in] py-[0.55in] text-[#162523] shadow-2xl">
           <header className="flex items-start justify-between gap-6">
             <div className="flex items-start gap-3">
-              <CompanyLogo className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#183b36] text-lg font-black text-[#b8f34a]" />
+              <CompanyLogo className="grid size-14 shrink-0 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-lg font-black text-[var(--marca-acento)]" />
               <div>
                 <p className="text-[18px] font-bold leading-tight">{company.commercialName}</p>
                 <p className="mt-0.5 text-[9.5px] text-slate-500">{company.legalName}</p>
@@ -37,10 +37,10 @@ function Sheet({ title, subtitle, onClose, children }: { title: string; subtitle
               </div>
             </div>
             <div className="text-right">
-              <p className="text-[20px] font-bold tracking-[0.14em] text-[#2f7468]">{title}</p>
+              <p className="text-[20px] font-bold tracking-[0.14em] text-[var(--marca)]">{title}</p>
             </div>
           </header>
-          <div className="mt-5 h-[3px] rounded-full bg-[#2f7468]" />
+          <div className="mt-5 h-[3px] rounded-full bg-[var(--marca)]" />
           {children}
           <footer className="mt-6 flex justify-between border-t border-slate-200 pt-2 text-[8px] text-slate-400">
             <span>
@@ -60,13 +60,13 @@ export function LayawayPrintView({ layaway, onClose }: { layaway: Layaway; onClo
     <Sheet title="APARTADO" subtitle={`Comprobante de apartado ${layaway.id}`} onClose={onClose}>
       <section className="mt-5 grid grid-cols-2 gap-4 text-[10px]">
         <div className="rounded-lg border border-slate-200 p-3.5">
-          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Cliente</p>
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Cliente</p>
           <p className="mt-1.5 text-[12px] font-bold">{layaway.client}</p>
           <p className="mt-0.5 text-slate-500">Tel. {layaway.phone}</p>
           {layaway.notes && <p className="mt-1 text-slate-500">{layaway.notes}</p>}
         </div>
         <div className="rounded-lg border border-slate-200 p-3.5">
-          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Apartado</p>
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Apartado</p>
           <dl className="mt-1.5 space-y-1">
             {[
               ["Folio", layaway.id],
@@ -84,7 +84,7 @@ export function LayawayPrintView({ layaway, onClose }: { layaway: Layaway; onClo
       </section>
       <table className="mt-5 w-full border-collapse text-[10px]">
         <thead>
-          <tr className="bg-[#183b36] text-left text-[8.5px] uppercase tracking-wider text-white">
+          <tr className="bg-[var(--marca-oscuro)] text-left text-[8.5px] uppercase tracking-wider text-white">
             <th className="rounded-l-md px-2.5 py-2">Código</th>
             <th className="px-2.5 py-2">Descripción</th>
             <th className="px-2.5 py-2 text-center">Cant.</th>
@@ -111,7 +111,7 @@ export function LayawayPrintView({ layaway, onClose }: { layaway: Layaway; onClo
       </table>
       <section className="mt-4 grid grid-cols-[1fr_250px] items-start gap-5 text-[10px]">
         <div className="rounded-lg border border-slate-200 p-3">
-          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Pagos recibidos</p>
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Pagos recibidos</p>
           <table className="mt-1.5 w-full">
             <tbody>
               {layaway.payments.map((p, i) => (
@@ -135,7 +135,7 @@ export function LayawayPrintView({ layaway, onClose }: { layaway: Layaway; onClo
               <td className="py-1">Abonado</td>
               <td className="py-1 text-right">−{money(paid)}</td>
             </tr>
-            <tr className="bg-[#edf4f2] text-[13px] font-bold text-[#183b36]">
+            <tr className="bg-[var(--marca-suave)] text-[13px] font-bold text-[var(--marca-oscuro)]">
               <td className="rounded-l-md px-2 py-2">Saldo por liquidar</td>
               <td className="rounded-r-md px-2 py-2 text-right">{money(balanceOf(layaway))}</td>
             </tr>
@@ -172,7 +172,7 @@ export function WalletPrintView({ client, balance, movements, onClose }: { clien
     <Sheet title="SALDO A FAVOR" subtitle={`Monedero de ${client}`} onClose={onClose}>
       <section className="mt-5 grid grid-cols-[1.2fr_1fr] gap-4 text-[10px]">
         <div className="rounded-lg border border-slate-200 p-3.5">
-          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Titular del monedero</p>
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Titular del monedero</p>
           <p className="mt-1.5 text-[13px] font-bold">{client}</p>
           {last && (
             <p className="mt-1 text-slate-500">
@@ -180,15 +180,15 @@ export function WalletPrintView({ client, balance, movements, onClose }: { clien
             </p>
           )}
         </div>
-        <div className="rounded-lg bg-[#183b36] p-4 text-white">
-          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#b8f34a]">Saldo disponible</p>
+        <div className="rounded-lg bg-[var(--marca-oscuro)] p-4 text-white">
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca-acento)]">Saldo disponible</p>
           <p className="mt-1 text-[24px] font-bold">{money(balance)}</p>
           <p className="text-[8.5px] text-white/60">({amountInWords(balance)})</p>
         </div>
       </section>
       <table className="mt-5 w-full border-collapse text-[10px]">
         <thead>
-          <tr className="bg-[#183b36] text-left text-[8.5px] uppercase tracking-wider text-white">
+          <tr className="bg-[var(--marca-oscuro)] text-left text-[8.5px] uppercase tracking-wider text-white">
             <th className="rounded-l-md px-2.5 py-2">Fecha</th>
             <th className="px-2.5 py-2">Movimiento</th>
             <th className="px-2.5 py-2">Referencia</th>
@@ -215,7 +215,7 @@ export function WalletPrintView({ client, balance, movements, onClose }: { clien
         </tbody>
       </table>
       <section className="mt-6 rounded-lg bg-[#f6f8f7] p-3.5 text-[9px] leading-relaxed text-slate-600">
-        <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Uso del saldo a favor</p>
+        <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Uso del saldo a favor</p>
         <ol className="mt-1.5 list-decimal space-y-0.5 pl-4">
           <li>El saldo se aplica como forma de pago en cualquier compra, total o parcialmente, y se descuenta de su monedero.</li>
           <li>Proviene de anticipos, devoluciones o apartados cancelados y no es reembolsable en efectivo.</li>

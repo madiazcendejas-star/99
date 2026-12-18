@@ -23,7 +23,7 @@ export default function RoutePrintView({
 
   return (
     <div className="print-overlay fixed inset-0 z-[70] overflow-y-auto bg-[#2b3633]/80 backdrop-blur-sm">
-      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[#183b36] px-6 py-3 text-white">
+      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[var(--marca-oscuro)] px-6 py-3 text-white">
         <div>
           <p className="text-sm font-semibold">Vista de impresión · Hoja de ruta {route.id}</p>
           <p className="text-[10px] text-white/50">Tamaño carta (8.5 × 11 in) · listo para imprimir o guardar como PDF</p>
@@ -36,7 +36,7 @@ export default function RoutePrintView({
             <X size={15} /> Cerrar
           </button>
           <button
-            className="flex min-h-10 items-center gap-2 rounded-xl bg-[#b8f34a] px-4 text-xs font-semibold text-[#183b36] hover:bg-[#c6f76a]"
+            className="flex min-h-10 items-center gap-2 rounded-xl bg-[var(--marca-acento)] px-4 text-xs font-semibold text-[var(--marca-oscuro)] hover:bg-[#c6f76a]"
             onClick={() => window.print()}
           >
             <Printer size={15} /> Imprimir / Guardar PDF
@@ -48,7 +48,7 @@ export default function RoutePrintView({
         <article className="print-sheet mx-auto flex flex-col bg-white px-[0.5in] py-[0.5in] text-[#162523] shadow-2xl">
           <header className="flex items-start justify-between gap-6">
             <div className="flex items-start gap-3">
-              <CompanyLogo className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#183b36] text-base font-black text-[#b8f34a]" />
+              <CompanyLogo className="grid size-12 shrink-0 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-base font-black text-[var(--marca-acento)]" />
               <div>
                 <p className="text-[16px] font-bold leading-tight">{company.commercialName}</p>
                 <p className="mt-0.5 text-[9px] text-slate-500">{company.legalName}</p>
@@ -56,15 +56,15 @@ export default function RoutePrintView({
               </div>
             </div>
             <div className="text-right">
-              <p className="text-[19px] font-bold tracking-[0.14em] text-[#2f7468]">HOJA DE RUTA</p>
-              <p className="mt-2 inline-block rounded-md bg-[#183b36] px-3 py-1 text-[13px] font-bold text-white">{route.id}</p>
+              <p className="text-[19px] font-bold tracking-[0.14em] text-[var(--marca)]">HOJA DE RUTA</p>
+              <p className="mt-2 inline-block rounded-md bg-[var(--marca-oscuro)] px-3 py-1 text-[13px] font-bold text-white">{route.id}</p>
               {route.extraordinary && (
                 <p className="mt-1 text-[8.5px] font-bold uppercase tracking-wider text-[#9a6b18]">Ruta extraordinaria</p>
               )}
             </div>
           </header>
 
-          <div className="mt-4 h-[3px] rounded-full bg-[#2f7468]" />
+          <div className="mt-4 h-[3px] rounded-full bg-[var(--marca)]" />
 
           <section className="mt-4 grid grid-cols-4 gap-2.5 text-[9.5px]">
             {[
@@ -86,7 +86,7 @@ export default function RoutePrintView({
 
           <table className="mt-4 w-full border-collapse text-[9px]">
             <thead>
-              <tr className="bg-[#183b36] text-left text-[7.5px] uppercase tracking-wider text-white">
+              <tr className="bg-[var(--marca-oscuro)] text-left text-[7.5px] uppercase tracking-wider text-white">
                 <th className="rounded-l-md px-2 py-2 text-center">#</th>
                 <th className="px-2 py-2">Orden</th>
                 <th className="px-2 py-2">Cliente y dirección</th>
@@ -102,7 +102,7 @@ export default function RoutePrintView({
                 const order = orders.find((item) => item.id === stop.orderId);
                 return (
                   <tr key={stop.orderId} className={`align-top ${index % 2 ? "bg-[#f6f8f7]" : ""}`}>
-                    <td className="px-2 py-2.5 text-center font-bold text-[#2f7468]">{stop.sequence}</td>
+                    <td className="px-2 py-2.5 text-center font-bold text-[var(--marca)]">{stop.sequence}</td>
                     <td className="whitespace-nowrap px-2 py-2.5 font-semibold">{stop.orderId}</td>
                     <td className="px-2 py-2.5">
                       <p className="font-semibold">{stop.customer}</p>
@@ -165,7 +165,7 @@ export default function RoutePrintView({
 
           <section className="mt-4 grid grid-cols-2 gap-4 text-[9.5px]">
             <div className="rounded-lg border border-slate-200 p-3">
-              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Gastos del chofer</p>
+              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Gastos del chofer</p>
               <table className="mt-1.5 w-full">
                 <tbody>
                   {route.expenses.map((item) => (
@@ -187,7 +187,7 @@ export default function RoutePrintView({
               </table>
             </div>
             <div className="rounded-lg bg-[#f6f8f7] p-3">
-              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Liquidación</p>
+              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Liquidación</p>
               <table className="mt-1.5 w-full">
                 <tbody>
                   <tr>
@@ -231,7 +231,7 @@ export default function RoutePrintView({
 
           {route.notes && (
             <section className="mt-3 rounded-lg border border-slate-200 p-3 text-[9.5px]">
-              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Notas para el chofer</p>
+              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Notas para el chofer</p>
               <p className="mt-1 leading-relaxed text-slate-600">{route.notes}</p>
             </section>
           )}

@@ -487,7 +487,7 @@ const statusStyles: Record<OrderStatus, string> = {
   "En surtido": "bg-[#e8f2ff] text-[#3973a8]",
   "Con faltantes": "bg-[#fff0eb] text-[#c9664f]",
   Lista: "bg-[#eaf6ef] text-[#347652]",
-  "Liberada a ruta": "bg-[#e3f1ee] text-[#2f7468]",
+  "Liberada a ruta": "bg-[#e3f1ee] text-[var(--marca)]",
   "Liberada a mostrador": "bg-[#eef7e0] text-[#4a6b12]",
   "Por reacomodar": "bg-[#fff6df] text-[#9a6b18]",
   "Asignada a ruta": "bg-[#f0ecff] text-[#6b57a8]",
@@ -742,7 +742,7 @@ export default function OrdersModule({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[#2f7468]"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[var(--marca)]"
                 placeholder="Buscar orden, venta, cliente o ruta..."
               />
             </div>
@@ -791,7 +791,7 @@ export default function OrdersModule({
                         className="flex items-center gap-3 text-left"
                         onClick={() => setSelectedId(order.id)}
                       >
-                        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${isReception(order) ? "bg-[#fff6df] text-[#9a6b18]" : "bg-[#edf4f2] text-[#2f7468]"}`}>
+                        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${isReception(order) ? "bg-[#fff6df] text-[#9a6b18]" : "bg-[var(--marca-suave)] text-[var(--marca)]"}`}>
                           {isReception(order) ? <PackageOpen size={17} /> : <ClipboardCheck size={17} />}
                         </span>
                         <div>
@@ -825,7 +825,7 @@ export default function OrdersModule({
                       <div className="flex items-center gap-2">
                         <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
                           <div
-                            className="h-full rounded-full bg-[#2f7468]"
+                            className="h-full rounded-full bg-[var(--marca)]"
                             style={{ width: `${progress}%` }}
                           />
                         </div>
@@ -907,7 +907,7 @@ const pickersList = () => staff.pickers;
 
 const lineStyles: Record<LineState, { badge: string; row: string; dot: string }> = {
   Pendiente: { badge: "bg-slate-100 text-slate-500", row: "", dot: "border-slate-200 bg-white text-slate-400" },
-  Completa: { badge: "bg-[#eaf6ef] text-[#347652]", row: "bg-[#f7fbf8]", dot: "border-[#2f7468] bg-[#2f7468] text-white" },
+  Completa: { badge: "bg-[#eaf6ef] text-[#347652]", row: "bg-[#f7fbf8]", dot: "border-[var(--marca)] bg-[var(--marca)] text-white" },
   Parcial: { badge: "bg-[#fff6df] text-[#9a6b18]", row: "bg-[#fffcf3]", dot: "border-[#e2b553] bg-[#fff6df] text-[#9a6b18]" },
   "Sin surtir": { badge: "bg-[#fff0eb] text-[#c9664f]", row: "bg-[#fff8f5]", dot: "border-[#e5785f] bg-[#fff0eb] text-[#c9664f]" },
 };
@@ -1032,7 +1032,7 @@ function PickingView({
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <button
-            className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[#2f7468]"
+            className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[var(--marca)]"
             onClick={onBack}
           >
             <ArrowLeft size={15} /> Volver a órdenes
@@ -1104,18 +1104,18 @@ function PickingView({
             key={step.label}
             className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-semibold ${
               step.done
-                ? "border-[#cfe3dd] bg-[#f2f8f6] text-[#2f7468]"
+                ? "border-[#cfe3dd] bg-[#f2f8f6] text-[var(--marca)]"
                 : index === currentStep
-                  ? "border-[#2f7468] bg-white text-[#162523] shadow-sm"
+                  ? "border-[var(--marca)] bg-white text-[#162523] shadow-sm"
                   : "border-slate-200 bg-white/60 text-slate-400"
             }`}
           >
             <span
               className={`grid size-6 shrink-0 place-items-center rounded-full text-[10px] ${
                 step.done
-                  ? "bg-[#2f7468] text-white"
+                  ? "bg-[var(--marca)] text-white"
                   : index === currentStep
-                    ? "bg-[#b8f34a] text-[#183b36]"
+                    ? "bg-[var(--marca-acento)] text-[var(--marca-oscuro)]"
                     : "bg-slate-100 text-slate-400"
               }`}
             >
@@ -1149,7 +1149,7 @@ function PickingView({
       )}
       {order.status === "Lista" && (
         <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-          <Lock size={15} className="text-[#2f7468]" />
+          <Lock size={15} className="text-[var(--marca)]" />
           <span className="flex-1">
             Surtido firmado por <strong className="text-slate-700">{order.signedBy}</strong> el{" "}
             {order.signedAt}. Imprime la hoja y libérala{" "}
@@ -1169,12 +1169,12 @@ function PickingView({
               <h2 className="mt-1 text-lg font-semibold">Partidas a surtir</h2>
             </div>
             <div className="flex items-center gap-3">
-              <p className="text-xs font-semibold text-[#2f7468]">
+              <p className="text-xs font-semibold text-[var(--marca)]">
                 {captured}/{order.items.length} capturadas
               </p>
               {editable && !allCaptured && (
                 <button
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-500 hover:border-[#2f7468] hover:text-[#2f7468]"
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-500 hover:border-[var(--marca)] hover:text-[var(--marca)]"
                   onClick={fillAll}
                 >
                   Surtir todo completo
@@ -1204,9 +1204,9 @@ function PickingView({
                   <span className={`grid size-8 place-items-center rounded-lg border text-xs font-semibold ${styles.dot}`}>
                     {state === "Completa" ? <Check size={15} /> : index + 1}
                   </span>
-                  <div className="rounded-lg bg-[#edf4f2] px-2 py-1.5 text-center">
+                  <div className="rounded-lg bg-[var(--marca-suave)] px-2 py-1.5 text-center">
                     <p className="text-[8px] font-semibold uppercase tracking-wider text-[#5c8f85]">Pasillo</p>
-                    <p className="text-sm font-bold text-[#2f7468]">
+                    <p className="text-sm font-bold text-[var(--marca)]">
                       {item.aisle}-{item.shelf}
                     </p>
                   </div>
@@ -1226,7 +1226,7 @@ function PickingView({
                   <div>
                     <div
                       className={`flex h-12 items-center rounded-xl border-2 bg-white transition ${
-                        editable ? "focus-within:border-[#2f7468] focus-within:ring-4 focus-within:ring-[#2f7468]/10" : "opacity-80"
+                        editable ? "focus-within:border-[var(--marca)] focus-within:ring-4 focus-within:ring-[var(--marca)]/10" : "opacity-80"
                       } ${state === "Pendiente" ? "border-slate-200" : state === "Completa" ? "border-[#9cc8bc]" : state === "Parcial" ? "border-[#ecd08f]" : "border-[#f0b4a5]"}`}
                     >
                       <input
@@ -1252,7 +1252,7 @@ function PickingView({
                     {editable && (
                       <div className="mt-1.5 flex gap-1.5">
                         <button
-                          className="flex-1 rounded-md bg-[#edf4f2] py-1 text-[10px] font-semibold text-[#2f7468] hover:bg-[#dcebe7]"
+                          className="flex-1 rounded-md bg-[var(--marca-suave)] py-1 text-[10px] font-semibold text-[var(--marca)] hover:bg-[#dcebe7]"
                           onClick={() => setQty(item.id, item.quantity)}
                         >
                           Completo
@@ -1300,7 +1300,7 @@ function PickingView({
                 </p>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full rounded-full bg-[#2f7468] transition-all" style={{ width: `${fillRate}%` }} />
+                <div className="h-full rounded-full bg-[var(--marca)] transition-all" style={{ width: `${fillRate}%` }} />
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -1325,7 +1325,7 @@ function PickingView({
                   {order.signature ? (
                     <img src={order.signature} alt={`Firma de ${order.signedBy}`} className="max-h-20" />
                   ) : (
-                    <span className="font-serif text-2xl italic text-[#183b36]">{order.signedBy}</span>
+                    <span className="font-serif text-2xl italic text-[var(--marca-oscuro)]">{order.signedBy}</span>
                   )}
                 </div>
                 <p className="mt-2 text-xs font-semibold">{order.signedBy}</p>
@@ -1418,7 +1418,7 @@ function ReturnView({
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <button
-            className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[#2f7468]"
+            className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[var(--marca)]"
             onClick={onBack}
           >
             <ArrowLeft size={15} /> Volver a órdenes
@@ -1454,7 +1454,7 @@ function ReturnView({
             <p className="eyebrow">Material a regresar · ordenado por ubicación</p>
             <h2 className="mt-1 text-lg font-semibold">Partidas a reacomodar</h2>
           </div>
-          <p className="text-xs font-semibold text-[#2f7468]">
+          <p className="text-xs font-semibold text-[var(--marca)]">
             {done}/{order.items.length} reacomodadas
           </p>
         </div>
@@ -1465,12 +1465,12 @@ function ReturnView({
             const ok = item.returned || nothing;
             return (
               <div key={item.id} className={`flex items-center gap-4 px-5 py-4 ${ok ? "bg-[#f7fbf8]" : ""}`}>
-                <span className={`grid size-8 place-items-center rounded-lg border text-xs font-semibold ${ok ? "border-[#2f7468] bg-[#2f7468] text-white" : "border-slate-200 text-slate-400"}`}>
+                <span className={`grid size-8 place-items-center rounded-lg border text-xs font-semibold ${ok ? "border-[var(--marca)] bg-[var(--marca)] text-white" : "border-slate-200 text-slate-400"}`}>
                   {ok ? <Check size={15} /> : index + 1}
                 </span>
-                <div className="w-[58px] rounded-lg bg-[#edf4f2] px-2 py-1.5 text-center">
+                <div className="w-[58px] rounded-lg bg-[var(--marca-suave)] px-2 py-1.5 text-center">
                   <p className="text-[8px] font-semibold uppercase tracking-wider text-[#5c8f85]">Pasillo</p>
-                  <p className="text-sm font-bold text-[#2f7468]">
+                  <p className="text-sm font-bold text-[var(--marca)]">
                     {item.aisle}-{item.shelf}
                   </p>
                 </div>
@@ -1485,7 +1485,7 @@ function ReturnView({
                   disabled={nothing}
                   onClick={() => toggle(item.id)}
                   className={`w-36 rounded-xl border px-3 py-2.5 text-[11px] font-semibold transition disabled:opacity-60 ${
-                    ok ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500 hover:border-[#2f7468]"
+                    ok ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500 hover:border-[var(--marca)]"
                   }`}
                 >
                   {nothing ? "No se surtió" : ok ? "✓ Reacomodada" : "Marcar reacomodada"}
@@ -1594,7 +1594,7 @@ function SignatureModal({
               Firma
               <button
                 type="button"
-                className="flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-[#2f7468]"
+                className="flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-[var(--marca)]"
                 onClick={clear}
               >
                 <Eraser size={12} /> Limpiar
@@ -1631,7 +1631,7 @@ function SignatureModal({
               type="checkbox"
               checked={confirmed}
               onChange={(event) => setConfirmed(event.target.checked)}
-              className="mt-0.5 size-4 accent-[#2f7468]"
+              className="mt-0.5 size-4 accent-[var(--marca)]"
             />
             {mode === "reception"
               ? "Confirmo que las cantidades capturadas corresponden al material recibido y revisado físicamente."
@@ -1772,7 +1772,7 @@ function NewOrderModal({
             <textarea
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]"
+              className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]"
               placeholder="Notas de surtido o entrega..."
             />
           </label>
@@ -1870,7 +1870,7 @@ function ReceptionView({
     <>
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <button className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[#2f7468]" onClick={onBack}>
+          <button className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[var(--marca)]" onClick={onBack}>
             <ArrowLeft size={15} /> Volver a órdenes
           </button>
           <div className="flex flex-wrap items-center gap-2">
@@ -1906,10 +1906,10 @@ function ReceptionView({
           <li
             key={step.label}
             className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-semibold ${
-              step.done ? "border-[#cfe3dd] bg-[#f2f8f6] text-[#2f7468]" : index === currentStep ? "border-[#2f7468] bg-white text-[#162523] shadow-sm" : "border-slate-200 bg-white/60 text-slate-400"
+              step.done ? "border-[#cfe3dd] bg-[#f2f8f6] text-[var(--marca)]" : index === currentStep ? "border-[var(--marca)] bg-white text-[#162523] shadow-sm" : "border-slate-200 bg-white/60 text-slate-400"
             }`}
           >
-            <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[10px] ${step.done ? "bg-[#2f7468] text-white" : index === currentStep ? "bg-[#b8f34a] text-[#183b36]" : "bg-slate-100 text-slate-400"}`}>
+            <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[10px] ${step.done ? "bg-[var(--marca)] text-white" : index === currentStep ? "bg-[var(--marca-acento)] text-[var(--marca-oscuro)]" : "bg-slate-100 text-slate-400"}`}>
               {step.done ? <Check size={12} /> : index + 1}
             </span>
             {step.label}
@@ -1940,12 +1940,12 @@ function ReceptionView({
               <h2 className="mt-1 text-lg font-semibold">Partidas a recibir</h2>
             </div>
             <div className="flex items-center gap-3">
-              <p className="text-xs font-semibold text-[#2f7468]">
+              <p className="text-xs font-semibold text-[var(--marca)]">
                 {captured}/{order.items.length} capturadas
               </p>
               {editable && !allCaptured && (
                 <button
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-500 hover:border-[#2f7468] hover:text-[#2f7468]"
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-500 hover:border-[var(--marca)] hover:text-[var(--marca)]"
                   onClick={() =>
                     onUpdate({
                       ...order,
@@ -1977,9 +1977,9 @@ function ReceptionView({
                   <span className={`grid size-8 place-items-center rounded-lg border text-xs font-semibold ${styles.dot}`}>
                     {state === "Completa" ? <Check size={15} /> : index + 1}
                   </span>
-                  <div className="rounded-lg bg-[#edf4f2] px-2 py-1.5 text-center">
+                  <div className="rounded-lg bg-[var(--marca-suave)] px-2 py-1.5 text-center">
                     <p className="text-[8px] font-semibold uppercase tracking-wider text-[#5c8f85]">Acomodar</p>
-                    <p className="text-sm font-bold text-[#2f7468]">
+                    <p className="text-sm font-bold text-[var(--marca)]">
                       {item.aisle}-{item.shelf}
                     </p>
                   </div>
@@ -2000,14 +2000,14 @@ function ReceptionView({
                         value={item.pickedQty ?? ""}
                         placeholder="_"
                         onChange={(e) => setQty(item.id, e.target.value === "" ? undefined : Number(e.target.value))}
-                        className="h-10 w-[72px] rounded-lg border-2 border-slate-200 bg-white text-center text-base font-bold outline-none focus:border-[#2f7468] disabled:bg-slate-50 disabled:text-slate-500"
+                        className="h-10 w-[72px] rounded-lg border-2 border-slate-200 bg-white text-center text-base font-bold outline-none focus:border-[var(--marca)] disabled:bg-slate-50 disabled:text-slate-500"
                       />
                       <span className="text-sm font-semibold text-slate-400">/ {item.quantity}</span>
                       <span className="text-[10px] text-slate-400">{item.unit}</span>
                     </div>
                     {editable && (
                       <div className="mt-1.5 flex gap-2 text-[10px] font-semibold">
-                        <button className="text-[#2f7468] hover:underline" onClick={() => setQty(item.id, item.quantity)}>
+                        <button className="text-[var(--marca)] hover:underline" onClick={() => setQty(item.id, item.quantity)}>
                           Completo
                         </button>
                         <button className="text-slate-400 hover:text-[#c9664f]" onClick={() => setQty(item.id, 0)}>
@@ -2151,7 +2151,7 @@ function FechaEntrega({ order, onChange }: { order: Order; onChange: (iso: strin
           <p className="mt-1 text-xs font-semibold">
             {texto}
             {!cerrada && (
-              <button type="button" className="ml-2 text-[10px] font-semibold text-[#2f7468]" onClick={() => setEditando(true)}>
+              <button type="button" className="ml-2 text-[10px] font-semibold text-[var(--marca)]" onClick={() => setEditando(true)}>
                 {texto === "Por programar" ? "Fijar fecha" : "Cambiar"}
               </button>
             )}

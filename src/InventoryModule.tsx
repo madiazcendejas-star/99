@@ -660,7 +660,7 @@ export default function InventoryModule({
           >
             {item}
             <span className="ml-1.5 text-[10px] opacity-60">{item === "Kits" ? kits.length : products.length}</span>
-            {view === item && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#2f7468]" />}
+            {view === item && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[var(--marca)]" />}
           </button>
         ))}
       </nav>
@@ -690,21 +690,21 @@ export default function InventoryModule({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[#2f7468]"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[var(--marca)]"
                 placeholder="Buscar nombre, SKU, código o marca..."
               />
             </div>
             <div className="relative">
               <button
                 className={`relative grid size-10 shrink-0 place-items-center rounded-xl border bg-white transition ${
-                  filtersOpen || advancedCount ? "border-[#2f7468] text-[#2f7468]" : "border-slate-200 text-slate-500"
+                  filtersOpen || advancedCount ? "border-[var(--marca)] text-[var(--marca)]" : "border-slate-200 text-slate-500"
                 }`}
                 onClick={() => setFiltersOpen(!filtersOpen)}
                 aria-label="Filtros avanzados"
               >
                 <SlidersHorizontal size={16} />
                 {advancedCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-[#2f7468] text-[8px] font-bold text-white">
+                  <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-[var(--marca)] text-[8px] font-bold text-white">
                     {advancedCount}
                   </span>
                 )}
@@ -713,7 +713,7 @@ export default function InventoryModule({
                 <div className="dropdown right-0 w-80 p-4">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-semibold">Filtros avanzados</p>
-                    <button className="text-[10px] font-semibold text-slate-400 hover:text-[#2f7468]" onClick={clearAdvanced}>
+                    <button className="text-[10px] font-semibold text-slate-400 hover:text-[var(--marca)]" onClick={clearAdvanced}>
                       Limpiar
                     </button>
                   </div>
@@ -769,7 +769,7 @@ export default function InventoryModule({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
-            <button className="font-semibold text-[#2f7468]" onClick={clearAdvanced}>
+            <button className="font-semibold text-[var(--marca)]" onClick={clearAdvanced}>
               Quitar filtros
             </button>
           </div>
@@ -799,7 +799,7 @@ export default function InventoryModule({
                   >
                     <td className="px-5 py-4">
                       <button className="flex items-center gap-3 text-left" onClick={() => openDetail(product)}>
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                           <Boxes size={17} />
                         </span>
                         <div className="min-w-0">
@@ -837,7 +837,7 @@ export default function InventoryModule({
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-1">
                         <button
-                          className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]"
+                          className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]"
                           onClick={() => openDetail(product)}
                           title="Ver ficha y movimientos"
                           aria-label={`Ver ${product.name}`}
@@ -845,7 +845,7 @@ export default function InventoryModule({
                           <Eye size={15} />
                         </button>
                         <button
-                          className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]"
+                          className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]"
                           onClick={() => openEdit(product)}
                           title="Editar producto"
                           aria-label={`Editar ${product.name}`}
@@ -946,7 +946,7 @@ export default function InventoryModule({
                     <textarea
                       value={form.description}
                       onChange={(e) => updateField("description", e.target.value)}
-                      className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]"
+                      className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]"
                       placeholder="Especificaciones y notas del producto..."
                     />
                   </Field>
@@ -1132,7 +1132,7 @@ export default function InventoryModule({
 
             <div className="mt-5 flex items-center justify-between rounded-xl bg-[#f2f8f6] p-4">
               <div className="flex items-center gap-3">
-                <span className="grid size-9 place-items-center rounded-xl bg-white text-[#2f7468]">
+                <span className="grid size-9 place-items-center rounded-xl bg-white text-[var(--marca)]">
                   <FileSpreadsheet size={17} />
                 </span>
                 <div>
@@ -1164,7 +1164,7 @@ export default function InventoryModule({
               onDragOver={(event) => event.preventDefault()}
             >
               <div>
-                <span className="mx-auto grid size-11 place-items-center rounded-xl bg-white text-[#2f7468] shadow-sm">
+                <span className="mx-auto grid size-11 place-items-center rounded-xl bg-white text-[var(--marca)] shadow-sm">
                   <Upload size={19} />
                 </span>
                 <p className="mt-3 text-sm font-semibold">
@@ -1234,7 +1234,7 @@ export default function InventoryModule({
               <div className="border-b border-slate-100 p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3">
-                    <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#edf4f2] text-[#2f7468]">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[var(--marca-suave)] text-[var(--marca)]">
                       <Boxes size={20} />
                     </span>
                     <div>
@@ -1555,7 +1555,7 @@ function AdjustModal({
                   setQty("");
                 }}
                 className={`rounded-xl border px-2 py-2.5 text-[11px] font-semibold ${
-                  kind === item ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500"
+                  kind === item ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500"
                 }`}
               >
                 {label}

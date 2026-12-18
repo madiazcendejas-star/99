@@ -169,7 +169,7 @@ export function ReturnWizard({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-12 w-full rounded-xl border border-slate-200 pl-10 pr-3 text-sm outline-none focus:border-[#2f7468]"
+              className="h-12 w-full rounded-xl border border-slate-200 pl-10 pr-3 text-sm outline-none focus:border-[var(--marca)]"
               placeholder="Escanea el ticket o escribe el folio (ej. V-1847)"
             />
           </div>
@@ -178,7 +178,7 @@ export function ReturnWizard({
               const days = daysSince(item.date);
               return (
                 <button key={item.id} className="flex w-full items-center gap-3 px-4 py-3 text-left text-xs hover:bg-[#fafcfb]" onClick={() => setSaleId(item.id)}>
-                  <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                  <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                     <RotateCcw size={15} />
                   </span>
                   <div className="flex-1">
@@ -292,7 +292,7 @@ export function ReturnWizard({
                         value={qty[line.sku] ?? ""}
                         onChange={(e) => setQty((v) => ({ ...v, [line.sku]: e.target.value }))}
                         placeholder="0"
-                        className="h-9 w-16 rounded-lg border-2 border-slate-200 text-center text-sm font-bold outline-none focus:border-[#2f7468]"
+                        className="h-9 w-16 rounded-lg border-2 border-slate-200 text-center text-sm font-bold outline-none focus:border-[var(--marca)]"
                         aria-label={`Cantidad a devolver de ${line.name}`}
                       />
                       <span className="text-xs font-semibold text-slate-400">/ {line.available}</span>
@@ -364,7 +364,7 @@ export function ReturnWizard({
                         disabled={!enabled}
                         title={hint}
                         onClick={() => setMethod(m)}
-                        className={`rounded-xl border p-2.5 text-left text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-35 ${selectedMethod === m ? "border-[#2f7468] bg-[#edf4f2] text-[#285e56]" : "border-slate-200 text-slate-600"}`}
+                        className={`rounded-xl border p-2.5 text-left text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-35 ${selectedMethod === m ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[#285e56]" : "border-slate-200 text-slate-600"}`}
                       >
                         <Icon size={15} />
                         <span className="mt-1 block">{m}</span>
@@ -398,7 +398,7 @@ export function ReturnWizard({
                       value={pin}
                       onChange={(e) => setPin(e.target.value)}
                       placeholder="PIN"
-                      className={`h-9 w-full rounded-lg border bg-white pl-7 pr-2 text-sm font-bold tracking-[0.3em] outline-none ${pin.length === 4 && !pinOk ? "border-[#e5785f]" : "border-slate-200 focus:border-[#2f7468]"}`}
+                      className={`h-9 w-full rounded-lg border bg-white pl-7 pr-2 text-sm font-bold tracking-[0.3em] outline-none ${pin.length === 4 && !pinOk ? "border-[#e5785f]" : "border-slate-200 focus:border-[var(--marca)]"}`}
                       aria-label="PIN del supervisor"
                     />
                   </div>
@@ -525,7 +525,7 @@ export function ReturnsTable({
                     <p className="font-semibold text-slate-800">{ret.id}</p>
                     <p className="mt-1 text-[10px] text-slate-400">
                       {ret.client} ·{" "}
-                      <button className="font-semibold text-[#2f7468] hover:underline" onClick={() => onOpenSale(ret.saleId)}>
+                      <button className="font-semibold text-[var(--marca)] hover:underline" onClick={() => onOpenSale(ret.saleId)}>
                         Venta {ret.saleId}
                       </button>
                     </p>
@@ -554,7 +554,7 @@ export function ReturnsTable({
               </td>
               <td className="py-4 text-slate-500">{ret.authorizedBy || "No requirió"}</td>
               <td className="px-5 py-4 text-right">
-                <button className="grid size-8 place-items-center justify-self-end rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]" onClick={() => onPrint(ret.id)} title="Imprimir nota de devolución">
+                <button className="grid size-8 place-items-center justify-self-end rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]" onClick={() => onPrint(ret.id)} title="Imprimir nota de devolución">
                   <Printer size={15} />
                 </button>
               </td>

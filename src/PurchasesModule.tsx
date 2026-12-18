@@ -468,7 +468,7 @@ export default function PurchasesModule({
             {item === "Sugerencias" && lowStockCount > 0 && (
               <span className="ml-1.5 rounded-full bg-[#fff0eb] px-1.5 py-0.5 text-[9px] text-[#c9664f]">{lowStockCount}</span>
             )}
-            {tab === item && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#2f7468]" />}
+            {tab === item && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[var(--marca)]" />}
           </button>
         ))}
       </nav>
@@ -492,7 +492,7 @@ export default function PurchasesModule({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[#2f7468]"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[var(--marca)]"
                 placeholder="Buscar folio, proveedor o producto..."
               />
             </div>
@@ -515,14 +515,14 @@ export default function PurchasesModule({
                   <tr key={po.id} className="border-b border-slate-100 text-xs transition hover:bg-[#fafcfb]">
                     <td className="px-5 py-4">
                       <button className="flex items-center gap-3 text-left" onClick={() => setSelectedId(po.id)}>
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                           <ShoppingBasket size={17} />
                         </span>
                         <div>
                           <p className="font-semibold text-slate-800">
                             {po.id}
                             {po.origin !== "Manual" && (
-                              <span className="ml-2 rounded bg-[#f2f8f6] px-1.5 py-0.5 text-[8px] font-semibold text-[#2f7468]">{po.origin}</span>
+                              <span className="ml-2 rounded bg-[#f2f8f6] px-1.5 py-0.5 text-[8px] font-semibold text-[var(--marca)]">{po.origin}</span>
                             )}
                           </p>
                           <p className="mt-1 text-[10px] text-slate-400">{po.supplierName}</p>
@@ -543,7 +543,7 @@ export default function PurchasesModule({
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-1">
-                        <button className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]" onClick={() => setPrintId(po.id)} title="Imprimir orden de compra">
+                        <button className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]" onClick={() => setPrintId(po.id)} title="Imprimir orden de compra">
                           <Printer size={15} />
                         </button>
                         <button className="link-button ml-1" onClick={() => setSelectedId(po.id)}>
@@ -591,7 +591,7 @@ export default function PurchasesModule({
       {tab === "Sugerencias" && (
         <>
           {onOpenPlanning && (
-            <section className="panel mb-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-[#b8f34a] p-4 text-xs text-slate-600">
+            <section className="panel mb-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-[var(--marca-acento)] p-4 text-xs text-slate-600">
               <span>
                 <strong className="text-slate-800">Planeación de la demanda</strong> calcula con los pedidos por surtir y las ventas reales, y genera todas las órdenes de compra de una vez.
               </span>
@@ -634,7 +634,7 @@ export default function PurchasesModule({
                   <tr key={supplier.id} className="border-b border-slate-100 text-xs transition hover:bg-[#fafcfb]">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                           <Building2 size={17} />
                         </span>
                         <div>
@@ -657,7 +657,7 @@ export default function PurchasesModule({
                     <td className="py-4 font-semibold">{money(bought)}</td>
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-1">
-                        <button className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]" onClick={() => setSupplierForm(supplier)} title="Editar proveedor">
+                        <button className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]" onClick={() => setSupplierForm(supplier)} title="Editar proveedor">
                           <Pencil size={14} />
                         </button>
                         <button className="link-button ml-1" onClick={() => startDraft(supplier.id)}>
@@ -849,7 +849,7 @@ function Suggestions({
               </label>
             )}
             <label className="flex items-center gap-2 text-xs text-slate-500">
-              <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} className="accent-[#2f7468]" />
+              <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} className="accent-[var(--marca)]" />
               Mostrar productos sin sugerencia
             </label>
           </div>
@@ -880,7 +880,7 @@ function Suggestions({
           <section key={key} className="panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
               <div className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                <span className="grid size-10 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                   <Factory size={17} />
                 </span>
                 <div>
@@ -928,7 +928,7 @@ function Suggestions({
                       type="checkbox"
                       checked={included}
                       onChange={() => setExcluded((items) => (included ? [...items, row.product.sku] : items.filter((s) => s !== row.product.sku)))}
-                      className="size-4 accent-[#2f7468]"
+                      className="size-4 accent-[var(--marca)]"
                     />
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{row.product.name}</p>
@@ -965,7 +965,7 @@ function Suggestions({
                         min={0}
                         value={overrides[row.product.sku] ?? String(row.suggested)}
                         onChange={(e) => setOverrides((o) => ({ ...o, [row.product.sku]: e.target.value }))}
-                        className="h-9 w-[72px] rounded-lg border border-slate-200 bg-white text-center text-sm font-bold outline-none focus:border-[#2f7468]"
+                        className="h-9 w-[72px] rounded-lg border border-slate-200 bg-white text-center text-sm font-bold outline-none focus:border-[var(--marca)]"
                       />
                       <span className="w-8 text-[10px] text-slate-400">{row.product.saleUnit}</span>
                     </div>
@@ -978,7 +978,7 @@ function Suggestions({
       })}
       {groups.length === 0 && (
         <section className="panel grid place-items-center px-5 py-14 text-center">
-          <CircleCheck size={22} className="text-[#2f7468]" />
+          <CircleCheck size={22} className="text-[var(--marca)]" />
           <p className="mt-3 text-sm font-semibold">No hay compras sugeridas</p>
           <p className="mt-1 text-xs text-slate-400">Tu inventario cubre el periodo seleccionado.</p>
         </section>
@@ -1025,7 +1025,7 @@ function PurchaseForm({
           <div>
             <p className="eyebrow">{editingId ? `Editar ${editingId}` : "Nueva orden de compra"}</p>
             <h2 className="mt-1 text-xl font-semibold">{supplier ? supplier.name : "Selecciona un proveedor"}</h2>
-            {draft.origin !== "Manual" && <p className="mt-1 text-xs text-[#2f7468]">Generada desde sugerencia por {draft.origin.toLowerCase()}</p>}
+            {draft.origin !== "Manual" && <p className="mt-1 text-xs text-[var(--marca)]">Generada desde sugerencia por {draft.origin.toLowerCase()}</p>}
           </div>
           <button className="grid size-8 place-items-center rounded-lg bg-slate-100 text-slate-500" onClick={onClose}>
             <X size={16} />
@@ -1036,7 +1036,7 @@ function PurchaseForm({
             <label className="form-label">
               <span className="flex items-center justify-between">
                 Proveedor *
-                <button type="button" className="text-[10px] font-semibold text-[#2f7468]" onClick={onNewSupplier}>
+                <button type="button" className="text-[10px] font-semibold text-[var(--marca)]" onClick={onNewSupplier}>
                   + Nuevo proveedor
                 </button>
               </span>
@@ -1082,12 +1082,12 @@ function PurchaseForm({
                   <p className="text-[10px] text-slate-400">{item.sku}</p>
                 </div>
                 <div className="flex items-center gap-1">
-                  <input type="number" min={1} value={item.quantity} onChange={(e) => setLine(item.sku, { quantity: Number(e.target.value) })} className="h-9 w-full rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[#2f7468]" />
+                  <input type="number" min={1} value={item.quantity} onChange={(e) => setLine(item.sku, { quantity: Number(e.target.value) })} className="h-9 w-full rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[var(--marca)]" />
                   <span className="text-[10px] text-slate-400">{item.unit}</span>
                 </div>
                 <div className="relative">
                   <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">$</span>
-                  <input type="number" min={0} step="0.01" value={item.unitCost} onChange={(e) => setLine(item.sku, { unitCost: Number(e.target.value) })} className="h-9 w-full rounded-lg border border-slate-200 pl-5 pr-2 text-right outline-none focus:border-[#2f7468]" />
+                  <input type="number" min={0} step="0.01" value={item.unitCost} onChange={(e) => setLine(item.sku, { unitCost: Number(e.target.value) })} className="h-9 w-full rounded-lg border border-slate-200 pl-5 pr-2 text-right outline-none focus:border-[var(--marca)]" />
                 </div>
                 <p className="text-right font-semibold">{money(item.quantity * item.unitCost)}</p>
                 <button className="text-slate-300 hover:text-[#c9664f]" onClick={() => onChange({ ...draft, lines: draft.lines.filter((l) => l.sku !== item.sku) })}>
@@ -1117,7 +1117,7 @@ function PurchaseForm({
               </button>
               {supplier && (
                 <label className="flex items-center gap-1.5 text-[10px] text-slate-500">
-                  <input type="checkbox" checked={onlySupplier} onChange={(e) => setOnlySupplier(e.target.checked)} className="accent-[#2f7468]" />
+                  <input type="checkbox" checked={onlySupplier} onChange={(e) => setOnlySupplier(e.target.checked)} className="accent-[var(--marca)]" />
                   Solo de este proveedor
                 </label>
               )}
@@ -1127,7 +1127,7 @@ function PurchaseForm({
           <div className="grid grid-cols-[1fr_220px] gap-5">
             <label className="form-label">
               Notas para el proveedor
-              <textarea value={draft.notes} onChange={(e) => onChange({ ...draft, notes: e.target.value })} className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]" placeholder="Condiciones de entrega, horario de recepción..." />
+              <textarea value={draft.notes} onChange={(e) => onChange({ ...draft, notes: e.target.value })} className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]" placeholder="Condiciones de entrega, horario de recepción..." />
             </label>
             <div className="space-y-1.5 self-end text-xs">
               <div className="flex justify-between text-slate-500">
@@ -1214,7 +1214,7 @@ function PurchaseDetail({
     <>
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <button className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[#2f7468]" onClick={onBack}>
+          <button className="mb-4 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-[var(--marca)]" onClick={onBack}>
             <ArrowLeft size={15} /> Volver a compras
           </button>
           <div className="flex flex-wrap items-center gap-2">
@@ -1293,10 +1293,10 @@ function PurchaseDetail({
             <li
               key={step.label}
               className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-[11px] font-semibold ${
-                step.done ? "border-[#cfe3dd] bg-[#f2f8f6] text-[#2f7468]" : index === current ? "border-[#2f7468] bg-white shadow-sm" : "border-slate-200 bg-white/60 text-slate-400"
+                step.done ? "border-[#cfe3dd] bg-[#f2f8f6] text-[var(--marca)]" : index === current ? "border-[var(--marca)] bg-white shadow-sm" : "border-slate-200 bg-white/60 text-slate-400"
               }`}
             >
-              <span className={`grid size-5 shrink-0 place-items-center rounded-full text-[9px] ${step.done ? "bg-[#2f7468] text-white" : index === current ? "bg-[#b8f34a] text-[#183b36]" : "bg-slate-100"}`}>
+              <span className={`grid size-5 shrink-0 place-items-center rounded-full text-[9px] ${step.done ? "bg-[var(--marca)] text-white" : index === current ? "bg-[var(--marca-acento)] text-[var(--marca-oscuro)]" : "bg-slate-100"}`}>
                 {step.done ? <Check size={11} /> : index + 1}
               </span>
               {step.label}
@@ -1307,7 +1307,7 @@ function PurchaseDetail({
 
       {po.status === "Aprobada" && (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-          <Info size={15} className="text-[#2f7468]" />
+          <Info size={15} className="text-[var(--marca)]" />
           <span className="flex-1">Envía la orden al proveedor por correo o WhatsApp y márcala como enviada.</span>
           <a className="link-button" href={`mailto:${supplier?.email}?subject=${encodeURIComponent(`Orden de compra ${po.id}`)}&body=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">
             <Mail size={13} /> Correo
@@ -1331,7 +1331,7 @@ function PurchaseDetail({
               <p className="eyebrow">Partidas</p>
               <h2 className="panel-title">{po.lines.length} {po.lines.length === 1 ? "producto" : "productos"}</h2>
             </div>
-            {po.origin !== "Manual" && <span className="rounded-lg bg-[#f2f8f6] px-2.5 py-1 text-[10px] font-semibold text-[#2f7468]">Sugerida por {po.origin.toLowerCase()}</span>}
+            {po.origin !== "Manual" && <span className="rounded-lg bg-[#f2f8f6] px-2.5 py-1 text-[10px] font-semibold text-[var(--marca)]">Sugerida por {po.origin.toLowerCase()}</span>}
           </div>
           <table className="w-full text-left text-xs">
             <thead>
@@ -1403,7 +1403,7 @@ function PurchaseDetail({
             <ol className="mt-3 space-y-3">
               {timeline.map((item, index) => (
                 <li key={index} className="flex gap-3 text-xs">
-                  <span className="mt-1 size-2 shrink-0 rounded-full bg-[#2f7468]" />
+                  <span className="mt-1 size-2 shrink-0 rounded-full bg-[var(--marca)]" />
                   <div className="flex-1">
                     <p className="font-semibold">{item.label}</p>
                     {item.when && <p className="text-[10px] text-slate-400">{item.when}</p>}
@@ -1649,7 +1649,7 @@ function SupplierModal({
           {field("Días de crédito", "creditDays", { type: "number", min: 0 })}
           <label className="form-label col-span-2">
             Notas
-            <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} className="min-h-16 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]" placeholder="Pedido mínimo, condiciones de flete..." />
+            <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} className="min-h-16 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]" placeholder="Pedido mínimo, condiciones de flete..." />
           </label>
         </div>
         <div className="flex justify-end gap-3 border-t border-slate-100 bg-[#fafcfb] px-6 py-4">

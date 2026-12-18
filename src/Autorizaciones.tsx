@@ -109,7 +109,7 @@ export function AvisosAutorizacion({ lista, admin, onCambio }: { lista: Solicitu
           <span className="mt-2 flex items-center justify-between gap-2">
             <span>
               Código:{" "}
-              <span className="rounded bg-[#183b36] px-2 py-0.5 font-mono text-sm font-bold tracking-widest text-[#b8f34a]">{s.codigo}</span>
+              <span className="rounded bg-[var(--marca-oscuro)] px-2 py-0.5 font-mono text-sm font-bold tracking-widest text-[var(--marca-acento)]">{s.codigo}</span>
             </span>
             <span className="text-[10px] text-slate-400">{hace(s.creadoEn)}</span>
           </span>
@@ -217,7 +217,7 @@ export function CancelarDocumento({
                 value={motivo}
                 onChange={(e) => setMotivo(e.target.value)}
                 rows={3}
-                className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-[#2f7468]"
+                className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-[var(--marca)]"
                 placeholder="Ej. el cliente ya no lo quiere, se capturó dos veces…"
               />
             </label>
@@ -238,7 +238,7 @@ export function CancelarDocumento({
           </>
         ) : (
           <>
-            <p className="mt-4 rounded-xl bg-[#edf4f2] p-3 text-xs text-[#235f55]">
+            <p className="mt-4 rounded-xl bg-[var(--marca-suave)] p-3 text-xs text-[#235f55]">
               Solicitud enviada. Pide al administrador el <strong>código de 6 números</strong> que le apareció en su campana 🔔 y escríbelo aquí.
             </p>
             <input
@@ -248,7 +248,7 @@ export function CancelarDocumento({
               value={codigo}
               onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
               onKeyDown={(e) => e.key === "Enter" && void validar()}
-              className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-center font-mono text-2xl tracking-[0.5em] outline-none focus:border-[#2f7468]"
+              className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-center font-mono text-2xl tracking-[0.5em] outline-none focus:border-[var(--marca)]"
               placeholder="••••••"
               aria-label="Código de autorización"
             />

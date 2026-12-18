@@ -725,7 +725,7 @@ export default function SalesModule({
                 const captured = order.items.filter((item) => item.pickedQty !== undefined).length;
                 return (
                   <div key={order.id} className={`flex items-center gap-4 px-6 py-3.5 text-xs ${ready ? "bg-[#f7fbef]" : ""}`}>
-                    <span className={`grid size-9 place-items-center rounded-xl ${ready ? "bg-[#b8f34a] text-[#183b36]" : "bg-slate-100 text-slate-400"}`}>
+                    <span className={`grid size-9 place-items-center rounded-xl ${ready ? "bg-[var(--marca-acento)] text-[var(--marca-oscuro)]" : "bg-slate-100 text-slate-400"}`}>
                       <PackageCheck size={16} />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -787,7 +787,7 @@ export default function SalesModule({
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="grid size-7 place-items-center rounded-lg bg-[#183b36] text-[9px] font-black text-[#b8f34a]">
+                <span className="grid size-7 place-items-center rounded-lg bg-[var(--marca-oscuro)] text-[9px] font-black text-[var(--marca-acento)]">
                   99
                 </span>
                 <h1 className="text-lg font-semibold">Punto de venta</h1>
@@ -802,7 +802,7 @@ export default function SalesModule({
             </div>
             {layawayActions && (
               <button
-                className="ml-auto flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:border-[#2f7468] hover:text-[#2f7468]"
+                className="ml-auto flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:border-[var(--marca)] hover:text-[var(--marca)]"
                 onClick={() => setWalletOpen(true)}
               >
                 <Wallet size={14} /> Monedero
@@ -810,18 +810,18 @@ export default function SalesModule({
             )}
             {onDeliverCounter && (
               <button
-                className={`${layawayActions ? "" : "ml-auto "}flex items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-[11px] font-semibold ${counterReady.length ? "border-[#9bc64a] bg-[#f3fadf] text-[#3f5c0e]" : "border-slate-200 text-slate-600 hover:border-[#2f7468] hover:text-[#2f7468]"}`}
+                className={`${layawayActions ? "" : "ml-auto "}flex items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-[11px] font-semibold ${counterReady.length ? "border-[#9bc64a] bg-[#f3fadf] text-[#3f5c0e]" : "border-slate-200 text-slate-600 hover:border-[var(--marca)] hover:text-[var(--marca)]"}`}
                 onClick={() => setCounterOpen(true)}
                 title={`${counterReady.length} listos para entregar · ${counterOrders.length - counterReady.length} surtiéndose en almacén`}
               >
                 <PackageCheck size={14} /> Por entregar
-                <span className={`rounded-full px-1.5 text-[10px] ${counterReady.length ? "bg-[#b8f34a] text-[#183b36]" : "bg-slate-100 text-slate-500"}`}>{counterReady.length}</span>
+                <span className={`rounded-full px-1.5 text-[10px] ${counterReady.length ? "bg-[var(--marca-acento)] text-[var(--marca-oscuro)]" : "bg-slate-100 text-slate-500"}`}>{counterReady.length}</span>
 
               </button>
             )}
             {special && (
               <button
-                className={`${onDeliverCounter ? "" : "ml-auto "}flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:border-[#2f7468] hover:text-[#2f7468]`}
+                className={`${onDeliverCounter ? "" : "ml-auto "}flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:border-[var(--marca)] hover:text-[var(--marca)]`}
                 onClick={() => setSpecialFor("")}
               >
                 <PackagePlus size={14} /> Pedido especial
@@ -829,7 +829,7 @@ export default function SalesModule({
             )}
             {onReturn && (
               <button
-                className={`${special ? "" : "ml-auto "}flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:border-[#2f7468] hover:text-[#2f7468]`}
+                className={`${special ? "" : "ml-auto "}flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:border-[var(--marca)] hover:text-[var(--marca)]`}
                 onClick={() => setReturnFor("")}
               >
                 <RotateCcw size={14} /> Devolución
@@ -837,7 +837,7 @@ export default function SalesModule({
             )}
             {onGoCash && (
               <button
-                className={`${onReturn ? "" : "ml-auto "}flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:border-[#2f7468] hover:text-[#2f7468]`}
+                className={`${onReturn ? "" : "ml-auto "}flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:border-[var(--marca)] hover:text-[var(--marca)]`}
                 onClick={onGoCash}
               >
                 <Wallet size={14} /> Caja
@@ -852,13 +852,13 @@ export default function SalesModule({
             <section className="min-w-0 p-4 sm:p-6">
               <div className="relative">
                 <Barcode
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-[#2f7468]"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--marca)]"
                   size={20}
                 />
                 <input
                   value={productQuery}
                   onChange={(event) => setProductQuery(event.target.value)}
-                  className="h-14 w-full rounded-2xl border border-slate-200 bg-white pl-12 pr-4 text-sm shadow-sm outline-none focus:border-[#2f7468] focus:ring-4 focus:ring-[#2f7468]/10"
+                  className="h-14 w-full rounded-2xl border border-slate-200 bg-white pl-12 pr-4 text-sm shadow-sm outline-none focus:border-[var(--marca)] focus:ring-4 focus:ring-[var(--marca)]/10"
                   placeholder="Escanea un código o busca por producto, SKU o categoría..."
                   autoFocus
                 />
@@ -878,10 +878,10 @@ export default function SalesModule({
                     className="group min-h-40 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-[0_5px_20px_rgba(30,61,55,0.03)] transition hover:-translate-y-0.5 hover:border-[#82aaa2] hover:shadow-md"
                   >
                     <div className="flex items-start justify-between">
-                      <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                      <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                         <ShoppingBag size={17} />
                       </span>
-                      <span className={`rounded-md px-2 py-1 text-[9px] ${product.components ? "bg-[#b8f34a] font-bold text-[#183b36]" : "bg-slate-100 text-slate-500"}`}>
+                      <span className={`rounded-md px-2 py-1 text-[9px] ${product.components ? "bg-[var(--marca-acento)] font-bold text-[var(--marca-oscuro)]" : "bg-slate-100 text-slate-500"}`}>
                         {product.components ? `Kit · ${product.components.length} piezas` : product.location}
                       </span>
                     </div>
@@ -906,14 +906,14 @@ export default function SalesModule({
                     <p className="eyebrow">Venta actual</p>
                     <h2 className="mt-1 text-lg font-semibold">Carrito</h2>
                   </div>
-                  <span className="rounded-lg bg-[#edf4f2] px-2.5 py-1 text-[10px] font-semibold text-[#2f7468]">
+                  <span className="rounded-lg bg-[var(--marca-suave)] px-2.5 py-1 text-[10px] font-semibold text-[var(--marca)]">
                     {totalItems} artículos
                   </span>
                 </div>
                 <div className="mt-4">
                   <CustomerPicker value={customer} onChange={setCustomer} customers={customers} allowGeneral compact />
                   {priceListId !== PUBLIC_LIST && (
-                    <p className="mt-1.5 text-[10px] font-semibold text-[#2f7468]">Precios de lista {listName(priceListId)}</p>
+                    <p className="mt-1.5 text-[10px] font-semibold text-[var(--marca)]">Precios de lista {listName(priceListId)}</p>
                   )}
                   {creditAvailable > 0 && (
                     <p className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-[#347652]">
@@ -1118,7 +1118,7 @@ export default function SalesModule({
                       setAmount2Touched(false);
                       if (payment2 === payment) setPayment2(payment === "Tarjeta" ? "Efectivo" : "Tarjeta");
                     }}
-                    className={`relative h-5 w-9 rounded-full transition ${split ? "bg-[#2f7468]" : "bg-slate-200"}`}
+                    className={`relative h-5 w-9 rounded-full transition ${split ? "bg-[var(--marca)]" : "bg-slate-200"}`}
                   >
                     <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-all ${split ? "left-[18px]" : "left-0.5"}`} />
                   </button>
@@ -1372,7 +1372,7 @@ export default function SalesModule({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[#2f7468]"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[var(--marca)]"
                 placeholder="Buscar folio, cliente o vendedor..."
               />
             </div>
@@ -1452,7 +1452,7 @@ export default function SalesModule({
                 >
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                      <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                         <ReceiptText size={16} />
                       </span>
                       <div>
@@ -1469,7 +1469,7 @@ export default function SalesModule({
                           <p className="mt-1 flex gap-2 text-[10px] font-semibold">
                             {sale.quoteId && (
                               <button
-                                className="text-[#2f7468] hover:underline"
+                                className="text-[var(--marca)] hover:underline"
                                 onClick={() => onOpen?.("Cotizaciones", { query: sale.quoteId })}
                               >
                                 Cotización {sale.quoteId}
@@ -1477,7 +1477,7 @@ export default function SalesModule({
                             )}
                             {sale.orderId && (
                               <button
-                                className="text-[#2f7468] hover:underline"
+                                className="text-[var(--marca)] hover:underline"
                                 onClick={() => onOpen?.("Órdenes", { selectedId: sale.orderId })}
                               >
                                 Orden {sale.orderId}
@@ -1522,7 +1522,7 @@ export default function SalesModule({
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-1">
                       <button
-                        className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]"
+                        className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]"
                         onClick={() => setDetailId(sale.id)}
                         title="Ver historial"
                         aria-label={`Ver ${sale.id}`}
@@ -1530,7 +1530,7 @@ export default function SalesModule({
                         <Eye size={15} />
                       </button>
                       <button
-                        className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]"
+                        className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]"
                         onClick={() => setPrintId(sale.id)}
                         title="Imprimir nota de venta"
                         aria-label={`Imprimir ${sale.id}`}
@@ -1662,7 +1662,7 @@ function MethodPicker({
           disabled={label === disabled}
           onClick={() => onChange(label)}
           className={`grid min-h-[72px] place-items-center rounded-xl border p-2 text-center text-[10px] font-semibold leading-tight transition disabled:cursor-not-allowed disabled:opacity-30 ${
-            value === label ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500"
+            value === label ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500"
           }`}
         >
           <Icon size={18} />
@@ -1919,7 +1919,7 @@ function buildTrace(sale: Sale, orders: Order[], routes: RoutePlan[], quotes: Sa
 }
 
 const toneStyles: Record<Tone, string> = {
-  done: "bg-[#2f7468] text-white",
+  done: "bg-[var(--marca)] text-white",
   warn: "bg-[#fff6df] text-[#9a6b18] ring-1 ring-[#ecd08f]",
   danger: "bg-[#fff0eb] text-[#c9664f] ring-1 ring-[#f0b4a5]",
   pending: "bg-white text-slate-400 ring-1 ring-dashed ring-slate-300",

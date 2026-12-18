@@ -201,7 +201,7 @@ export function KitsPanel({
                   <tr key={kit.id} className={`cursor-pointer transition hover:bg-[#fafcfb] ${selectedId === kit.id ? "bg-[#f2f8f6]" : ""}`} onClick={() => setSelectedId(kit.id)}>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                        <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                           <Layers size={15} />
                         </span>
                         <div>
@@ -235,7 +235,7 @@ export function KitsPanel({
                 <h2 className="mt-1 text-base font-semibold">{selected.name}</h2>
                 <p className="mt-1 text-[11px] text-slate-400">{selected.description}</p>
               </div>
-              <button className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]" onClick={() => setEditing(selected)} title="Editar kit">
+              <button className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]" onClick={() => setEditing(selected)} title="Editar kit">
                 <Pencil size={14} />
               </button>
             </div>
@@ -246,7 +246,7 @@ export function KitsPanel({
                 const limit = kitAvailability(selected, products).limiting?.sku === c.sku;
                 return (
                   <div key={c.sku} className={`flex items-center gap-3 px-5 py-2.5 text-xs ${limit ? "bg-[#fff8f5]" : ""}`}>
-                    <span className="w-10 text-right font-bold text-[#2f7468]">{c.quantity}×</span>
+                    <span className="w-10 text-right font-bold text-[var(--marca)]">{c.quantity}×</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{p?.name ?? c.sku}</p>
                       <p className="text-[10px] text-slate-400">
@@ -391,7 +391,7 @@ function KitModal({
                     min={1}
                     value={c.quantity}
                     onChange={(e) => set("components", form.components.map((x, i) => (i === index ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x)))}
-                    className="h-9 rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[#2f7468]"
+                    className="h-9 rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[var(--marca)]"
                   />
                   <p className="text-right text-slate-500">{money((p?.cost ?? 0) * c.quantity)}</p>
                   <p className="text-right">{money((p?.retailPrice ?? 0) * c.quantity)}</p>
@@ -426,7 +426,7 @@ function KitModal({
               <p className="text-xs font-semibold">Precios del kit</p>
               <button
                 type="button"
-                className="flex items-center gap-1 text-[11px] font-semibold text-[#2f7468] disabled:opacity-40"
+                className="flex items-center gap-1 text-[11px] font-semibold text-[var(--marca)] disabled:opacity-40"
                 disabled={form.components.length === 0}
                 onClick={() => setForm((f) => ({ ...f, retailPrice: suggestedPrice(f, products), wholesalePrice: suggestedPrice(f, products, "wholesalePrice"), contractorPrice: suggestedPrice(f, products, "contractorPrice") }))}
               >
@@ -448,11 +448,11 @@ function KitModal({
                         min={0}
                         value={form[key] || ""}
                         onChange={(e) => set(key, Number(e.target.value) || 0)}
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-6 pr-2 text-right text-sm font-bold outline-none focus:border-[#2f7468]"
+                        className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-6 pr-2 text-right text-sm font-bold outline-none focus:border-[var(--marca)]"
                         aria-label={`Precio ${label}`}
                       />
                     </div>
-                    <button type="button" className="mt-1.5 text-[10px] font-semibold text-[#2f7468] hover:underline" onClick={() => set(key, suggested)}>
+                    <button type="button" className="mt-1.5 text-[10px] font-semibold text-[var(--marca)] hover:underline" onClick={() => set(key, suggested)}>
                       Sugerido {money(suggested)}
                     </button>
                     <p className="text-[10px] text-slate-400">Suelto {money(loose)}</p>
@@ -475,7 +475,7 @@ function KitModal({
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-[#fafcfb] px-6 py-4">
           <label className="flex items-center gap-2 text-xs text-slate-500">
-            <input type="checkbox" checked={form.status === "Activo"} onChange={(e) => set("status", e.target.checked ? "Activo" : "Inactivo")} className="accent-[#2f7468]" />
+            <input type="checkbox" checked={form.status === "Activo"} onChange={(e) => set("status", e.target.checked ? "Activo" : "Inactivo")} className="accent-[var(--marca)]" />
             Kit activo (visible en punto de venta y cotizador)
           </label>
           <div className="flex gap-3">

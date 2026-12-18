@@ -81,11 +81,11 @@ export function PendientesLista({
                 </p>
                 <p className="mt-1 text-[11px] text-slate-400">
                   {p.date} · faltó en la orden{" "}
-                  <button className="font-semibold text-[#2f7468]" onClick={() => onOpen?.("Órdenes", { selectedId: p.orderId })}>
+                  <button className="font-semibold text-[var(--marca)]" onClick={() => onOpen?.("Órdenes", { selectedId: p.orderId })}>
                     {p.orderId}
                   </button>{" "}
                   · venta{" "}
-                  <button className="font-semibold text-[#2f7468]" onClick={() => onOpen?.("Ventas", { query: p.saleId })}>
+                  <button className="font-semibold text-[var(--marca)]" onClick={() => onOpen?.("Ventas", { query: p.saleId })}>
                     {p.saleId}
                   </button>
                   {p.quoteId ? ` · ${p.quoteId}` : ""}
@@ -314,7 +314,7 @@ export function EntregarPendiente({
                     <span>
                       <strong>{p.name}</strong> <span className="text-slate-400">· {p.sku} · existencia {p.stock}</span>
                     </span>
-                    <span className="flex items-center gap-1 text-[#2f7468]">
+                    <span className="flex items-center gap-1 text-[var(--marca)]">
                       {money(p.price)} <Plus size={13} />
                     </span>
                   </button>

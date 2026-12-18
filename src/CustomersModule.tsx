@@ -253,7 +253,7 @@ const shortDate = (date: Date) =>
   date.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }).replace(".", "");
 
 const typeStyles: Record<CustomerType, string> = {
-  Mayorista: "bg-[#edf4f2] text-[#2f7468]",
+  Mayorista: "bg-[var(--marca-suave)] text-[var(--marca)]",
   Contratista: "bg-[#eef2ff] text-[#596ca6]",
   Mostrador: "bg-slate-100 text-slate-600",
 };
@@ -400,7 +400,7 @@ export default function CustomersModule({
           date: order.date.split(" · ")[0],
           title: `Orden ${order.id} entregada`,
           detail: `${order.items.length} partidas · ${order.fulfillment}`,
-          dot: "bg-[#2f7468]",
+          dot: "bg-[var(--marca)]",
           open: () => onOpen?.("Órdenes", { selectedId: order.id }),
         })),
     ].sort((a, b) => b.when - a.when);
@@ -613,21 +613,21 @@ export default function CustomersModule({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[#2f7468]"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[var(--marca)]"
                 placeholder="Buscar cliente, contacto, RFC o teléfono..."
               />
             </div>
             <div className="relative">
               <button
                 className={`relative grid size-10 shrink-0 place-items-center rounded-xl border bg-white transition ${
-                  filtersOpen || advancedCount ? "border-[#2f7468] text-[#2f7468]" : "border-slate-200 text-slate-500"
+                  filtersOpen || advancedCount ? "border-[var(--marca)] text-[var(--marca)]" : "border-slate-200 text-slate-500"
                 }`}
                 onClick={() => setFiltersOpen(!filtersOpen)}
                 aria-label="Filtros avanzados"
               >
                 <SlidersHorizontal size={16} />
                 {advancedCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-[#2f7468] text-[8px] font-bold text-white">
+                  <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-[var(--marca)] text-[8px] font-bold text-white">
                     {advancedCount}
                   </span>
                 )}
@@ -636,7 +636,7 @@ export default function CustomersModule({
                 <div className="dropdown right-0 w-80 p-4">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-semibold">Filtros avanzados</p>
-                    <button className="text-[10px] font-semibold text-slate-400 hover:text-[#2f7468]" onClick={clearAdvanced}>
+                    <button className="text-[10px] font-semibold text-slate-400 hover:text-[var(--marca)]" onClick={clearAdvanced}>
                       Limpiar
                     </button>
                   </div>
@@ -649,7 +649,7 @@ export default function CustomersModule({
                             key={item}
                             onClick={() => setStatusFilter(item)}
                             className={`rounded-lg border px-2 py-2 text-[10px] font-semibold ${
-                              statusFilter === item ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500"
+                              statusFilter === item ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500"
                             }`}
                           >
                             {item === "Inactivo" ? "Inactivos" : item}
@@ -715,7 +715,7 @@ export default function CustomersModule({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
-            <button className="font-semibold text-[#2f7468]" onClick={clearAdvanced}>
+            <button className="font-semibold text-[var(--marca)]" onClick={clearAdvanced}>
               Quitar filtros
             </button>
           </div>
@@ -748,7 +748,7 @@ export default function CustomersModule({
                         setSelectedCustomer(customer);
                       }}
                     >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#edf4f2] font-bold text-[#2f7468]">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--marca-suave)] font-bold text-[var(--marca)]">
                         {customer.businessName
                           .split(" ")
                           .filter((word) => /^[A-ZÁÉÍÓÚÑ]/.test(word))
@@ -808,7 +808,7 @@ export default function CustomersModule({
                         <MessageCircle size={15} />
                       </button>
                       <button
-                        className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]"
+                        className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]"
                         onClick={() => setSelectedCustomer(customer)}
                         aria-label={`Ver ${customer.businessName}`}
                       >
@@ -1027,14 +1027,14 @@ export default function CustomersModule({
                   <input value={form.fiscalZip ?? ""} onChange={(event) => update("fiscalZip", event.target.value.replace(/\D/g, "").slice(0, 5))} className="form-input" placeholder="00000" />
                 </FormField>
                 <label className="flex items-center gap-2 self-end pb-3 text-xs font-semibold text-slate-600">
-                  <input type="checkbox" checked={!!form.plumberProgram} onChange={(event) => update("plumberProgram", event.target.checked)} className="size-4 accent-[#2f7468]" />
+                  <input type="checkbox" checked={!!form.plumberProgram} onChange={(event) => update("plumberProgram", event.target.checked)} className="size-4 accent-[var(--marca)]" />
                   Inscrito en el programa de plomeros
                 </label>
                 <FormField label="Notas comerciales" wide>
                   <textarea
                     value={form.notes}
                     onChange={(event) => update("notes", event.target.value)}
-                    className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]"
+                    className="min-h-20 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]"
                     placeholder="Preferencias, horarios de entrega o acuerdos..."
                   />
                 </FormField>
@@ -1086,7 +1086,7 @@ export default function CustomersModule({
               <div className="border-b border-slate-100 p-6">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="grid size-12 place-items-center rounded-2xl bg-[#edf4f2] text-base font-bold text-[#2f7468]">
+                    <span className="grid size-12 place-items-center rounded-2xl bg-[var(--marca-suave)] text-base font-bold text-[var(--marca)]">
                       {customer.businessName
                         .split(" ")
                         .filter((word) => /^[A-ZÁÉÍÓÚÑ]/.test(word))
@@ -1185,7 +1185,7 @@ export default function CustomersModule({
                         <InfoRow icon={Mail} value={customer.email || "Sin correo registrado"} />
                         <InfoRow icon={MapPin} value={`${customer.address}, ${customer.city}`} />
                         {customer.location ? (
-                          <a href={linkMaps(customer.location)} target="_blank" rel="noreferrer" className="block text-[11px] font-semibold text-[#2f7468] hover:underline">
+                          <a href={linkMaps(customer.location)} target="_blank" rel="noreferrer" className="block text-[11px] font-semibold text-[var(--marca)] hover:underline">
                             Ubicación de entrega en Google Maps ↗
                           </a>
                         ) : (

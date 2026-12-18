@@ -189,7 +189,8 @@ export async function guardarEmpresa(c: CompanyConfig, p: Policies) {
     sucursal: nul(c.branch),
     almacen: nul(c.warehouse),
     logo_url: nul(c.logo),
-    politicas,
+    // El color de la interfaz viaja con las políticas (no necesita columna nueva)
+    politicas: { ...politicas, colorMarca: c.colorMarca || undefined },
   });
   // Listas de precios: alta y cambio de nombre; las que se quitan dejan a sus clientes en precio de mostrador
   const filas = priceLists.map((l, i) => ({ empresa_id: ctx.empresaId, clave: l.id, nombre: l.name, orden: i, es_publico: i === 0 }));

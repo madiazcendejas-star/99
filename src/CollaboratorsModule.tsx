@@ -213,7 +213,7 @@ const areaStyles: Record<Area, string> = {
   Caja: "bg-[#f0ecff] text-[#6b57a8]",
   Almacén: "bg-[#fff6df] text-[#9a6b18]",
   Reparto: "bg-[#eef7e0] text-[#4a6b12]",
-  Administración: "bg-[#e3f1ee] text-[#2f7468]",
+  Administración: "bg-[#e3f1ee] text-[var(--marca)]",
 };
 type Tab = "Colaboradores" | "Nómina" | "Comisiones" | "Préstamos";
 
@@ -334,7 +334,7 @@ export default function CollaboratorsModule({
         {(["Colaboradores", "Nómina", "Comisiones", "Préstamos"] as Tab[]).filter((t) => canPayroll || t === "Colaboradores").map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`relative px-5 py-3 text-xs font-semibold transition ${tab === t ? "text-[#285e56]" : "text-slate-400 hover:text-slate-600"}`}>
             {t === "Préstamos" ? "Préstamos y adelantos" : t}
-            {tab === t && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#2f7468]" />}
+            {tab === t && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[var(--marca)]" />}
           </button>
         ))}
       </nav>
@@ -359,7 +359,7 @@ export default function CollaboratorsModule({
                 <tr key={c.id} className={`hover:bg-[#fafcfb] ${c.status === "Baja" ? "opacity-50" : ""}`}>
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
-                      <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[10px] font-bold text-[#2f7468]">
+                      <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] text-[10px] font-bold text-[var(--marca)]">
                         {c.name
                           .split(" ")
                           .map((w) => w[0])
@@ -380,7 +380,7 @@ export default function CollaboratorsModule({
                   </td>
                   <td className="py-3.5 text-slate-600">
                     {c.role === NO_ACCESS_ROLE ? <span className="text-slate-300">Sin acceso</span> : c.role}
-                    {c.pin && c.role !== NO_ACCESS_ROLE && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[9px] text-[#2f7468]"><ShieldCheck size={10} /> PIN</span>}
+                    {c.pin && c.role !== NO_ACCESS_ROLE && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[9px] text-[var(--marca)]"><ShieldCheck size={10} /> PIN</span>}
                   </td>
                   <td className="py-3.5 text-right">
                     <p className="font-semibold">{canPayroll ? money(c.salary) : "•••"}</p>
@@ -390,7 +390,7 @@ export default function CollaboratorsModule({
                   <td className="py-3.5 text-right">{c.commissionRate ? `${c.commissionRate} %` : "—"}</td>
                   <td className="py-3.5 text-right font-semibold">{canPayroll ? money(monthlyCost(c, socialRate)) : "•••"}</td>
                   <td className="px-5 py-3.5 text-right">
-                    <button className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#2f7468]" onClick={() => setEditing(c)} title="Editar colaborador">
+                    <button className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[var(--marca)]" onClick={() => setEditing(c)} title="Editar colaborador">
                       <Pencil size={14} />
                     </button>
                   </td>
@@ -486,7 +486,7 @@ export default function CollaboratorsModule({
                             max={period.days}
                             value={edits[l.collaboratorId]?.absences ?? ""}
                             onChange={(e) => setEdits((v) => ({ ...v, [l.collaboratorId]: { ...v[l.collaboratorId], absences: Math.max(0, Number(e.target.value) || 0) } }))}
-                            className="h-8 w-14 rounded-lg border border-slate-200 text-center outline-none focus:border-[#2f7468]"
+                            className="h-8 w-14 rounded-lg border border-slate-200 text-center outline-none focus:border-[var(--marca)]"
                             placeholder="0"
                             aria-label={`Faltas de ${l.name}`}
                           />
@@ -503,7 +503,7 @@ export default function CollaboratorsModule({
                             min={0}
                             value={edits[l.collaboratorId]?.bonus ?? ""}
                             onChange={(e) => setEdits((v) => ({ ...v, [l.collaboratorId]: { ...v[l.collaboratorId], bonus: Math.max(0, Number(e.target.value) || 0) } }))}
-                            className="h-8 w-20 rounded-lg border border-slate-200 px-2 text-right outline-none focus:border-[#2f7468]"
+                            className="h-8 w-20 rounded-lg border border-slate-200 px-2 text-right outline-none focus:border-[var(--marca)]"
                             placeholder="$0"
                             aria-label={`Bono de ${l.name}`}
                           />
@@ -618,7 +618,7 @@ export default function CollaboratorsModule({
                               step={0.1}
                               value={c.commissionRate}
                               onChange={(e) => onSaveCollaborator({ ...c, commissionRate: Math.max(0, Math.min(30, Number(e.target.value) || 0)) })}
-                              className="h-8 w-16 rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[#2f7468]"
+                              className="h-8 w-16 rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[var(--marca)]"
                               aria-label={`Porcentaje de comisión de ${c.name}`}
                             />
                             <span className="text-slate-400">%</span>
@@ -630,7 +630,7 @@ export default function CollaboratorsModule({
                           {c.monthlyGoal ? (
                             <>
                               <div className="h-1.5 w-28 overflow-hidden rounded-full bg-slate-100">
-                                <div className="h-full rounded-full bg-[#2f7468]" style={{ width: `${Math.min(100, progress)}%` }} />
+                                <div className="h-full rounded-full bg-[var(--marca)]" style={{ width: `${Math.min(100, progress)}%` }} />
                               </div>
                               <p className="mt-1 text-[10px] text-slate-400">
                                 {progress.toFixed(0)}% de {money(c.monthlyGoal)}
@@ -678,7 +678,7 @@ export default function CollaboratorsModule({
                   </div>
                   <div className="w-32">
                     <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-[#2f7468]" style={{ width: `${((a.amount - a.remaining) / a.amount) * 100}%` }} />
+                      <div className="h-full rounded-full bg-[var(--marca)]" style={{ width: `${((a.amount - a.remaining) / a.amount) * 100}%` }} />
                     </div>
                     <p className="mt-1 text-right text-[10px] text-slate-400">{a.remaining ? `Resta ${money(a.remaining)}` : "Liquidado"}</p>
                   </div>
@@ -838,7 +838,7 @@ function RestablecerContrasena({ c, onRestablecer }: { c: Collaborator; onRestab
   ) : (
     <button
       type="button"
-      className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2f7468]"
+      className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--marca)]"
       onClick={() => {
         setAbierto(true);
         generar();
@@ -863,7 +863,7 @@ function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, r
       footer={
         <>
           <label className="mr-auto flex items-center gap-2 text-xs text-slate-500">
-            <input type="checkbox" checked={f.status === "Activo"} onChange={(e) => set("status", e.target.checked ? "Activo" : "Baja")} className="accent-[#2f7468]" />
+            <input type="checkbox" checked={f.status === "Activo"} onChange={(e) => set("status", e.target.checked ? "Activo" : "Baja")} className="accent-[var(--marca)]" />
             Activo (desmarca para darlo de baja)
           </label>
           <button className="secondary-button bg-white" onClick={onClose}>
@@ -878,7 +878,7 @@ function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, r
       <div className="space-y-5">
         <div>
           <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-            <IdCard size={14} className="text-[#2f7468]" /> Datos generales
+            <IdCard size={14} className="text-[var(--marca)]" /> Datos generales
           </p>
           <div className="grid grid-cols-2 gap-3">
             <label className="form-label">
@@ -917,7 +917,7 @@ function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, r
         </div>
         {canPayroll && <div>
           <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-            <Landmark size={14} className="text-[#2f7468]" /> Sueldo
+            <Landmark size={14} className="text-[var(--marca)]" /> Sueldo
           </p>
           <div className="grid grid-cols-3 gap-3">
             <label className="form-label">
@@ -945,7 +945,7 @@ function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, r
               <strong>Tiene seguro social</strong>
               <span className="block text-[10px] text-slate-400">Si no tiene, se ignora la carga social ({Math.round(socialRate * 100)} %) en su costo.</span>
             </span>
-            <input type="checkbox" checked={f.socialSecurity} onChange={(e) => set("socialSecurity", e.target.checked)} className="size-4 accent-[#2f7468]" />
+            <input type="checkbox" checked={f.socialSecurity} onChange={(e) => set("socialSecurity", e.target.checked)} className="size-4 accent-[var(--marca)]" />
           </label>
           <p className="mt-2 text-[11px] text-slate-500">
             Mensual equivalente {money(monthlySalary(f))} · costo para la empresa <strong>{money(monthlySalary(f) * (1 + (f.socialSecurity ? socialRate : 0)))}</strong> al mes
@@ -954,7 +954,7 @@ function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, r
         <div className="grid grid-cols-2 gap-5">
           <div>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-              <Target size={14} className="text-[#2f7468]" /> Comisión y meta
+              <Target size={14} className="text-[var(--marca)]" /> Comisión y meta
             </p>
             <div className="grid grid-cols-2 gap-3">
               <label className="form-label">
@@ -972,7 +972,7 @@ function CollaboratorModal({ collaborator, socialRate, isNew, onClose, onSave, r
           </div>
           <div>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-              <Briefcase size={14} className="text-[#2f7468]" /> Acceso al sistema
+              <Briefcase size={14} className="text-[var(--marca)]" /> Acceso al sistema
             </p>
             <div className="grid grid-cols-2 gap-3">
               <label className="form-label">
@@ -1023,7 +1023,7 @@ function PayModal({ total, label: l, cashOpen, onClose, onConfirm }: { total: nu
       <p className="text-xs text-slate-500">{l}</p>
       <div className="mt-4 grid grid-cols-2 gap-2">
         {(["Transferencia", "Efectivo"] as const).map((m) => (
-          <button key={m} onClick={() => setMethod(m)} className={`rounded-xl border px-3 py-3 text-xs font-semibold ${method === m ? "border-[#2f7468] bg-[#edf4f2] text-[#285e56]" : "border-slate-200 text-slate-500"}`}>
+          <button key={m} onClick={() => setMethod(m)} className={`rounded-xl border px-3 py-3 text-xs font-semibold ${method === m ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[#285e56]" : "border-slate-200 text-slate-500"}`}>
             {m}
           </button>
         ))}
@@ -1099,7 +1099,7 @@ function AdvanceModal({ collaborators, cashOpen, onClose, onSave }: { collaborat
           </p>
         )}
         <label className="flex items-center gap-2 text-xs text-slate-600">
-          <input type="checkbox" checked={cash} onChange={(e) => setCash(e.target.checked)} className="accent-[#2f7468]" />
+          <input type="checkbox" checked={cash} onChange={(e) => setCash(e.target.checked)} className="accent-[var(--marca)]" />
           Se entrega en efectivo de la caja {cashOpen ? "" : "(caja cerrada)"}
         </label>
       </div>

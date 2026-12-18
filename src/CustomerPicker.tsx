@@ -111,7 +111,7 @@ export default function CustomerPicker({
             choose(active);
           } else if (e.key === "Escape") setOpen(false);
         }}
-        className={`w-full rounded-xl border border-slate-200 pl-9 pr-8 text-xs outline-none focus:border-[#2f7468] ${compact ? "h-10 bg-slate-50" : "form-input"}`}
+        className={`w-full rounded-xl border border-slate-200 pl-9 pr-8 text-xs outline-none focus:border-[var(--marca)] ${compact ? "h-10 bg-slate-50" : "form-input"}`}
         placeholder={allowGeneral ? "Público general · escribe para buscar cliente" : placeholder}
         role="combobox"
         aria-expanded={open}
@@ -149,7 +149,7 @@ export default function CustomerPicker({
             >
               {option.kind === "customer" ? (
                 <>
-                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#edf4f2] text-[10px] font-bold text-[#2f7468]">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--marca-suave)] text-[10px] font-bold text-[var(--marca)]">
                     {option.customer!.businessName
                       .split(" ")
                       .map((w) => w[0])
@@ -169,7 +169,7 @@ export default function CustomerPicker({
                       <Wallet size={10} /> {money(option.customer!.creditBalance ?? 0)}
                     </span>
                   )}
-                  {selected?.id === option.customer!.id && <Check size={13} className="shrink-0 text-[#2f7468]" />}
+                  {selected?.id === option.customer!.id && <Check size={13} className="shrink-0 text-[var(--marca)]" />}
                 </>
               ) : option.kind === "general" ? (
                 <>

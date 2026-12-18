@@ -63,17 +63,17 @@ function PinPad({ value, onChange, onComplete, disabled }: { value: string; onCh
     <div>
       <div className="mb-5 flex justify-center gap-3" aria-label="PIN">
         {[0, 1, 2, 3].map((i) => (
-          <span key={i} className={`size-3.5 rounded-full border-2 ${i < value.length ? "border-[#2f7468] bg-[#2f7468]" : "border-slate-300"}`} />
+          <span key={i} className={`size-3.5 rounded-full border-2 ${i < value.length ? "border-[var(--marca)] bg-[var(--marca)]" : "border-slate-300"}`} />
         ))}
       </div>
       <div className="mx-auto grid max-w-[240px] grid-cols-3 gap-2.5">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-          <button key={d} type="button" disabled={disabled} onClick={() => press(d)} className="h-14 rounded-2xl bg-[#f3f6f5] text-lg font-semibold text-[#183b36] transition hover:bg-[#e3ece9] disabled:opacity-40">
+          <button key={d} type="button" disabled={disabled} onClick={() => press(d)} className="h-14 rounded-2xl bg-[#f3f6f5] text-lg font-semibold text-[var(--marca-oscuro)] transition hover:bg-[#e3ece9] disabled:opacity-40">
             {d}
           </button>
         ))}
         <span />
-        <button type="button" disabled={disabled} onClick={() => press("0")} className="h-14 rounded-2xl bg-[#f3f6f5] text-lg font-semibold text-[#183b36] transition hover:bg-[#e3ece9] disabled:opacity-40">
+        <button type="button" disabled={disabled} onClick={() => press("0")} className="h-14 rounded-2xl bg-[#f3f6f5] text-lg font-semibold text-[var(--marca-oscuro)] transition hover:bg-[#e3ece9] disabled:opacity-40">
           0
         </button>
         <button type="button" aria-label="Borrar" onClick={() => onChange(value.slice(0, -1))} className="grid h-14 place-items-center rounded-2xl text-slate-400 hover:bg-slate-50">
@@ -115,7 +115,7 @@ function PinLogin({ users, onLogin, preselected, title }: { users: LoginUser[]; 
                 setSelected(u.id);
                 setError("");
               }}
-              className="flex items-center gap-3 rounded-2xl border border-slate-100 p-3 text-left transition hover:border-[#2f7468] hover:bg-[#f3f8f6] disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex items-center gap-3 rounded-2xl border border-slate-100 p-3 text-left transition hover:border-[var(--marca)] hover:bg-[#f3f8f6] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#dce8e5] text-xs font-bold text-[#235f55]">{initials(u.name)}</span>
               <span className="min-w-0">
@@ -137,7 +137,7 @@ function PinLogin({ users, onLogin, preselected, title }: { users: LoginUser[]; 
       <PinPad value={pin} onChange={setPin} onComplete={check} disabled={throttle.wait > 0} />
       <p className="mt-4 min-h-4 text-center text-[11px] font-semibold text-[#c9664f]">{throttle.wait > 0 ? `Demasiados intentos. Espera ${throttle.wait} s.` : error}</p>
       {!preselected && (
-        <button className="mx-auto mt-2 block text-[11px] font-semibold text-slate-500 hover:text-[#2f7468]" onClick={() => setSelected(undefined)}>
+        <button className="mx-auto mt-2 block text-[11px] font-semibold text-slate-500 hover:text-[var(--marca)]" onClick={() => setSelected(undefined)}>
           ← Elegir otro colaborador
         </button>
       )}
@@ -151,13 +151,13 @@ function Frame({ children, footer, marca99 = false }: { children: React.ReactNod
       <div className="w-full max-w-[440px]">
         {marca99 ? (
           <div className="mb-6 flex flex-col items-center text-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-[#183b36] text-lg font-black text-[#b8f34a]">99</span>
+            <span className="grid size-14 place-items-center rounded-2xl bg-[var(--marca-oscuro)] text-lg font-black text-[var(--marca-acento)]">99</span>
             <h1 className="mt-3 text-xl font-semibold text-[#162523]">99 ERP</h1>
             <p className="text-xs text-slate-400">El sistema para ferreterías y materiales</p>
           </div>
         ) : (
           <div className="mb-6 flex flex-col items-center text-center">
-            <CompanyLogo className="grid size-14 place-items-center rounded-2xl bg-[#183b36] text-lg font-black text-[#b8f34a]" />
+            <CompanyLogo className="grid size-14 place-items-center rounded-2xl bg-[var(--marca-oscuro)] text-lg font-black text-[var(--marca-acento)]" />
             <h1 className="mt-3 text-xl font-semibold text-[#162523]">{company.commercialName}</h1>
             <p className="text-xs text-slate-400">{company.branch}</p>
           </div>
@@ -165,7 +165,7 @@ function Frame({ children, footer, marca99 = false }: { children: React.ReactNod
         <div className="panel p-7">{children}</div>
         {footer}
         <p className="mt-6 text-center text-[10px] text-slate-400">
-          <span className="font-bold text-[#183b36]">99</span> erp
+          <span className="font-bold text-[var(--marca-oscuro)]">99</span> erp
         </p>
       </div>
     </div>
@@ -249,20 +249,20 @@ export function LoginScreen({
         onRegistro ? (
           <p className="mt-4 text-center text-[11px] text-slate-500">
             ¿Tu negocio todavía no usa 99 ERP?{" "}
-            <button type="button" className="font-semibold text-[#2f7468]" onClick={onRegistro}>
+            <button type="button" className="font-semibold text-[var(--marca)]" onClick={onRegistro}>
               Pruébalo gratis 14 días
             </button>
           </p>
         ) : 
         mode === "password" && !onPasswordLogin && (
           <div className="mt-4 rounded-2xl border border-dashed border-[#cfe3dd] bg-white/60 p-4 text-[11px] text-slate-500">
-            <p className="font-semibold text-[#2f7468]">Modo demostración</p>
+            <p className="font-semibold text-[var(--marca)]">Modo demostración</p>
             <p className="mt-1">
               La contraseña de todos es <strong>{DEMO_PASSWORD}</strong>. Toca un usuario para llenar su correo:
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {withEmail.map((u) => (
-                <button key={u.id} type="button" className="rounded-lg bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm hover:text-[#2f7468]" onClick={() => setEmail(u.email)}>
+                <button key={u.id} type="button" className="rounded-lg bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm hover:text-[var(--marca)]" onClick={() => setEmail(u.email)}>
                   {u.name.split(" ")[0]} · {u.role}
                 </button>
               ))}
@@ -274,11 +274,11 @@ export function LoginScreen({
       {notice && <p className="mb-4 rounded-xl bg-[#fff6f3] px-3 py-2.5 text-[11px] font-semibold text-[#c9664f]">{notice}</p>}
       {!onPasswordLogin && (
       <div className="mb-6 flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
-        <button className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 ${mode === "password" ? "bg-white text-[#183b36] shadow-sm" : "text-slate-500"}`} onClick={() => setMode("password")}>
+        <button className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 ${mode === "password" ? "bg-white text-[var(--marca-oscuro)] shadow-sm" : "text-slate-500"}`} onClick={() => setMode("password")}>
           <UserRound size={14} /> Correo y contraseña
         </button>
         <button
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 ${mode === "pin" ? "bg-white text-[#183b36] shadow-sm" : "text-slate-500"} disabled:opacity-40`}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 ${mode === "pin" ? "bg-white text-[var(--marca-oscuro)] shadow-sm" : "text-slate-500"} disabled:opacity-40`}
           disabled={!deviceReady}
           title={deviceReady ? "" : "El PIN se habilita en este equipo después del primer inicio de sesión con correo"}
           onClick={() => setMode("pin")}
@@ -316,7 +316,7 @@ export function LoginScreen({
           {onSignUp ? (
             <button
               type="button"
-              className="block w-full text-center text-[11px] font-semibold text-[#2f7468]"
+              className="block w-full text-center text-[11px] font-semibold text-[var(--marca)]"
               onClick={() => {
                 setSignup(!signup);
                 setError("");
@@ -333,7 +333,7 @@ export function LoginScreen({
           ) : (
             <button
               type="button"
-              className="block w-full text-center text-[10px] font-semibold text-slate-400 hover:text-[#2f7468]"
+              className="block w-full text-center text-[10px] font-semibold text-slate-400 hover:text-[var(--marca)]"
               onClick={async () => {
                 setError("");
                 if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Escribe tu correo arriba y vuelve a dar clic aquí.");
@@ -373,7 +373,7 @@ export function LockScreen({
       <Frame
         footer={
           <div className="mt-4 flex justify-center gap-4 text-[11px] font-semibold text-slate-500">
-            <button className="hover:text-[#2f7468]" onClick={() => setSwitching(!switching)}>
+            <button className="hover:text-[var(--marca)]" onClick={() => setSwitching(!switching)}>
               {switching ? `Volver a ${user.name.split(" ")[0]}` : "Cambiar de usuario"}
             </button>
             <button className="flex items-center gap-1 hover:text-[#c9664f]" onClick={onLogout}>

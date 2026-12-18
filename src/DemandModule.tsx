@@ -260,7 +260,7 @@ export default function DemandModule({
             <button
               key={n}
               onClick={() => setSemanas(n)}
-              className={`rounded-lg px-3 py-2 font-semibold ${semanas === n ? "bg-[#183b36] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}
+              className={`rounded-lg px-3 py-2 font-semibold ${semanas === n ? "bg-[var(--marca-oscuro)] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}
             >
               {n} sem
             </button>
@@ -288,10 +288,10 @@ export default function DemandModule({
           value={buscar}
           onChange={(e) => setBuscar(e.target.value)}
           placeholder="Buscar producto o SKU…"
-          className="h-10 flex-1 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-[#2f7468]"
+          className="h-10 flex-1 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-[var(--marca)]"
         />
         <label className="flex items-center gap-2 text-xs text-slate-600">
-          <input type="checkbox" checked={verTodos} onChange={(e) => setVerTodos(e.target.checked)} className="size-4 accent-[#2f7468]" />
+          <input type="checkbox" checked={verTodos} onChange={(e) => setVerTodos(e.target.checked)} className="size-4 accent-[var(--marca)]" />
           Ver también los que no hace falta pedir
         </label>
         <button className="primary-button flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={!aPedir.length || aPedir.length === sinProveedor.length} onClick={generar}>
@@ -303,7 +303,7 @@ export default function DemandModule({
           <div className="mb-2 flex items-center justify-between gap-3">
             <p className="text-xs font-semibold text-slate-600">Filtrar por familia</p>
             {familias.length > 0 && (
-              <button className="text-xs font-semibold text-[#2f7468]" onClick={() => setFamilias([])}>
+              <button className="text-xs font-semibold text-[var(--marca)]" onClick={() => setFamilias([])}>
                 Ver todas
               </button>
             )}
@@ -317,7 +317,7 @@ export default function DemandModule({
                   aria-pressed={activa}
                   onClick={() => setFamilias((x) => (activa ? x.filter((k) => k !== nombre) : [...x, nombre]))}
                   className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                    activa ? "border-[#183b36] bg-[#183b36] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-[#2f7468]"
+                    activa ? "border-[var(--marca-oscuro)] bg-[var(--marca-oscuro)] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-[var(--marca)]"
                   }`}
                 >
                   {nombre}
@@ -372,7 +372,7 @@ export default function DemandModule({
                           type="checkbox"
                           checked={incluido}
                           onChange={() => setExcluidos((x) => (incluido ? [...x, f.product.sku] : x.filter((k) => k !== f.product.sku)))}
-                          className="size-4 accent-[#2f7468]"
+                          className="size-4 accent-[var(--marca)]"
                         />
                         <div className="min-w-0">
                           <p className="truncate font-semibold">{f.product.name}</p>
@@ -419,7 +419,7 @@ export default function DemandModule({
                             min={0}
                             value={cantidades[f.product.sku] ?? String(f.sugerido)}
                             onChange={(e) => setCantidades((x) => ({ ...x, [f.product.sku]: e.target.value }))}
-                            className="h-9 w-[72px] rounded-lg border border-slate-200 bg-white text-center text-sm font-bold outline-none focus:border-[#2f7468]"
+                            className="h-9 w-[72px] rounded-lg border border-slate-200 bg-white text-center text-sm font-bold outline-none focus:border-[var(--marca)]"
                           />
                           <span className="w-8 text-[10px] text-slate-400">{f.product.saleUnit}</span>
                         </div>
@@ -435,11 +435,11 @@ export default function DemandModule({
 
       {grupos.length === 0 && (
         <section className="panel grid place-items-center px-5 py-14 text-center">
-          <CircleCheck size={22} className="text-[#2f7468]" />
+          <CircleCheck size={22} className="text-[var(--marca)]" />
           <p className="mt-3 text-sm font-semibold">No hace falta pedir nada</p>
           <p className="mt-1 text-xs text-slate-400">Con la existencia y lo que viene en camino se cubren los pedidos y las próximas {semanas} semanas.</p>
           {onNavigate && (
-            <button className="mt-4 text-xs font-semibold text-[#2f7468] hover:underline" onClick={() => onNavigate("Compras", { status: "Abiertas" })}>
+            <button className="mt-4 text-xs font-semibold text-[var(--marca)] hover:underline" onClick={() => onNavigate("Compras", { status: "Abiertas" })}>
               Ver órdenes de compra abiertas
             </button>
           )}

@@ -158,7 +158,7 @@ const statusStyles: Record<SpecialStatus, string> = {
   "Por pedir": "bg-slate-100 text-slate-600",
   "Pedido al proveedor": "bg-[#f0ecff] text-[#6b57a8]",
   Recibido: "bg-[#eaf6ef] text-[#347652]",
-  Avisado: "bg-[#e3f1ee] text-[#2f7468]",
+  Avisado: "bg-[#e3f1ee] text-[var(--marca)]",
   Entregado: "bg-[#eaf6ef] text-[#347652]",
   Cancelado: "bg-slate-100 text-slate-400",
 };
@@ -290,9 +290,9 @@ export function SpecialOrderModal({
                       {item.spec ? ` · ${item.spec}` : ""}
                     </p>
                   </div>
-                  <input type="number" min={1} value={item.quantity} onChange={(e) => setItem(index, { quantity: Math.max(1, Number(e.target.value) || 1) })} className="h-9 rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[#2f7468]" />
-                  <input type="number" min={0} value={item.unitPrice} onChange={(e) => setItem(index, { unitPrice: Number(e.target.value) || 0 })} className="h-9 rounded-lg border border-slate-200 px-2 text-right outline-none focus:border-[#2f7468]" />
-                  <input type="number" min={0} value={item.unitCost} onChange={(e) => setItem(index, { unitCost: Number(e.target.value) || 0 })} className="h-9 rounded-lg border border-slate-200 px-2 text-right text-slate-500 outline-none focus:border-[#2f7468]" />
+                  <input type="number" min={1} value={item.quantity} onChange={(e) => setItem(index, { quantity: Math.max(1, Number(e.target.value) || 1) })} className="h-9 rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[var(--marca)]" />
+                  <input type="number" min={0} value={item.unitPrice} onChange={(e) => setItem(index, { unitPrice: Number(e.target.value) || 0 })} className="h-9 rounded-lg border border-slate-200 px-2 text-right outline-none focus:border-[var(--marca)]" />
+                  <input type="number" min={0} value={item.unitCost} onChange={(e) => setItem(index, { unitCost: Number(e.target.value) || 0 })} className="h-9 rounded-lg border border-slate-200 px-2 text-right text-slate-500 outline-none focus:border-[var(--marca)]" />
                   <p className="text-right font-semibold">{money(item.quantity * item.unitPrice)}</p>
                   <button className="text-slate-300 hover:text-[#c9664f]" onClick={() => setItems((list) => list.filter((_, i) => i !== index))} aria-label="Quitar producto">
                     <Trash2 size={14} />
@@ -379,7 +379,7 @@ export function SpecialOrderModal({
                 <span>{money(minDeposit)}</span>
               </div>
               <div className="mt-3 flex items-center gap-2 border-t border-slate-200 pt-3 text-[11px] text-slate-600">
-                <CalendarClock size={14} className="text-[#2f7468]" /> Fecha promesa: <strong>{displayDate(promiseISO)}</strong>
+                <CalendarClock size={14} className="text-[var(--marca)]" /> Fecha promesa: <strong>{displayDate(promiseISO)}</strong>
               </div>
             </div>
             <label className="form-label">
@@ -396,7 +396,7 @@ export function SpecialOrderModal({
                   <button
                     key={item}
                     onClick={() => setMethod(item)}
-                    className={`grid min-h-[60px] place-items-center rounded-xl border p-2 text-[10px] font-semibold ${method === item ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500"}`}
+                    className={`grid min-h-[60px] place-items-center rounded-xl border p-2 text-[10px] font-semibold ${method === item ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500"}`}
                   >
                     <Icon size={16} />
                     {item}
@@ -484,7 +484,7 @@ export function SpecialOrdersPanel({
             <button
               key={item}
               onClick={() => setFilter(item)}
-              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${filter === item ? "bg-[#edf4f2] text-[#285e56]" : alert ? "text-[#c9664f]" : "text-slate-400 hover:text-slate-600"}`}
+              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${filter === item ? "bg-[var(--marca-suave)] text-[#285e56]" : alert ? "text-[#c9664f]" : "text-slate-400 hover:text-slate-600"}`}
             >
               {item} <span className="opacity-60">{count}</span>
             </button>
@@ -736,7 +736,7 @@ function SpecialDetail({
             <ol className="mt-3 space-y-3">
               {steps.map((step) => (
                 <li key={step.label} className="flex gap-3 text-xs">
-                  <span className={`grid size-6 shrink-0 place-items-center rounded-full ${step.done ? "bg-[#2f7468] text-white" : "bg-white text-slate-300 ring-1 ring-slate-200"}`}>
+                  <span className={`grid size-6 shrink-0 place-items-center rounded-full ${step.done ? "bg-[var(--marca)] text-white" : "bg-white text-slate-300 ring-1 ring-slate-200"}`}>
                     {step.done ? <Check size={12} /> : <Clock3 size={12} />}
                   </span>
                   <div className="flex-1">
@@ -840,7 +840,7 @@ function DeliverModal({
                 disabled={!enabled}
                 title={hint}
                 onClick={() => setMethod(label)}
-                className={`grid min-h-[68px] place-items-center rounded-xl border p-2 text-[10px] font-semibold leading-tight disabled:cursor-not-allowed disabled:opacity-30 ${method === label ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500"}`}
+                className={`grid min-h-[68px] place-items-center rounded-xl border p-2 text-[10px] font-semibold leading-tight disabled:cursor-not-allowed disabled:opacity-30 ${method === label ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500"}`}
               >
                 <Icon size={17} />
                 {label}

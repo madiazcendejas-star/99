@@ -349,7 +349,7 @@ export default function CashModule({
               className={`relative px-5 py-3 text-xs font-semibold transition ${tab === item ? "text-[#285e56]" : "text-slate-400 hover:text-slate-600"}`}
             >
               {item === "Ventas" ? "Ventas del turno" : item === "Movimientos" ? "Movimientos de efectivo" : item === "Historial" ? "Historial de cortes" : item === "Bancos" ? "Bancos" : "Resumen del turno"}
-              {tab === item && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#2f7468]" />}
+              {tab === item && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[var(--marca)]" />}
             </button>
           ))}
       </nav>
@@ -394,7 +394,7 @@ export default function CashModule({
                 return (
                   <div key={method}>
                     <div className="flex items-center gap-3 text-xs">
-                      <span className="grid size-8 place-items-center rounded-lg bg-[#edf4f2] text-[#2f7468]">
+                      <span className="grid size-8 place-items-center rounded-lg bg-[var(--marca-suave)] text-[var(--marca)]">
                         <Icon size={15} />
                       </span>
                       <div className="flex-1">
@@ -404,7 +404,7 @@ export default function CashModule({
                       <p className="text-sm font-semibold">{money(value)}</p>
                     </div>
                     <div className="ml-11 mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-[#2f7468]" style={{ width: `${pct}%` }} />
+                      <div className="h-full rounded-full bg-[var(--marca)]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -436,7 +436,7 @@ export default function CashModule({
               {currentSales.map((sale) => (
                 <tr key={sale.id} className="hover:bg-[#fafcfb]">
                   <td className="px-5 py-3.5">
-                    <button className="font-semibold text-[#2f7468] hover:underline" onClick={() => onNavigate?.("Ventas", { selectedId: sale.id })}>
+                    <button className="font-semibold text-[var(--marca)] hover:underline" onClick={() => onNavigate?.("Ventas", { selectedId: sale.id })}>
                       {sale.id}
                     </button>
                   </td>
@@ -529,7 +529,7 @@ export default function CashModule({
                   <tr key={session.id} className="hover:bg-[#fafcfb]">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <span className="grid size-9 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+                        <span className="grid size-9 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
                           <History size={15} />
                         </span>
                         <div>
@@ -702,7 +702,7 @@ function MovementModal({
               <button
                 key={item}
                 onClick={() => setKind(item)}
-                className={`rounded-xl border px-3 py-3 text-xs font-semibold ${kind === item ? "border-[#2f7468] bg-[#f2f8f6] text-[#285e56]" : "border-slate-200 text-slate-500"}`}
+                className={`rounded-xl border px-3 py-3 text-xs font-semibold ${kind === item ? "border-[var(--marca)] bg-[#f2f8f6] text-[#285e56]" : "border-slate-200 text-slate-500"}`}
               >
                 {item === "Ingreso" ? <ArrowDownLeft size={15} className="mx-auto mb-1" /> : <ArrowUpRight size={15} className="mx-auto mb-1" />}
                 {item}
@@ -792,14 +792,14 @@ function CloseModal({
         <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div>
             <p className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-              <Calculator size={14} className="text-[#2f7468]" /> Arqueo de efectivo
+              <Calculator size={14} className="text-[var(--marca)]" /> Arqueo de efectivo
             </p>
             <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-2">
               {DENOMINATIONS.map((d) => {
                 const qty = Number(counts[d.key]) || 0;
                 return (
                   <div key={d.key} className="flex items-center gap-2 text-xs">
-                    <span className={`w-[74px] rounded-lg px-2 py-1.5 text-center font-semibold ${d.kind === "Billete" ? "bg-[#edf4f2] text-[#2f7468]" : "bg-[#fff6df] text-[#9a6b18]"}`}>
+                    <span className={`w-[74px] rounded-lg px-2 py-1.5 text-center font-semibold ${d.kind === "Billete" ? "bg-[var(--marca-suave)] text-[var(--marca)]" : "bg-[#fff6df] text-[#9a6b18]"}`}>
                       {d.value >= 1 ? `$${d.value}` : "50¢"}
                     </span>
                     <span className="text-slate-300">×</span>
@@ -808,7 +808,7 @@ function CloseModal({
                       min={0}
                       value={counts[d.key] ?? ""}
                       onChange={(e) => setCounts((c) => ({ ...c, [d.key]: e.target.value }))}
-                      className="h-9 w-16 rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[#2f7468]"
+                      className="h-9 w-16 rounded-lg border border-slate-200 text-center font-semibold outline-none focus:border-[var(--marca)]"
                       placeholder="0"
                       aria-label={`Cantidad de ${d.kind.toLowerCase()}s de ${d.value}`}
                     />
@@ -817,7 +817,7 @@ function CloseModal({
                 );
               })}
             </div>
-            <div className="mt-4 flex justify-between rounded-xl bg-[#f2f8f6] px-4 py-3 text-sm font-bold text-[#183b36]">
+            <div className="mt-4 flex justify-between rounded-xl bg-[#f2f8f6] px-4 py-3 text-sm font-bold text-[var(--marca-oscuro)]">
               <span>Efectivo contado</span>
               <span>{money(cash)}</span>
             </div>
@@ -867,7 +867,7 @@ function CloseModal({
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="min-h-16 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]"
+                className="min-h-16 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]"
                 placeholder="Explica sobrantes o faltantes"
               />
             </label>

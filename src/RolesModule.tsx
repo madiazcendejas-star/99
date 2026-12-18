@@ -161,9 +161,9 @@ export function RolesSettings({
                 setSelectedId(r.id);
                 setConfirmDelete(false);
               }}
-              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs transition ${selectedId === r.id ? "border-[#2f7468] bg-[#f2f8f6]" : "border-slate-200 hover:border-[#9cc3ba]"}`}
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs transition ${selectedId === r.id ? "border-[var(--marca)] bg-[#f2f8f6]" : "border-slate-200 hover:border-[#9cc3ba]"}`}
             >
-              <span className={`grid size-6 place-items-center rounded-md ${r.name === ADMIN_ROLE ? "bg-[#183b36] text-[#b8f34a]" : "bg-[#edf4f2] text-[#2f7468]"}`}>
+              <span className={`grid size-6 place-items-center rounded-md ${r.name === ADMIN_ROLE ? "bg-[var(--marca-oscuro)] text-[var(--marca-acento)]" : "bg-[var(--marca-suave)] text-[var(--marca)]"}`}>
                 {r.locked ? <Lock size={11} /> : <ShieldCheck size={12} />}
               </span>
               <span>
@@ -236,8 +236,8 @@ export function RolesSettings({
         </div>
 
         {isAdmin && (
-          <p className="mx-5 mt-4 flex items-center gap-2 rounded-xl bg-[#183b36] px-4 py-3 text-xs text-white">
-            <Lock size={14} className="text-[#b8f34a]" /> El Administrador tiene acceso a todo por defecto y no se puede modificar ni eliminar.
+          <p className="mx-5 mt-4 flex items-center gap-2 rounded-xl bg-[var(--marca-oscuro)] px-4 py-3 text-xs text-white">
+            <Lock size={14} className="text-[var(--marca-acento)]" /> El Administrador tiene acceso a todo por defecto y no se puede modificar ni eliminar.
           </p>
         )}
         {confirmDelete && (
@@ -271,12 +271,12 @@ export function RolesSettings({
                   <span>{group.module}</span>
                   <span className="flex items-center gap-2 text-[10px] font-normal text-slate-400">
                     {visible ? "Puede entrar" : "Sin acceso"}
-                    <input type="checkbox" disabled={locked} checked={visible} onChange={(e) => toggle(group.view, e.target.checked, group)} className="size-4 accent-[#2f7468]" aria-label={`Acceso a ${group.module}`} />
+                    <input type="checkbox" disabled={locked} checked={visible} onChange={(e) => toggle(group.view, e.target.checked, group)} className="size-4 accent-[var(--marca)]" aria-label={`Acceso a ${group.module}`} />
                   </span>
                 </label>
                 {group.actions.map((action) => (
                   <label key={action.key} className={`mt-2 flex items-start gap-2.5 border-t border-slate-100 pt-2 text-[11px] ${!visible && !locked ? "opacity-50" : ""} ${locked ? "" : "cursor-pointer"}`}>
-                    <input type="checkbox" disabled={locked} checked={has(action.key)} onChange={(e) => toggle(action.key, e.target.checked, group)} className="mt-0.5 size-3.5 accent-[#2f7468]" aria-label={action.label} />
+                    <input type="checkbox" disabled={locked} checked={has(action.key)} onChange={(e) => toggle(action.key, e.target.checked, group)} className="mt-0.5 size-3.5 accent-[var(--marca)]" aria-label={action.label} />
                     <span>
                       {action.label}
                       <span className="block text-[9px] text-slate-400">{action.hint}</span>
@@ -290,7 +290,7 @@ export function RolesSettings({
                             disabled={locked}
                             value={isAdmin ? 100 : draft.maxDiscount}
                             onChange={(e) => setDraft({ ...draft, maxDiscount: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })}
-                            className="h-7 w-14 rounded-md border border-slate-200 text-center font-semibold outline-none focus:border-[#2f7468]"
+                            className="h-7 w-14 rounded-md border border-slate-200 text-center font-semibold outline-none focus:border-[var(--marca)]"
                             aria-label="Descuento máximo"
                             onClick={(e) => e.stopPropagation()}
                           />

@@ -22,7 +22,7 @@ export default function PayrollPrintView({ run, collaborators, onClose }: { run:
   }, [quien, run.label, lineas]);
   return (
     <div className="print-overlay fixed inset-0 z-[80] overflow-y-auto bg-[#2b3633]/80 backdrop-blur-sm">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-white/10 bg-[#183b36] px-6 py-3 text-white">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-white/10 bg-[var(--marca-oscuro)] px-6 py-3 text-white">
         <div>
           <p className="text-sm font-semibold">Recibos de pago · {run.label}</p>
           <p className="text-[10px] text-white/50">
@@ -49,7 +49,7 @@ export default function PayrollPrintView({ run, collaborators, onClose }: { run:
             </option>
           </select>
           <label className="flex items-center gap-1.5 text-white/80">
-            <input type="checkbox" checked={resumen} onChange={(e) => setResumen(e.target.checked)} className="accent-[#b8f34a]" />
+            <input type="checkbox" checked={resumen} onChange={(e) => setResumen(e.target.checked)} className="accent-[var(--marca-acento)]" />
             Hoja de resumen (uso interno)
           </label>
         </div>
@@ -57,7 +57,7 @@ export default function PayrollPrintView({ run, collaborators, onClose }: { run:
           <button className="flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-semibold text-white/80 hover:bg-white/10" onClick={onClose}>
             <X size={15} /> Cerrar
           </button>
-          <button className="flex min-h-10 items-center gap-2 rounded-xl bg-[#b8f34a] px-4 text-xs font-semibold text-[#183b36] hover:bg-[#c6f76a]" onClick={() => window.print()}>
+          <button className="flex min-h-10 items-center gap-2 rounded-xl bg-[var(--marca-acento)] px-4 text-xs font-semibold text-[var(--marca-oscuro)] hover:bg-[#c6f76a]" onClick={() => window.print()}>
             <Printer size={15} /> Imprimir / Guardar PDF
           </button>
         </div>
@@ -73,14 +73,14 @@ export default function PayrollPrintView({ run, collaborators, onClose }: { run:
                 ["Costo para la empresa", money(cost)],
               ].map(([l, v]) => (
                 <div key={l} className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-[#2f7468]">{l}</p>
+                  <p className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-[var(--marca)]">{l}</p>
                   <p className="mt-1 text-[14px] font-bold">{v}</p>
                 </div>
               ))}
             </section>
             <table className="mt-5 w-full border-collapse text-[9.5px]">
               <thead>
-                <tr className="bg-[#183b36] text-left text-[8px] uppercase tracking-wider text-white">
+                <tr className="bg-[var(--marca-oscuro)] text-left text-[8px] uppercase tracking-wider text-white">
                   <th className="rounded-l-md px-2 py-2">Colaborador</th>
                   <th className="px-2 py-2 text-right">Sueldo</th>
                   <th className="px-2 py-2 text-right">Faltas</th>
@@ -149,7 +149,7 @@ function Recibo({ run, l, c, compacto = false }: { run: PayrollRun; l: PayrollLi
       <Header title="RECIBO DE PAGO" subtitle={`${run.label} · Folio ${folio(run.id)}-${(run.lines.findIndex((x) => x.collaboratorId === l.collaboratorId) + 1).toString().padStart(2, "0")}`} compacto={compacto} />
       <section className={`${gap} grid grid-cols-2 gap-4 text-[10px]`}>
         <div className={`rounded-lg border border-slate-200 ${compacto ? "p-2.5" : "p-3.5"}`}>
-          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Colaborador</p>
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Colaborador</p>
           <p className="mt-1 text-[12px] font-bold">{l.name}</p>
           <p className="text-slate-500">
             {l.position}
@@ -158,7 +158,7 @@ function Recibo({ run, l, c, compacto = false }: { run: PayrollRun; l: PayrollLi
           {c?.startISO && <p className="text-slate-500">Ingreso {c.startISO}</p>}
         </div>
         <div className={`rounded-lg border border-slate-200 ${compacto ? "p-2.5" : "p-3.5"}`}>
-          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Pago</p>
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Pago</p>
           <dl className="mt-1 space-y-0.5">
             {[
               ["Periodo", run.label],
@@ -175,7 +175,7 @@ function Recibo({ run, l, c, compacto = false }: { run: PayrollRun; l: PayrollLi
       </section>
       <section className={`${gap} grid grid-cols-2 gap-4 text-[10px]`}>
         <div>
-          <p className="rounded-t-md bg-[#183b36] px-3 py-1 text-[8.5px] font-bold uppercase tracking-wider text-white">Percepciones</p>
+          <p className="rounded-t-md bg-[var(--marca-oscuro)] px-3 py-1 text-[8.5px] font-bold uppercase tracking-wider text-white">Percepciones</p>
           <table className="w-full">
             <tbody>
               <Row label="Sueldo del periodo" value={l.base} compacto={compacto} />
@@ -187,7 +187,7 @@ function Recibo({ run, l, c, compacto = false }: { run: PayrollRun; l: PayrollLi
           </table>
         </div>
         <div>
-          <p className="rounded-t-md bg-[#183b36] px-3 py-1 text-[8.5px] font-bold uppercase tracking-wider text-white">Descuentos</p>
+          <p className="rounded-t-md bg-[var(--marca-oscuro)] px-3 py-1 text-[8.5px] font-bold uppercase tracking-wider text-white">Descuentos</p>
           <table className="w-full">
             <tbody>
               {l.advance > 0 ? <Row label="Préstamo / adelanto" value={l.advance} compacto={compacto} /> : <Row label="Sin descuentos" value={0} compacto={compacto} />}
@@ -196,12 +196,12 @@ function Recibo({ run, l, c, compacto = false }: { run: PayrollRun; l: PayrollLi
           </table>
         </div>
       </section>
-      <section className={`${gap} flex items-center justify-between rounded-lg bg-[#edf4f2] px-4 ${compacto ? "py-2" : "py-3"}`}>
+      <section className={`${gap} flex items-center justify-between rounded-lg bg-[var(--marca-suave)] px-4 ${compacto ? "py-2" : "py-3"}`}>
         <div>
-          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Neto recibido</p>
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Neto recibido</p>
           <p className="mt-0.5 text-[9px] text-slate-600">({amountInWords(l.net)})</p>
         </div>
-        <p className={`${compacto ? "text-[18px]" : "text-[22px]"} font-bold text-[#183b36]`}>{money(l.net)}</p>
+        <p className={`${compacto ? "text-[18px]" : "text-[22px]"} font-bold text-[var(--marca-oscuro)]`}>{money(l.net)}</p>
       </section>
       <p className={`${compacto ? "mt-2" : "mt-4"} text-[8.5px] leading-relaxed text-slate-500`}>
         Recibí de {company.legalName || company.commercialName} la cantidad neta indicada por el periodo señalado, a mi entera conformidad. Comprobante interno de pago; no es un comprobante
@@ -236,7 +236,7 @@ function Header({ title, subtitle, compacto = false }: { title: string; subtitle
     <>
       <header className="flex items-start justify-between gap-6">
         <div className="flex items-start gap-3">
-          <CompanyLogo className={`grid ${compacto ? "size-11" : "size-14"} shrink-0 place-items-center rounded-xl bg-[#183b36] text-lg font-black text-[#b8f34a]`} />
+          <CompanyLogo className={`grid ${compacto ? "size-11" : "size-14"} shrink-0 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-lg font-black text-[var(--marca-acento)]`} />
           <div>
             <p className="text-[18px] font-bold leading-tight">{company.commercialName}</p>
             <p className="mt-0.5 text-[9.5px] text-slate-500">{company.legalName}</p>
@@ -244,11 +244,11 @@ function Header({ title, subtitle, compacto = false }: { title: string; subtitle
           </div>
         </div>
         <div className="text-right">
-          <p className="text-[20px] font-bold tracking-[0.14em] text-[#2f7468]">{title}</p>
+          <p className="text-[20px] font-bold tracking-[0.14em] text-[var(--marca)]">{title}</p>
           <p className="text-[10px] font-semibold text-slate-500">{subtitle}</p>
         </div>
       </header>
-      <div className={`${compacto ? "mt-3" : "mt-5"} h-[3px] rounded-full bg-[#2f7468]`} />
+      <div className={`${compacto ? "mt-3" : "mt-5"} h-[3px] rounded-full bg-[var(--marca)]`} />
     </>
   );
 }

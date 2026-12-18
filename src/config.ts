@@ -18,6 +18,8 @@ export type CompanyConfig = {
   warehouse: string;
   /** Logotipo como data URL (vacío = iniciales) */
   logo: string;
+  /** Color de la interfaz (hex). Vacío = verde de 99 ERP */
+  colorMarca?: string;
 };
 
 export type PriceList = { id: string; name: string };

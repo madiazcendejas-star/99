@@ -32,7 +32,7 @@ export default function CashPrintView({
 
   return (
     <div className="print-overlay fixed inset-0 z-[80] overflow-y-auto bg-[#2b3633]/80 backdrop-blur-sm">
-      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[#183b36] px-6 py-3 text-white">
+      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[var(--marca-oscuro)] px-6 py-3 text-white">
         <div>
           <p className="text-sm font-semibold">
             Vista de impresión · {mode === "Z" ? "Corte de caja" : "Corte parcial"} {session.id}
@@ -43,7 +43,7 @@ export default function CashPrintView({
           <button className="flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs font-semibold text-white/80 hover:bg-white/10" onClick={onClose}>
             <X size={15} /> Cerrar
           </button>
-          <button className="flex min-h-10 items-center gap-2 rounded-xl bg-[#b8f34a] px-4 text-xs font-semibold text-[#183b36] hover:bg-[#c6f76a]" onClick={() => window.print()}>
+          <button className="flex min-h-10 items-center gap-2 rounded-xl bg-[var(--marca-acento)] px-4 text-xs font-semibold text-[var(--marca-oscuro)] hover:bg-[#c6f76a]" onClick={() => window.print()}>
             <Printer size={15} /> Imprimir / Guardar PDF
           </button>
         </div>
@@ -53,7 +53,7 @@ export default function CashPrintView({
         <article className="print-sheet mx-auto flex flex-col bg-white px-[0.6in] py-[0.55in] text-[#162523] shadow-2xl">
           <header className="flex items-start justify-between gap-6">
             <div className="flex items-start gap-3">
-              <CompanyLogo className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#183b36] text-lg font-black text-[#b8f34a]" />
+              <CompanyLogo className="grid size-14 shrink-0 place-items-center rounded-xl bg-[var(--marca-oscuro)] text-lg font-black text-[var(--marca-acento)]" />
               <div>
                 <p className="text-[18px] font-bold leading-tight">{company.commercialName}</p>
                 <p className="mt-0.5 text-[9.5px] text-slate-500">{company.legalName}</p>
@@ -62,7 +62,7 @@ export default function CashPrintView({
               </div>
             </div>
             <div className="text-right">
-              <p className="text-[20px] font-bold tracking-[0.14em] text-[#2f7468]">{mode === "Z" ? "CORTE DE CAJA" : "CORTE PARCIAL"}</p>
+              <p className="text-[20px] font-bold tracking-[0.14em] text-[var(--marca)]">{mode === "Z" ? "CORTE DE CAJA" : "CORTE PARCIAL"}</p>
               <p className="text-[10px] font-semibold text-slate-500">{mode === "Z" ? "Cierre de turno (Z)" : "Lectura sin cierre (X)"}</p>
               <table className="ml-auto mt-2 text-[10px]">
                 <tbody>
@@ -83,11 +83,11 @@ export default function CashPrintView({
             </div>
           </header>
 
-          <div className="mt-5 h-[3px] rounded-full bg-[#2f7468]" />
+          <div className="mt-5 h-[3px] rounded-full bg-[var(--marca)]" />
 
           <section className="mt-5 grid grid-cols-2 gap-4 text-[10px]">
             <div className="rounded-lg border border-slate-200 p-3.5">
-              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Ventas del turno</p>
+              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Ventas del turno</p>
               <dl className="mt-2 space-y-1">
                 {(["Efectivo", "Tarjeta", "Transferencia", "Contra entrega"] as const).map((method) => (
                   <div key={method} className="flex justify-between">
@@ -112,7 +112,7 @@ export default function CashPrintView({
               </dl>
             </div>
             <div className="rounded-lg border border-slate-200 p-3.5">
-              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Cuadre de efectivo</p>
+              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Cuadre de efectivo</p>
               <dl className="mt-2 space-y-1">
                 <div className="flex justify-between">
                   <dt className="text-slate-500">Fondo inicial</dt>
@@ -154,7 +154,7 @@ export default function CashPrintView({
             <section className="mt-4 grid grid-cols-[1.3fr_1fr] gap-4 text-[10px]">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="bg-[#183b36] text-left text-[8.5px] uppercase tracking-wider text-white">
+                  <tr className="bg-[var(--marca-oscuro)] text-left text-[8.5px] uppercase tracking-wider text-white">
                     <th className="rounded-l-md px-2.5 py-2">Forma de pago</th>
                     <th className="px-2.5 py-2 text-right">Esperado</th>
                     <th className="px-2.5 py-2 text-right">Contado</th>
@@ -176,7 +176,7 @@ export default function CashPrintView({
                 </tbody>
               </table>
               <div className="rounded-lg border border-slate-200 p-3">
-                <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Arqueo por denominación</p>
+                <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Arqueo por denominación</p>
                 {denoms.length ? (
                   <table className="mt-1.5 w-full">
                     <tbody>
@@ -200,7 +200,7 @@ export default function CashPrintView({
 
           {session.movements.length > 0 && (
             <section className="mt-4 text-[10px]">
-              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Movimientos de efectivo</p>
+              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Movimientos de efectivo</p>
               <table className="mt-1.5 w-full border-collapse">
                 <tbody>
                   {session.movements.map((m, index) => (
@@ -222,7 +222,7 @@ export default function CashPrintView({
 
           {sales.length > 0 && (
             <section className="mt-4 text-[10px]">
-              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#2f7468]">Detalle de ventas</p>
+              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--marca)]">Detalle de ventas</p>
               <table className="mt-1.5 w-full border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-[8.5px] uppercase tracking-wider text-slate-400">

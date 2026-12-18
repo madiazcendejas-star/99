@@ -1,6 +1,15 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
+/* Colores de marca: cada empresa puede cambiarlos en Configuración (tema.ts) */
+:root {
+  --marca: #2f7468;
+  --marca-oscuro: #183b36;
+  --marca-acento: #b8f34a;
+  --marca-suave: #edf4f2;
+  --marca-texto-acento: #183b36;
+}
+
 @layer base {
   :root {
     font-family: "DM Sans", sans-serif;
@@ -35,7 +44,7 @@
     width: 236px;
     transform: translateX(-100%);
     flex-direction: column;
-    background: #183b36;
+    background: var(--marca-oscuro);
     box-shadow: 20px 0 50px rgba(14, 42, 37, 0.12);
     transition: transform 220ms ease;
   }
@@ -63,8 +72,8 @@
   }
 
   .nav-item--active {
-    background: #b8f34a !important;
-    color: #183b36 !important;
+    background: var(--marca-acento) !important;
+    color: var(--marca-oscuro) !important;
     box-shadow: 0 8px 24px rgba(184, 243, 74, 0.15);
   }
 
@@ -75,7 +84,7 @@
     justify-content: center;
     gap: 8px;
     border-radius: 11px;
-    background: #2f7468;
+    background: var(--marca);
     padding: 0 16px;
     color: white;
     font-size: 12px;
@@ -109,8 +118,8 @@
   }
 
   .stat-card--dark {
-    border-color: #2f7468;
-    background: #2f7468;
+    border-color: var(--marca);
+    background: var(--marca);
     color: white;
     box-shadow: 0 15px 35px rgba(47, 116, 104, 0.18);
   }
@@ -121,13 +130,13 @@
     height: 34px;
     place-items: center;
     border-radius: 10px;
-    background: #edf4f2;
-    color: #2f7468;
+    background: var(--marca-suave);
+    color: var(--marca);
   }
 
   .stat-card--dark .stat-icon {
     background: rgba(255, 255, 255, 0.12);
-    color: #b8f34a;
+    color: var(--marca-acento);
   }
 
   .stat-label {
@@ -185,7 +194,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #2f7468;
+    color: var(--marca);
     font-size: 11px;
     font-weight: 600;
   }
@@ -214,8 +223,8 @@
   }
 
   .task-check--done {
-    border-color: #2f7468;
-    background: #2f7468;
+    border-color: var(--marca);
+    background: var(--marca);
   }
 
   .dropdown {
@@ -250,7 +259,7 @@
   }
 
   .form-input:focus {
-    border-color: #2f7468;
+    border-color: var(--marca);
     box-shadow: 0 0 0 4px rgba(47, 116, 104, 0.09);
   }
 }
@@ -280,14 +289,14 @@
 
 .stat-card--link .stat-go {
   opacity: 0;
-  color: #b8f34a;
+  color: var(--marca-acento);
 }
 
 .stat-card--link:hover,
 .stat-card--link:active,
 .stat-card--link:focus-visible {
-  border-color: #2f7468;
-  background: #2f7468;
+  border-color: var(--marca);
+  background: var(--marca);
   color: white;
   box-shadow: 0 15px 35px rgba(47, 116, 104, 0.18);
   transform: translateY(-2px);
@@ -303,7 +312,7 @@
 .stat-card--link:active .stat-icon,
 .stat-card--link:focus-visible .stat-icon {
   background: rgba(255, 255, 255, 0.12);
-  color: #b8f34a;
+  color: var(--marca-acento);
 }
 
 .stat-card--link:hover .stat-label,

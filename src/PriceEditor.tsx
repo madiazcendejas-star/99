@@ -48,12 +48,12 @@ export function PrecioEditable({
           onClick={abrir}
           disabled={disabled}
           title={disabled ? undefined : "Cambiar precio"}
-          className={`rounded px-0.5 ${disabled ? "" : "underline decoration-dotted underline-offset-2 hover:bg-[#edf4f2] hover:text-[#2f7468]"} ${cambiado ? "font-semibold text-[#b26a00]" : ""}`}
+          className={`rounded px-0.5 ${disabled ? "" : "underline decoration-dotted underline-offset-2 hover:bg-[var(--marca-suave)] hover:text-[var(--marca)]"} ${cambiado ? "font-semibold text-[#b26a00]" : ""}`}
         >
           {money(value)} {suffix}
         </button>
         {cambiado && !disabled && (
-          <button type="button" className="text-[9px] text-slate-400 hover:text-[#2f7468]" title={`Precio de lista: ${money(listPrice!)}`} onClick={() => onChange(listPrice!)}>
+          <button type="button" className="text-[9px] text-slate-400 hover:text-[var(--marca)]" title={`Precio de lista: ${money(listPrice!)}`} onClick={() => onChange(listPrice!)}>
             (lista {money(listPrice!)})
           </button>
         )}
@@ -76,10 +76,10 @@ export function PrecioEditable({
             if (e.key === "Enter") aceptar();
             if (e.key === "Escape") setEditing(false);
           }}
-          className="w-20 rounded border border-slate-300 px-1.5 py-0.5 text-[11px] text-slate-800 outline-none focus:border-[#2f7468]"
+          className="w-20 rounded border border-slate-300 px-1.5 py-0.5 text-[11px] text-slate-800 outline-none focus:border-[var(--marca)]"
           aria-label="Nuevo precio"
         />
-        <button type="button" className="rounded bg-[#2f7468] px-1.5 py-0.5 text-[10px] font-semibold text-white" onClick={aceptar}>
+        <button type="button" className="rounded bg-[var(--marca)] px-1.5 py-0.5 text-[10px] font-semibold text-white" onClick={aceptar}>
           OK
         </button>
         <button type="button" className="text-[10px] text-slate-400" onClick={() => setEditing(false)}>

@@ -235,7 +235,7 @@ function FichaEmpresa({ e, onClose, onGuardar }: { e: EmpresaPlataforma; onClose
       <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col bg-white shadow-2xl">
         <div className="flex items-start justify-between border-b border-slate-100 p-6">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-[#edf4f2] text-[#2f7468]">
+            <span className="grid size-10 place-items-center rounded-xl bg-[var(--marca-suave)] text-[var(--marca)]">
               <Building2 size={18} />
             </span>
             <div>
@@ -257,7 +257,7 @@ function FichaEmpresa({ e, onClose, onGuardar }: { e: EmpresaPlataforma; onClose
               {dato(
                 "WhatsApp",
                 wa ? (
-                  <a href={wa} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#2f7468]">
+                  <a href={wa} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[var(--marca)]">
                     <MessageCircle size={12} /> {e.telefono}
                   </a>
                 ) : (
@@ -328,7 +328,7 @@ function FichaEmpresa({ e, onClose, onGuardar }: { e: EmpresaPlataforma; onClose
           </section>
           <section>
             <p className="eyebrow">Notas internas</p>
-            <textarea value={notas} onChange={(x) => setNotas(x.target.value)} className="mt-2 min-h-24 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[#2f7468]" placeholder="Pagos, acuerdos, seguimiento… (el cliente no las ve)" />
+            <textarea value={notas} onChange={(x) => setNotas(x.target.value)} className="mt-2 min-h-24 w-full rounded-xl border border-[#dfe6e4] bg-[#f9fbfa] p-3 text-xs outline-none focus:border-[var(--marca)]" placeholder="Pagos, acuerdos, seguimiento… (el cliente no las ve)" />
             <button className="secondary-button mt-2 bg-white py-1.5 text-xs" disabled={notas === (e.notas ?? "")} onClick={() => void onGuardar({ p_notas: notas }, "Notas guardadas")}>
               Guardar notas
             </button>

@@ -193,8 +193,9 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     branch: emp.sucursal ?? "Sucursal principal",
     warehouse: emp.almacen ?? "Almacén principal",
     logo: emp.logo_url ?? "",
+    colorMarca: typeof emp.politicas?.colorMarca === "string" ? emp.politicas.colorMarca : "",
   };
-  const guardadas = (emp.politicas ?? {}) as Partial<Policies>;
+  const { colorMarca: _color, ...guardadas } = (emp.politicas ?? {}) as Partial<Policies> & { colorMarca?: string };
   const policies: Policies = { ...initialPolicies, ...guardadas, priceLists: priceLists.length ? priceLists : initialPolicies.priceLists };
 
   // ---- Roles y colaboradores

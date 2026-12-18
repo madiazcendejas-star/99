@@ -148,7 +148,7 @@ const stageStyles: Record<string, string> = {
   Vigente: "bg-[#e8f2ff] text-[#3973a8]",
   "Por vencer": "bg-[#fff6df] text-[#9a6b18]",
   Vencido: "bg-[#fff0eb] text-[#c9664f]",
-  "Liquidado · en almacén": "bg-[#e3f1ee] text-[#2f7468]",
+  "Liquidado · en almacén": "bg-[#e3f1ee] text-[var(--marca)]",
   "Listo en mostrador": "bg-[#eef7e0] text-[#4a6b12]",
   Entregado: "bg-[#eaf6ef] text-[#347652]",
   Cancelado: "bg-slate-100 text-slate-400",
@@ -187,7 +187,7 @@ function MethodButtons({
             disabled={!enabled}
             title={hint}
             onClick={() => onChange(label)}
-            className={`grid min-h-[62px] place-items-center rounded-xl border p-2 text-[10px] font-semibold leading-tight disabled:cursor-not-allowed disabled:opacity-30 ${value === label ? "border-[#2f7468] bg-[#edf4f2] text-[#2f7468]" : "border-slate-200 text-slate-500"}`}
+            className={`grid min-h-[62px] place-items-center rounded-xl border p-2 text-[10px] font-semibold leading-tight disabled:cursor-not-allowed disabled:opacity-30 ${value === label ? "border-[var(--marca)] bg-[var(--marca-suave)] text-[var(--marca)]" : "border-slate-200 text-slate-500"}`}
           >
             <Icon size={16} />
             {label}
@@ -258,7 +258,7 @@ export function LayawayModal({
                 <input value={customer ? customer.phone : phone} disabled={Boolean(customer)} onChange={(e) => setPhone(e.target.value)} className="form-input" />
               </label>
             </div>
-            {!customer && client.trim() && <p className="-mt-2 text-[10px] text-[#2f7468]">Se dará de alta como cliente nuevo para su monedero.</p>}
+            {!customer && client.trim() && <p className="-mt-2 text-[10px] text-[var(--marca)]">Se dará de alta como cliente nuevo para su monedero.</p>}
             <div className="max-h-44 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
               {items.map((item) => (
                 <div key={item.sku} className="flex justify-between gap-3 px-3 py-2 text-xs">
@@ -359,7 +359,7 @@ export function LayawaysPanel({
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${filter === f ? "bg-[#edf4f2] text-[#285e56]" : f === "Vencido" && count ? "text-[#c9664f]" : "text-slate-400 hover:text-slate-600"}`}
+              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${filter === f ? "bg-[var(--marca-suave)] text-[#285e56]" : f === "Vencido" && count ? "text-[#c9664f]" : "text-slate-400 hover:text-slate-600"}`}
             >
               {f === "Vencido" ? "Vencidos" : f === "Entregado" ? "Entregados" : f === "Cancelado" ? "Cancelados" : f} <span className="opacity-60">{count}</span>
             </button>
@@ -412,7 +412,7 @@ export function LayawaysPanel({
                   </td>
                   <td className="py-4">
                     <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-[#2f7468]" style={{ width: `${Math.min(100, (paid / l.total) * 100)}%` }} />
+                      <div className="h-full rounded-full bg-[var(--marca)]" style={{ width: `${Math.min(100, (paid / l.total) * 100)}%` }} />
                     </div>
                     <p className="mt-1 text-[10px] text-slate-400">
                       {money(paid)} de {money(l.total)} · {l.payments.length} {l.payments.length === 1 ? "pago" : "pagos"}
@@ -723,12 +723,12 @@ export function WalletModal({
             <>
               <div className="relative">
                 <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200 pl-9 pr-3 text-sm outline-none focus:border-[#2f7468]" placeholder="Buscar cliente..." />
+                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200 pl-9 pr-3 text-sm outline-none focus:border-[var(--marca)]" placeholder="Buscar cliente..." />
               </div>
               <div className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
                 {matches.map((c) => (
                   <button key={c.id} className="flex w-full items-center gap-3 px-4 py-3 text-left text-xs hover:bg-[#fafcfb]" onClick={() => setClient(c.businessName)}>
-                    <span className="grid size-8 place-items-center rounded-lg bg-[#edf4f2] text-[#2f7468]">
+                    <span className="grid size-8 place-items-center rounded-lg bg-[var(--marca-suave)] text-[var(--marca)]">
                       <Wallet size={14} />
                     </span>
                     <span className="flex-1 font-semibold">{c.businessName}</span>
@@ -779,13 +779,13 @@ export function WalletModal({
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between rounded-2xl bg-[#183b36] p-5 text-white">
+              <div className="flex items-center justify-between rounded-2xl bg-[var(--marca-oscuro)] p-5 text-white">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/50">{client}</p>
                   <p className="mt-1 text-3xl font-bold">{money(customer?.creditBalance ?? 0)}</p>
                   <p className="text-[11px] text-white/60">Saldo disponible en monedero</p>
                 </div>
-                <Wallet size={34} className="text-[#b8f34a]" />
+                <Wallet size={34} className="text-[var(--marca-acento)]" />
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button className="primary-button" onClick={() => setDepositing(true)}>
