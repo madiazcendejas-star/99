@@ -1489,7 +1489,7 @@ function RouteSheet({
                         {stop.status === "Pendiente" ? (
                           <>
                             <button
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--marca)] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#285f56]"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--marca)] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[var(--marca-hover)]"
                               onClick={() => setDeliverStop(stop.orderId)}
                             >
                               <HandCoins size={13} /> Registrar entrega
@@ -1505,7 +1505,7 @@ function RouteSheet({
                           <>
                             {stop.status === "No entregada" && (
                               <button
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--marca)] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#285f56]"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--marca)] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[var(--marca-hover)]"
                                 onClick={() => reprogramarAhora(stop)}
                               >
                                 <RotateCcw size={13} /> Reprogramar en otra ruta

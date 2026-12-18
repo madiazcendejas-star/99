@@ -714,7 +714,7 @@ function QuotesModule({
         className={
           large
             ? "primary-button"
-            : "inline-flex items-center gap-1 rounded-lg bg-[var(--marca)] px-2.5 py-1.5 text-[10px] font-semibold text-white hover:bg-[#285f56]"
+            : "inline-flex items-center gap-1 rounded-lg bg-[var(--marca)] px-2.5 py-1.5 text-[10px] font-semibold text-white hover:bg-[var(--marca-hover)]"
         }
         onClick={() => setConvertId(quote.id)}
       >
@@ -4733,7 +4733,6 @@ function App() {
                 </div>
                 <button
                   className="primary-button"
-                  style={{ backgroundColor: "rgb(47, 116, 104)" }}
                   onClick={() => setQuoteOpen(true)}
                 >
                   <Plus size={18} /> Nueva cotización{" "}

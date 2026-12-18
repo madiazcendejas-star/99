@@ -8,6 +8,7 @@
   --marca-acento: #b8f34a;
   --marca-suave: #edf4f2;
   --marca-texto-acento: #183b36;
+  --marca-hover: color-mix(in srgb, var(--marca) 82%, black);
 }
 
 @layer base {
@@ -74,7 +75,7 @@
   .nav-item--active {
     background: var(--marca-acento) !important;
     color: var(--marca-oscuro) !important;
-    box-shadow: 0 8px 24px rgba(184, 243, 74, 0.15);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--marca-acento) 15%, transparent);
   }
 
   .primary-button {
@@ -89,12 +90,12 @@
     color: white;
     font-size: 12px;
     font-weight: 600;
-    box-shadow: 0 8px 20px rgba(47, 116, 104, 0.18);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--marca) 18%, transparent);
     transition: 160ms ease;
   }
 
   .primary-button:hover {
-    background: #285f56;
+    background: var(--marca-hover);
     transform: translateY(-1px);
   }
 
@@ -121,7 +122,7 @@
     border-color: var(--marca);
     background: var(--marca);
     color: white;
-    box-shadow: 0 15px 35px rgba(47, 116, 104, 0.18);
+    box-shadow: 0 15px 35px color-mix(in srgb, var(--marca) 18%, transparent);
   }
 
   .stat-icon {
@@ -260,7 +261,7 @@
 
   .form-input:focus {
     border-color: var(--marca);
-    box-shadow: 0 0 0 4px rgba(47, 116, 104, 0.09);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--marca) 9%, transparent);
   }
 }
 
@@ -298,13 +299,13 @@
   border-color: var(--marca);
   background: var(--marca);
   color: white;
-  box-shadow: 0 15px 35px rgba(47, 116, 104, 0.18);
+  box-shadow: 0 15px 35px color-mix(in srgb, var(--marca) 18%, transparent);
   transform: translateY(-2px);
   outline: none;
 }
 
 .stat-card--link:active {
-  background: #285f56;
+  background: var(--marca-hover);
   transform: translateY(0);
 }
 

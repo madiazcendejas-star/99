@@ -444,7 +444,7 @@ export function ChatPanel({ chat }: { chat: ChatEstado }) {
             <button
               type="submit"
               disabled={!borrador.trim()}
-              className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--marca)] text-white transition hover:bg-[#285f56] disabled:opacity-40"
+              className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--marca)] text-white transition hover:bg-[var(--marca-hover)] disabled:opacity-40"
               aria-label="Enviar mensaje"
             >
               <Send size={17} />
