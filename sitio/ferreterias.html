@@ -383,8 +383,17 @@ footer a:hover{color:#fff}
   const SITIO = {
     app: "https://app.99erp.com.mx",  // registro: app + "/?registro"
     demo: "",       // dirección de la demostración con datos de ejemplo
-    whatsapp: "525638397103"  // 52 + 10 dígitos
+    whatsapp: "525638397103",  // 52 + 10 dígitos
+    pixel: ""                  // número del pixel de Meta (Administrador de eventos)
   };
+
+  // Pixel de Meta: mide visitas y contactos que llegan de los anuncios de Facebook e Instagram
+  if (/^\d{6,20}$/.test(SITIO.pixel)) {
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
+    fbq("init", SITIO.pixel);
+    fbq("track", "PageView");
+  }
+  const evento = (nombre, datos) => { if (window.fbq) window.fbq("track", nombre, datos || {}); };
 
   const mods = [
     ["Punto de venta", "Cobro rápido con efectivo, tarjeta, transferencia o mixto, ticket y corte de caja por turno."],
@@ -426,6 +435,7 @@ footer a:hover{color:#fff}
   document.getElementById("faq").innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
 
   // Botones de registro y demostración: apuntan al sistema cuando ya hay dominio
+  document.querySelectorAll(".js-registro").forEach((a) => a.addEventListener("click", () => evento("Lead", { content_name: "Clic prueba gratis" })));
   if (SITIO.app) document.querySelectorAll(".js-registro").forEach((a) => (a.href = `${SITIO.app}/?registro&giro=ferreteria&origen=${location.pathname.includes("ferreterias") ? "sitio-ferreterias" : "sitio"}`));
   if (SITIO.demo) document.querySelectorAll(".js-demo").forEach((a) => (a.href = SITIO.demo));
 
@@ -437,6 +447,7 @@ footer a:hover{color:#fff}
   f.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!val("f-negocio") || !val("f-nombre") || !val("f-tel")) { msg.style.color = "#9a4a35"; msg.textContent = "Escribe el nombre de tu negocio, tu nombre y tu WhatsApp."; return; }
+    evento("Contact", { content_name: document.getElementById("f-fundador").checked ? "Fundador" : "Contacto sitio" });
     const texto = `Hola, me interesa 99 ERP.\nNegocio: ${val("f-negocio")}\nNombre: ${val("f-nombre")}\nWhatsApp: ${val("f-tel")}\nCiudad: ${val("f-ciudad") || "—"}\nGiro: ${val("f-giro")}\n${document.getElementById("f-fundador").checked ? "Me interesa el programa de fundadores (15 negocios).\n" : ""}${val("f-nota") ? "Quiero resolver: " + val("f-nota") : ""}`;
     msg.style.color = "";
     if (SITIO.whatsapp) {

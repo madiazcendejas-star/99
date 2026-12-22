@@ -73,6 +73,7 @@ import * as db from "./guardar";
 import { costoConIva, listForCustomer, listName, priceFor, pricesOf } from "./pricing";
 import { aplicarTema } from "./tema";
 import { ElegirPlan, enlacePortal } from "./Planes";
+import { eventoPixel } from "./pixel";
 import { applyConfig, company, initialCompany, initialPolicies, policies, type CompanyConfig, type Policies } from "./config";
 import OrdersModule, {
   initialOrders,
@@ -1840,6 +1841,7 @@ function App() {
           try {
             await rpc("registrar_empresa", datosRegistro(pendiente));
             registroPendiente.borrar();
+            eventoPixel("CompleteRegistration", { content_name: "Prueba gratis 99 ERP", status: "trial" });
             return loadLive(userId);
           } catch {
             /* se le muestra la pantalla para crearla */
@@ -1859,6 +1861,7 @@ function App() {
     try {
       await rpc("registrar_empresa", datosRegistro(d));
       registroPendiente.borrar();
+      eventoPixel("CompleteRegistration", { content_name: "Prueba gratis 99 ERP", status: "trial" });
       await loadLive(s.user.id);
       return null;
     } catch (err) {
