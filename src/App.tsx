@@ -44,6 +44,7 @@ import {
   Users,
   Wallet,
   X,
+  CreditCard,
 } from "lucide-react";
 import SalesModule, { initialSales, pendingAmount, type PosLine, type Sale } from "./SalesModule";
 import InventoryModule, {
@@ -71,7 +72,7 @@ import { select as dbSelect } from "./supabase";
 import * as db from "./guardar";
 import { costoConIva, listForCustomer, listName, priceFor, pricesOf } from "./pricing";
 import { aplicarTema } from "./tema";
-import { ElegirPlan } from "./Planes";
+import { ElegirPlan, enlacePortal } from "./Planes";
 import { applyConfig, company, initialCompany, initialPolicies, policies, type CompanyConfig, type Policies } from "./config";
 import OrdersModule, {
   initialOrders,
@@ -4302,6 +4303,20 @@ function App() {
                         }}
                       >
                         <KeyRound size={14} className="text-slate-400" /> Cambiar mi contraseña
+                      </button>
+                    )}
+                    {LIVE && esAdmin && suscripcion && !suscripcion.es_dueno && (
+                      <button
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold hover:bg-slate-50"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          const pagado = ["plan99", "basico", "profesional", "empresarial"].includes(suscripcion.plan);
+                          const portal = enlacePortal(auth.current()?.user.email ?? "");
+                          if (pagado && portal) window.open(portal, "_blank", "noopener");
+                          else setPlanesOpen(true);
+                        }}
+                      >
+                        <CreditCard size={14} className="text-slate-400" /> Mi plan y pagos
                       </button>
                     )}
                     <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#c9664f] hover:bg-[#fff6f3]" onClick={logout}>

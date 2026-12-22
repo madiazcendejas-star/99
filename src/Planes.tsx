@@ -12,7 +12,15 @@ export const ENLACES_PAGO: Record<PlanId, { mensual: string; anual: string }> = 
   empresarial: { mensual: "https://buy.stripe.com/9B6dR9eUw3wZ5PUbp10kE06", anual: "https://buy.stripe.com/00wdR9h2E4B3dim2Sv0kE07" },
 };
 /** Portal de Stripe donde el cliente cambia de plan, de tarjeta o cancela */
-export const PORTAL_CLIENTE = "";
+export const PORTAL_CLIENTE = "https://billing.stripe.com/p/login/14A28raEgc3v2DI8cP0kE00";
+
+/** Enlace al portal de Stripe con el correo ya escrito */
+export function enlacePortal(correo: string) {
+  if (!PORTAL_CLIENTE) return "";
+  const u = new URL(PORTAL_CLIENTE);
+  if (correo) u.searchParams.set("prefilled_email", correo);
+  return u.toString();
+}
 
 type PlanId = "plan99" | "basico" | "profesional" | "empresarial";
 const PLANES: { id: PlanId; nombre: string; precio: number; ivaIncluido?: boolean; quien: string; incluye: string[]; destacado?: boolean }[] = [
@@ -109,6 +117,15 @@ export function ElegirPlan({ empresa, empresaId, correo, onClose }: { empresa: s
             </p>
             <p className="rounded-xl bg-slate-50 p-4">
               Pagas en la página segura de Stripe. Al recibir tu pago activamos tu plan, normalmente en minutos y siempre antes de 24 horas.
+              {PORTAL_CLIENTE && (
+                <>
+                  {" "}¿Ya pagaste?{" "}
+                  <a className="font-semibold text-[var(--marca)] underline" href={enlacePortal(correo)} target="_blank" rel="noreferrer">
+                    Administra tu suscripción
+                  </a>
+                  .
+                </>
+              )}
             </p>
           </div>
         </div>
