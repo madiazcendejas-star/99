@@ -6,10 +6,10 @@ import { linkWhatsApp99 } from "./Registro";
 // Las direcciones de los enlaces son públicas por diseño: no son claves.
 // Mientras un enlace esté vacío, ese plan se activa por WhatsApp.
 export const ENLACES_PAGO: Record<PlanId, { mensual: string; anual: string }> = {
-  plan99: { mensual: "", anual: "" },
-  basico: { mensual: "", anual: "" },
-  profesional: { mensual: "", anual: "" },
-  empresarial: { mensual: "", anual: "" },
+  plan99: { mensual: "https://buy.stripe.com/14A28raEgc3v2DI8cP0kE00", anual: "https://buy.stripe.com/bJe7sL7s45F7a6a1Or0kE01" },
+  basico: { mensual: "https://buy.stripe.com/4gMcN5fYAffH7Y29gT0kE02", anual: "https://buy.stripe.com/7sY6oH13G3wZcei3Wz0kE03" },
+  profesional: { mensual: "https://buy.stripe.com/28EaEX7s47Nf6TY1Or0kE04", anual: "https://buy.stripe.com/4gM3cv8w85F7guybp10kE05" },
+  empresarial: { mensual: "https://buy.stripe.com/9B6dR9eUw3wZ5PUbp10kE06", anual: "https://buy.stripe.com/00wdR9h2E4B3dim2Sv0kE07" },
 };
 /** Portal de Stripe donde el cliente cambia de plan, de tarjeta o cancela */
 export const PORTAL_CLIENTE = "";
