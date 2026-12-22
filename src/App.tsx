@@ -71,6 +71,7 @@ import { select as dbSelect } from "./supabase";
 import * as db from "./guardar";
 import { costoConIva, listForCustomer, listName, priceFor, pricesOf } from "./pricing";
 import { aplicarTema } from "./tema";
+import { ElegirPlan } from "./Planes";
 import { applyConfig, company, initialCompany, initialPolicies, policies, type CompanyConfig, type Policies } from "./config";
 import OrdersModule, {
   initialOrders,
@@ -1627,6 +1628,7 @@ function App() {
   };
   // ---------- Chat interno ----------
   const [empresaChat, setEmpresaChat] = useState("");
+  const [planesOpen, setPlanesOpen] = useState(false);
   const areaDe = (rol: string): AreaChat => (rol === ADMIN_ROLE || rol === "Gerente" ? "Administrador" : ["Vendedor", "Cajero"].includes(rol) ? "Ventas" : "Almacén");
   const equipoChat = useMemo(
     () =>
@@ -3998,7 +4000,10 @@ function App() {
 
   return (
     <div ref={topRef} className="min-h-screen bg-[#f4f7f6] text-[#162523]">
-      {LIVE && <AvisoSuscripcion s={suscripcion} empresa={companyCfg.commercialName} esAdmin={esAdmin} />}
+      {LIVE && <AvisoSuscripcion s={suscripcion} esAdmin={esAdmin} onActivar={() => setPlanesOpen(true)} />}
+      {planesOpen && (
+        <ElegirPlan empresa={companyCfg.commercialName} empresaId={empresaChat} correo={auth.current()?.user.email ?? ""} onClose={() => setPlanesOpen(false)} />
+      )}
       {LIVE && (
         <div className="relative z-[60] bg-[var(--marca-oscuro)] px-4 py-1.5 text-center text-[11px] font-medium text-white/80">
           <strong className="text-[var(--marca-acento)]">{companyCfg.commercialName}</strong> ·{" "}

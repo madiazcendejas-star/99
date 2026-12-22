@@ -304,17 +304,17 @@ export const nombrePlan: Record<string, string> = {
 };
 
 /** Franja de aviso: días de prueba o cuenta sin vigencia (consulta sí, cambios no) */
-export function AvisoSuscripcion({ s, empresa, esAdmin }: { s: Suscripcion | null; empresa: string; esAdmin: boolean }) {
+export function AvisoSuscripcion({ s, esAdmin, onActivar }: { s: Suscripcion | null; esAdmin: boolean; onActivar: () => void }) {
   if (!s) return null;
-  const activar = linkWhatsApp99(`Hola, quiero activar mi plan de 99 ERP para ${empresa}`);
+  const activar = true;
   if (!s.vigente)
     return (
       <div className="relative z-[60] bg-[#9a4a35] px-4 py-2 text-center text-[11px] font-medium text-white">
         <strong>{s.motivo || "Tu cuenta no está vigente"}.</strong> Puedes consultar y exportar tu información, pero no registrar ventas ni cambios.{" "}
         {esAdmin && activar ? (
-          <a href={activar} target="_blank" rel="noreferrer" className="font-semibold underline">
+          <button onClick={onActivar} className="font-semibold underline">
             Activar mi plan
-          </a>
+          </button>
         ) : (
           !esAdmin && "Avisa al administrador."
         )}
@@ -325,9 +325,9 @@ export function AvisoSuscripcion({ s, empresa, esAdmin }: { s: Suscripcion | nul
       <div className={`relative z-[60] px-4 py-1.5 text-center text-[11px] font-medium ${s.dias_restantes <= 3 ? "bg-[#fff0d6] text-[#8a651e]" : "bg-[#eef7f2] text-[#2f6a45]"}`}>
         Prueba gratis: {s.dias_restantes === 0 ? "termina hoy" : `te ${s.dias_restantes === 1 ? "queda 1 día" : `quedan ${s.dias_restantes} días`}`}.{" "}
         {esAdmin && activar && (
-          <a href={activar} target="_blank" rel="noreferrer" className="font-semibold underline">
+          <button onClick={onActivar} className="font-semibold underline">
             Activar mi plan
-          </a>
+          </button>
         )}
       </div>
     );
