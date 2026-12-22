@@ -15,8 +15,8 @@ export const ENLACES_PAGO: Record<PlanId, { mensual: string; anual: string }> = 
 export const PORTAL_CLIENTE = "";
 
 type PlanId = "plan99" | "basico" | "profesional" | "empresarial";
-const PLANES: { id: PlanId; nombre: string; precio: number; quien: string; incluye: string[]; destacado?: boolean }[] = [
-  { id: "plan99", nombre: "Plan 99", precio: 99, quien: "1 usuario", incluye: ["Punto de venta y caja", "Inventario y kardex", "Clientes y reportes básicos"] },
+const PLANES: { id: PlanId; nombre: string; precio: number; ivaIncluido?: boolean; quien: string; incluye: string[]; destacado?: boolean }[] = [
+  { id: "plan99", nombre: "Plan 99", precio: 99, ivaIncluido: true, quien: "1 usuario", incluye: ["Punto de venta y caja", "Inventario y kardex", "Clientes y reportes básicos"] },
   { id: "basico", nombre: "Básico", precio: 349, quien: "1 sucursal · 3 usuarios", incluye: ["Todo lo del Plan 99", "Cotizaciones y listas de precio", "Compras y proveedores"] },
   {
     id: "profesional",
@@ -47,7 +47,7 @@ export function ElegirPlan({ empresa, empresaId, correo, onClose }: { empresa: s
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-6">
           <div>
             <h2 className="text-2xl font-semibold tracking-[-0.03em]">Elige tu plan</h2>
-            <p className="mt-1 text-sm text-slate-500">Precios en pesos, más IVA. Cancela cuando quieras; tus datos se quedan.</p>
+            <p className="mt-1 text-sm text-slate-500">Precios en pesos. El Plan 99 incluye IVA; los demás, más IVA. Cancela cuando quieras; tus datos se quedan.</p>
           </div>
           <button className="grid size-10 place-items-center rounded-xl bg-slate-100 text-slate-500" onClick={onClose} aria-label="Cerrar">
             <X size={18} />
@@ -78,9 +78,9 @@ export function ElegirPlan({ empresa, empresaId, correo, onClose }: { empresa: s
                   <p className="font-semibold">{pl.nombre}</p>
                   <p className="mt-2 text-3xl font-bold tracking-[-0.03em]">
                     {pesos(base)}
-                    <span className="ml-1 text-sm font-medium text-slate-400">{periodo === "mensual" ? "/mes" : "/año"} + IVA</span>
+                    <span className="ml-1 text-sm font-medium text-slate-400">{periodo === "mensual" ? "/mes" : "/año"}{pl.ivaIncluido ? "" : " + IVA"}</span>
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">Total con IVA: {pesos(Math.round(base * 116) / 100)}</p>
+                  <p className="mt-1 text-xs text-slate-400">{pl.ivaIncluido ? "IVA incluido" : `Total con IVA: ${pesos(Math.round(base * 116) / 100)}`}</p>
                   <p className="mt-3 text-sm font-semibold text-slate-600">{pl.quien}</p>
                   <ul className="mt-2 flex-1 space-y-1.5 text-sm text-slate-500">
                     {pl.incluye.map((i) => (

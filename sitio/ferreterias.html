@@ -202,7 +202,7 @@ a{color:inherit}
 <section class="band" id="precios">
   <div class="in">
     <h2>Precios claros, por negocio y no por cada computadora</h2>
-    <p class="lead" style="margin-top:14px">Todos los planes empiezan con 14 días gratis. Precios en pesos mexicanos, al mes, más IVA.</p>
+    <p class="lead" style="margin-top:14px">Todos los planes empiezan con 14 días gratis. Precios en pesos mexicanos, al mes. El Plan 99 ya incluye IVA; los demás, más IVA.</p>
     <div class="plans" id="plans"></div>
     <div class="extra">
       <p><strong>Pago anual:</strong> dos meses gratis.</p>
@@ -399,7 +399,7 @@ footer a:hover{color:#fff}
   document.getElementById("mods").innerHTML = mods.map(([t, d]) => `<div><h3>${t}</h3><p>${d}</p></div>`).join("");
 
   const plans = [
-    { n: "Plan 99", p: 99, who: "1 usuario", f: ["Punto de venta y caja", "Inventario y kardex", "Clientes y reportes básicos"] },
+    { n: "Plan 99", p: 99, iva: true, who: "1 usuario", f: ["Punto de venta y caja", "Inventario y kardex", "Clientes y reportes básicos"] },
     { n: "Básico", p: 349, who: "1 sucursal · hasta 3 usuarios", f: ["Todo lo del Plan 99", "Cotizaciones y listas de precio", "Compras y proveedores", "Reportes de ventas y utilidad"] },
     { n: "Profesional", p: 790, who: "Hasta 2 sucursales y 8 usuarios", f: ["Todo lo del Básico", "Órdenes de surtido con firma", "Rutas con mapa y costo", "Planeación de la demanda", "Bancos, autorizaciones y chat"], top: true },
     { n: "Empresarial", p: 1490, who: "3 o más sucursales · hasta 20 usuarios", f: ["Todo lo del Profesional", "Soporte prioritario", "Migración de datos incluida"] }
@@ -408,7 +408,7 @@ footer a:hover{color:#fff}
     <div class="plan${x.top ? " top" : ""}">
       ${x.top ? '<span class="tag">El más completo para distribuir</span>' : ""}
       <h3>${x.n}</h3>
-      <p class="p">$${x.p.toLocaleString("es-MX")} <small>al mes + IVA</small></p>
+      <p class="p">$${x.p.toLocaleString("es-MX")} <small>${x.iva ? "al mes, IVA incluido" : "al mes + IVA"}</small></p>
       <p class="who">${x.who}</p>
       <ul>${x.f.map((i) => `<li>${i}</li>`).join("")}</ul>
       <a class="btn ${x.top ? "lime" : "ghost"} js-registro" href="#contacto">Probar 14 días gratis</a>

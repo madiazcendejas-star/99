@@ -32,7 +32,7 @@ export type EmpresaPlataforma = {
 type Filtro = "Todas" | "En prueba" | "Por vencer" | "Vencidas" | "De pago" | "Suspendidas";
 const PLANES = ["prueba", "plan99", "basico", "profesional", "empresarial", "piloto", "cortesia"];
 /** Precio al mes sin IVA (MXN) */
-export const PRECIO_PLAN: Record<string, number> = { plan99: 99, basico: 349, profesional: 790, empresarial: 1490 };
+export const PRECIO_PLAN: Record<string, number> = { plan99: 85.34 /* $99 con IVA incluido */, basico: 349, profesional: 790, empresarial: 1490 };
 const DIA = 86_400_000;
 
 const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "—");
