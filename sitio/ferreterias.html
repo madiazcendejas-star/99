@@ -435,7 +435,13 @@ footer a:hover{color:#fff}
   document.getElementById("faq").innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
 
   // Botones de registro y demostración: apuntan al sistema cuando ya hay dominio
-  document.querySelectorAll(".js-registro").forEach((a) => a.addEventListener("click", () => evento("Lead", { content_name: "Clic prueba gratis" })));
+  // Clic en "Prueba gratis": avisa a Meta y espera un instante antes de ir a la app, para que el aviso alcance a salir
+  document.querySelectorAll(".js-registro").forEach((a) => a.addEventListener("click", (e) => {
+    if (!window.fbq || !/^https?:/.test(a.href)) return;
+    e.preventDefault();
+    evento("Lead", { content_name: "Clic prueba gratis" });
+    setTimeout(() => { location.href = a.href; }, 350);
+  }));
   if (SITIO.app) document.querySelectorAll(".js-registro").forEach((a) => (a.href = `${SITIO.app}/?registro&giro=ferreteria&origen=${location.pathname.includes("ferreterias") ? "sitio-ferreterias" : "sitio"}`));
   if (SITIO.demo) document.querySelectorAll(".js-demo").forEach((a) => (a.href = SITIO.demo));
 
