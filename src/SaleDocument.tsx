@@ -17,6 +17,7 @@ export default function SalePrintView({
   pending,
   deliveryLabel,
   onClose,
+  garantiaDe,
 }: {
   sale: Sale;
   customer?: Customer;
@@ -24,6 +25,8 @@ export default function SalePrintView({
   pending: number;
   deliveryLabel: string;
   onClose: () => void;
+  /** Refaccionarias: texto de garantía de cada pieza (por SKU) */
+  garantiaDe?: (sku: string) => string;
 }) {
   const total = sale.amount;
   const tax = total - total / 1.16;
@@ -178,6 +181,7 @@ export default function SalePrintView({
                         Incluye: {line.components.map((c) => `${c.quantity * line.quantity} ${c.unit} ${c.name}`).join(" · ")}
                       </span>
                     )}
+                    {garantiaDe?.(line.sku) && <span className="mt-0.5 block text-[8px] font-normal leading-snug text-[var(--marca)]">{garantiaDe(line.sku)}</span>}
                   </td>
                   <td className="px-2.5 py-2 text-center font-semibold">{line.quantity}</td>
                   <td className="px-2.5 py-2 text-slate-600">{line.unit}</td>
@@ -194,6 +198,11 @@ export default function SalePrintView({
             </tbody>
           </table>
           <div className="border-b border-slate-200" />
+          {garantiaDe && lines.some((line) => garantiaDe(line.sku)) && (
+            <p className="mt-2 text-[8.5px] leading-snug text-slate-500">
+              Para hacer válida la garantía presenta esta nota y la pieza. La garantía cubre defectos de fabricación; no aplica por mala instalación, uso indebido o desgaste normal.
+            </p>
+          )}
 
           <section className="mt-4 grid grid-cols-[1fr_230px] items-start gap-5">
             <div className="space-y-3">

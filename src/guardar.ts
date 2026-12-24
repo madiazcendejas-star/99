@@ -79,6 +79,8 @@ const productoFila = async (p: InventoryProduct) => ({
   piezas_por_empaque: p.piecesPerPack || null,
   activo: p.status !== "Inactivo",
   actualizado_en: new Date().toISOString(),
+  // Solo refaccionarias: la columna existe desde 0007 (las empresas sin ese dato no la mandan)
+  ...(p.autoparte ? { autoparte: p.autoparte } : {}),
 });
 
 async function guardarPrecios(products: InventoryProduct[]) {
@@ -190,7 +192,7 @@ export async function guardarEmpresa(c: CompanyConfig, p: Policies) {
     almacen: nul(c.warehouse),
     logo_url: nul(c.logo),
     // El color de la interfaz viaja con las políticas (no necesita columna nueva)
-    politicas: { ...politicas, colorMarca: c.colorMarca || undefined },
+    politicas: { ...politicas, colorMarca: c.colorMarca || undefined, giro: c.giro ?? undefined },
   });
   // Listas de precios: alta y cambio de nombre; las que se quitan dejan a sus clientes en precio de mostrador
   const filas = priceLists.map((l, i) => ({ empresa_id: ctx.empresaId, clave: l.id, nombre: l.name, orden: i, es_publico: i === 0 }));

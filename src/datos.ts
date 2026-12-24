@@ -2,7 +2,7 @@
 import type { Suscripcion } from "./Registro";
 import type { Collaborator, Area } from "./CollaboratorsModule";
 import type { CompanyConfig, Policies, PriceList } from "./config";
-import { initialPolicies } from "./config";
+import { giroDeRegistro, initialPolicies } from "./config";
 import type { Customer, CustomerType } from "./CustomersModule";
 import { fechaTexto } from "./entorno";
 import type { InventoryProduct, StockMovement } from "./InventoryModule";
@@ -194,8 +194,9 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
     warehouse: emp.almacen ?? "Almacén principal",
     logo: emp.logo_url ?? "",
     colorMarca: typeof emp.politicas?.colorMarca === "string" ? emp.politicas.colorMarca : "",
+    giro: typeof emp.politicas?.giro === "string" ? emp.politicas.giro : giroDeRegistro(emp.registro?.giro),
   };
-  const { colorMarca: _color, ...guardadas } = (emp.politicas ?? {}) as Partial<Policies> & { colorMarca?: string };
+  const { colorMarca: _color, giro: _giro, ...guardadas } = (emp.politicas ?? {}) as Partial<Policies> & { colorMarca?: string; giro?: string };
   const policies: Policies = { ...initialPolicies, ...guardadas, priceLists: priceLists.length ? priceLists : initialPolicies.priceLists };
 
   // ---- Roles y colaboradores
@@ -272,6 +273,7 @@ export async function cargarEmpresa(userId: string): Promise<DatosEmpresa> {
       supplierSku: p.sku_proveedor ?? "",
       packaging: p.empaque ?? "",
       piecesPerPack: p.piezas_por_empaque ? num(p.piezas_por_empaque) : undefined,
+      autoparte: p.autoparte && typeof p.autoparte === "object" ? p.autoparte : undefined,
     };
   });
   const suppliers: Supplier[] = proveedores.map((p) => ({

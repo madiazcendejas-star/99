@@ -2,7 +2,7 @@ import { COLOR_99, TEMAS, aplicarTema, contraste, esHex, temaDe, temaGuardado } 
 import { useEffect, useState } from "react";
 import { UbicacionInput } from "./Ubicacion";
 import { RolesSettings, type Role } from "./RolesModule";
-import { initialCompany, initialPolicies, initialsOf, type CompanyConfig, type Policies } from "./config";
+import { GIROS_APP, initialCompany, initialPolicies, initialsOf, type CompanyConfig, type Policies } from "./config";
 import {
   Bell,
   Building2,
@@ -499,6 +499,31 @@ function CompanySettings({
           </div>
         </div>
         <ColorInterfaz value={company.colorMarca ?? ""} onChange={(v) => update("colorMarca", v)} />
+        <div>
+          <p className="text-sm font-semibold">Giro del negocio</p>
+          <p className="mt-1 text-xs text-slate-400">Activa las funciones propias de tu giro. Puedes cambiarlo cuando quieras; no se borra ningún dato.</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {GIROS_APP.map((g) => {
+              const activo = (company.giro ?? "") === g.id;
+              return (
+                <button
+                  key={g.id || "general"}
+                  type="button"
+                  onClick={() => update("giro", g.id)}
+                  className={`rounded-xl border p-3 text-left transition ${activo ? "border-[var(--marca)] bg-[var(--marca-suave)]" : "border-slate-200 hover:border-slate-300"}`}
+                >
+                  <span className="flex items-center gap-2 text-xs font-semibold">
+                    <span className={`grid size-4 place-items-center rounded-full border ${activo ? "border-[var(--marca)] bg-[var(--marca)]" : "border-slate-300"}`}>
+                      {activo && <span className="size-1.5 rounded-full bg-white" />}
+                    </span>
+                    {g.nombre}
+                  </span>
+                  <span className="mt-1 block pl-6 text-[10px] leading-snug text-slate-500">{g.detalle}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Nombre comercial" value={company.commercialName} onChange={(v) => update("commercialName", v)} />
           <TextField label="Razón social" value={company.legalName} onChange={(v) => update("legalName", v)} />

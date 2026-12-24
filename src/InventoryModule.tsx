@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { nuevoId } from "./entorno";
-import { policies } from "./config";
+import { esRefaccionaria, policies } from "./config";
+import { EditorAutoparte, FiltroVehiculo, ResumenAutoparte, coincideBusqueda, hayFiltroVehiculo, leQueda, sinFiltroVehiculo, textoFiltroVehiculo, type Autoparte } from "./autopartes";
 import { PUBLIC_LIST, priceFor, pricesOf } from "./pricing";
 import { KitsPanel, type Kit, type KitLineComponent } from "./KitsModule";
 import {
@@ -57,6 +58,8 @@ export type InventoryProduct = {
   piecesPerPack?: number;
   /** Solo para kits mostrados como producto en catálogos */
   kitComponents?: KitLineComponent[];
+  /** Refaccionarias: vehículos, equivalencias y garantía */
+  autoparte?: Autoparte;
 };
 
 const seedInventory: InventoryProduct[] = [
@@ -376,6 +379,8 @@ export default function InventoryModule({
   const [supplier, setSupplier] = useState("Todos");
   const [aisle, setAisle] = useState("Todos");
   const [sort, setSort] = useState<InventorySort>("Nombre A-Z");
+  const refaccionaria = esRefaccionaria();
+  const [vehiculo, setVehiculo] = useState(sinFiltroVehiculo);
 
   const detail = products.find((product) => product.id === detailId) || null;
   const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
@@ -411,9 +416,11 @@ export default function InventoryModule({
 
   const filtered = useMemo(() => {
     const list = products.filter((product) => {
-      const matchesQuery = `${product.name} ${product.sku} ${product.barcode} ${product.brand}`
-        .toLowerCase()
-        .includes(query.toLowerCase());
+      const matchesQuery = refaccionaria
+        ? coincideBusqueda(query, `${product.name} ${product.sku} ${product.barcode} ${product.brand} ${product.supplierSku ?? ""}`, product.autoparte) && leQueda(product.autoparte, vehiculo)
+        : `${product.name} ${product.sku} ${product.barcode} ${product.brand}`
+            .toLowerCase()
+            .includes(query.toLowerCase());
       const available = product.stock - product.reserved;
       const matchesStock =
         stockFilter === "Todos" ||
@@ -444,7 +451,7 @@ export default function InventoryModule({
               ? b.stock - a.stock
               : a.name.localeCompare(b.name),
     );
-  }, [products, query, stockFilter, category, brand, supplier, aisle, sort]);
+  }, [products, query, stockFilter, category, brand, supplier, aisle, sort, refaccionaria, vehiculo]);
 
   const inventoryValue = products.reduce((sum, product) => sum + product.cost * product.stock, 0);
   const lowStock = products.filter(
@@ -691,7 +698,7 @@ export default function InventoryModule({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-[var(--marca)]"
-                placeholder="Buscar nombre, SKU, código o marca..."
+                placeholder={refaccionaria ? "Buscar nombre, SKU, número equivalente o vehículo..." : "Buscar nombre, SKU, código o marca..."}
               />
             </div>
             <div className="relative">
@@ -755,6 +762,17 @@ export default function InventoryModule({
             </div>
           </div>
         </div>
+
+        {refaccionaria && view === "Productos" && (
+          <div className="border-t border-slate-100 px-5 py-3">
+            <FiltroVehiculo value={vehiculo} onChange={setVehiculo} productos={products} />
+            {hayFiltroVehiculo(vehiculo) && (
+              <p className="mt-2 text-[11px] text-slate-500">
+                {filtered.length} {filtered.length === 1 ? "pieza le queda" : "piezas le quedan"} a <strong>{textoFiltroVehiculo(vehiculo)}</strong>
+              </p>
+            )}
+          </div>
+        )}
 
         {advancedCount > 0 && !filtersOpen && (
           <div className="flex items-center justify-between bg-[#f6f8f7] px-5 py-2.5 text-[11px] text-slate-500">
@@ -1062,6 +1080,16 @@ export default function InventoryModule({
                   <NumberField label="Piezas por empaque" value={form.piecesPerPack ?? 0} onChange={(value) => updateField("piecesPerPack", value)} />
                 </FormSection>
 
+                {refaccionaria && (
+                  <section>
+                    <div className="mb-4">
+                      <h3 className="text-sm font-semibold">Autoparte</h3>
+                      <p className="mt-1 text-[10px] text-slate-400">Vehículos a los que le queda, números equivalentes de otras marcas y garantía.</p>
+                    </div>
+                    <EditorAutoparte value={form.autoparte} onChange={(v) => updateField("autoparte", v)} productos={products} />
+                  </section>
+                )}
+
                 <FormSection
                   title="Ubicación y abastecimiento"
                   description="Información clave para surtido y reposición."
@@ -1291,6 +1319,11 @@ export default function InventoryModule({
                     </div>
                   );
                 })()}
+                {refaccionaria && (
+                  <div className="mt-3">
+                    <ResumenAutoparte value={product.autoparte} />
+                  </div>
+                )}
                 <div className="mt-3">
                   <div className="relative h-2 overflow-visible rounded-full bg-slate-100">
                     <div

@@ -20,6 +20,8 @@ export type CompanyConfig = {
   logo: string;
   /** Color de la interfaz (hex). Vacío = verde de 99 ERP */
   colorMarca?: string;
+  /** Giro del negocio: activa funciones propias ("refaccionaria"). Vacío = ferretería / materiales */
+  giro?: string;
 };
 
 export type PriceList = { id: string; name: string };
@@ -110,6 +112,15 @@ export function applyConfig(c: CompanyConfig, p: Policies) {
   Object.assign(company, c, { address: fullAddress(c) });
   Object.assign(policies, p);
 }
+
+/** Giros con funciones propias */
+export const GIROS_APP: { id: string; nombre: string; detalle: string }[] = [
+  { id: "", nombre: "Ferretería y materiales", detalle: "Inventario, ventas, cotizaciones, rutas y pedidos especiales" },
+  { id: "refaccionaria", nombre: "Refaccionaria (autopartes)", detalle: "Además: vehículos por pieza, buscador por vehículo, números equivalentes y garantías" },
+];
+/** Giro guardado a partir del giro que eligió al registrarse */
+export const giroDeRegistro = (texto?: string) => (/refacci|autopart/i.test(texto ?? "") ? "refaccionaria" : "");
+export const esRefaccionaria = () => company.giro === "refaccionaria";
 
 export const initialsOf = (name: string) =>
   name

@@ -12,7 +12,7 @@ export type DatosRegistro = {
   giro: string;
   sucursales: string;
 };
-export const GIROS = ["Ferretería", "Materiales para construcción", "Plomería e hidráulica", "Material eléctrico", "Pinturas", "Otro"];
+export const GIROS = ["Ferretería", "Materiales para construcción", "Plomería e hidráulica", "Material eléctrico", "Pinturas", "Refaccionaria (autopartes)", "Otro"];
 const LLAVE = "99erp.registro.pendiente";
 
 /** Datos del negocio que se capturaron al crear la cuenta, mientras la persona confirma su correo */
@@ -110,6 +110,10 @@ const GIRO_URL: Record<string, string> = {
   plomeria: "Plomería e hidráulica",
   electrico: "Material eléctrico",
   pinturas: "Pinturas",
+  refaccionaria: "Refaccionaria (autopartes)",
+  refaccionarias: "Refaccionaria (autopartes)",
+  refacciones: "Refaccionaria (autopartes)",
+  autopartes: "Refaccionaria (autopartes)",
 };
 export function giroDeUrl(): string {
   if (typeof location === "undefined") return GIROS[0];

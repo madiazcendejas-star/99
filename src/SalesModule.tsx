@@ -4,7 +4,8 @@ import { siguienteFolio } from "./folios";
 import { PrecioEditable } from "./PriceEditor";
 import { costoConIva } from "./pricing";
 import { PUBLIC_LIST, listForCustomer, listName } from "./pricing";
-import { policies } from "./config";
+import { esRefaccionaria, policies } from "./config";
+import { FiltroVehiculo, coincideBusqueda, garantiaEnNota, hayFiltroVehiculo, leQueda, sinFiltroVehiculo, textoFiltroVehiculo, textoGarantia, tieneGarantia, type Autoparte } from "./autopartes";
 import type { Customer } from "./CustomersModule";
 import { HandOverModal, type Order } from "./OrdersModule";
 import type { RoutePlan } from "./RoutesModule";
@@ -54,6 +55,7 @@ import {
   Wallet,
   PackagePlus,
   HandCoins,
+  ShieldCheck,
 } from "lucide-react";
 
 export type SaleStatus = "Pagada" | "Pendiente" | "Cancelada";
@@ -153,6 +155,10 @@ type Product = {
   tax?: number;
   /** Precio por lista (price = precio público) */
   prices?: Record<string, number>;
+  /** Refaccionarias: vehículos, equivalencias y garantía */
+  autoparte?: Autoparte;
+  /** Texto extra para buscar (marca, código de barras, número del proveedor) */
+  searchText?: string;
 };
 
 type CartItem = Product & { quantity: number; discount?: Discount; basePrice?: number; /** Precio cambiado a mano: no se recalcula al cambiar de cliente */ manualPrice?: boolean };
@@ -333,6 +339,7 @@ export default function SalesModule({
   onGoCash,
   returns = [],
   onReturn,
+  onUpdateReturn,
   onDeliverCounter,
   specialOrders = [],
   suppliers = [],
@@ -369,6 +376,8 @@ export default function SalesModule({
   returns?: SaleReturn[];
   onDeliverCounter?: (orderId: string, receivedBy: string) => void;
   onReturn?: (ret: Omit<SaleReturn, "id" | "date" | "time" | "user" | "cashSessionId">) => void;
+  /** Guarda cambios a una devolución (estado del reclamo de garantía) */
+  onUpdateReturn?: (ret: SaleReturn) => void;
   /** Turno de caja abierto; null = caja cerrada (el punto de venta se bloquea) */
   cashSession?: { id: string; register: string; cashier: string; openedAt: string } | null;
   onOpenCash?: (fund: number) => void;
@@ -403,6 +412,8 @@ export default function SalesModule({
   const [query, setQuery] = useState(initialQuery);
   const [status, setStatus] = useState<"Todas" | SaleStatus>(initialStatus);
   const [productQuery, setProductQuery] = useState("");
+  const refaccionaria = esRefaccionaria();
+  const [vehiculo, setVehiculo] = useState(sinFiltroVehiculo);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [globalDiscount, setGlobalDiscount] = useState<Discount | undefined>();
   const [customer, setCustomer] = useState("Público general");
@@ -464,11 +475,13 @@ export default function SalesModule({
   const filteredProducts = useMemo(
     () =>
       (catalog ?? products).filter((product) =>
-        `${product.name} ${product.id} ${product.category}`
-          .toLowerCase()
-          .includes(productQuery.toLowerCase()),
+        refaccionaria
+          ? coincideBusqueda(productQuery, `${product.name} ${product.id} ${product.category} ${product.searchText ?? ""}`, product.autoparte) && leQueda(product.autoparte, vehiculo)
+          : `${product.name} ${product.id} ${product.category}`
+              .toLowerCase()
+              .includes(productQuery.toLowerCase()),
       ),
-    [productQuery, catalog],
+    [productQuery, catalog, refaccionaria, vehiculo],
   );
 
   const calcOf = (item: CartItem) => lineTotals(item.price, item.quantity, item.discount);
@@ -629,6 +642,14 @@ export default function SalesModule({
           orders={orders}
           customers={customers}
           initialSaleId={returnFor || undefined}
+          piezaDe={
+            refaccionaria
+              ? (sku) => {
+                  const p = inventory.find((x) => x.sku === sku);
+                  return p ? { autoparte: p.autoparte, proveedor: p.supplier || undefined } : undefined;
+                }
+              : undefined
+          }
           cashOpen={Boolean(cashSession)}
           userName={seller}
           onClose={() => setReturnFor(null)}
@@ -859,14 +880,19 @@ export default function SalesModule({
                   value={productQuery}
                   onChange={(event) => setProductQuery(event.target.value)}
                   className="h-14 w-full rounded-2xl border border-slate-200 bg-white pl-12 pr-4 text-sm shadow-sm outline-none focus:border-[var(--marca)] focus:ring-4 focus:ring-[var(--marca)]/10"
-                  placeholder="Escanea un código o busca por producto, SKU o categoría..."
+                  placeholder={refaccionaria ? "Escanea o busca por producto, SKU, número equivalente o vehículo..." : "Escanea un código o busca por producto, SKU o categoría..."}
                   autoFocus
                 />
               </div>
+              {refaccionaria && (
+                <div className="mt-3">
+                  <FiltroVehiculo value={vehiculo} onChange={setVehiculo} productos={catalog ?? []} />
+                </div>
+              )}
               <div className="mb-4 mt-6 flex items-end justify-between">
                 <div>
                   <p className="eyebrow">Catálogo rápido</p>
-                  <h2 className="mt-1 text-lg font-semibold">Productos frecuentes</h2>
+                  <h2 className="mt-1 text-lg font-semibold">{refaccionaria && hayFiltroVehiculo(vehiculo) ? `Le queda a ${textoFiltroVehiculo(vehiculo)}` : "Productos frecuentes"}</h2>
                 </div>
                 <p className="text-[10px] text-slate-400">{filteredProducts.length} resultados</p>
               </div>
@@ -888,6 +914,11 @@ export default function SalesModule({
                     <p className="mt-4 line-clamp-2 text-xs font-semibold leading-relaxed">
                       {product.name}
                     </p>
+                    {refaccionaria && tieneGarantia(product.autoparte) && (
+                      <p className="mt-1 flex items-center gap-1 text-[9px] text-slate-400">
+                        <ShieldCheck size={10} /> Garantía {textoGarantia(product.autoparte)}
+                      </p>
+                    )}
                     <div className="mt-3 flex items-end justify-between">
                       <p className="text-sm font-bold text-[#285e56]">{money(listPrice(product))}</p>
                       <p className="text-[9px] text-slate-400">
@@ -1427,6 +1458,7 @@ export default function SalesModule({
               returns={returns.filter((ret) => `${ret.id} ${ret.saleId} ${ret.client}`.toLowerCase().includes(query.toLowerCase()))}
               onOpenSale={(id) => setDetailId(id)}
               onPrint={(id) => setPrintReturnId(id)}
+              onGarantia={onUpdateReturn ? (id, estado) => { const r = returns.find((x) => x.id === id); if (r?.garantia) onUpdateReturn({ ...r, garantia: { ...r.garantia, estado } }); } : undefined}
             />
           </div>
         ) : (
@@ -1628,6 +1660,7 @@ export default function SalesModule({
           pending={traceOf(printSale).pending}
           deliveryLabel={traceOf(printSale).delivery}
           onClose={() => setPrintId(null)}
+          garantiaDe={refaccionaria ? (sku) => garantiaEnNota((catalog ?? []).find((p) => p.id === sku)?.autoparte, printSale.date) : undefined}
         />
       )}
     </>

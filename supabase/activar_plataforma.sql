@@ -529,3 +529,16 @@ revoke execute on function public.contrasena_cambiada() from anon, public;
 grant execute on function public.contrasena_cambiada() to authenticated;
 
 commit;
+
+
+-- =====================================================================
+-- 0007 · Refaccionarias (autopartes)
+-- =====================================================================
+
+alter table public.productos add column if not exists autoparte jsonb;
+
+comment on column public.productos.autoparte is
+  'Refaccionarias: {"aplicaciones":[{"marca","modelo","desde","hasta","motor"}],"equivalencias":[...],"garantiaDias":90,"garantiaKm":10000}';
+
+-- Búsqueda por vehículo en catálogos grandes
+create index if not exists productos_autoparte_idx on public.productos using gin (autoparte jsonb_path_ops);

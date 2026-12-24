@@ -21,6 +21,7 @@ import type { Customer } from "./CustomersModule";
 import type { Order } from "./OrdersModule";
 import type { Sale } from "./SalesModule";
 import { staff } from "./staff";
+import { estadoGarantia, textoGarantia, type Autoparte } from "./autopartes";
 
 // ---------- Políticas ----------
 // Reglas configurables en Configuración → Políticas
@@ -48,8 +49,15 @@ export type ReturnLine = {
   amount: number;
   condition: ReturnCondition;
 };
+/** Reclamo de garantía ante el proveedor (refaccionarias) */
+export const ESTADOS_GARANTIA = ["Por enviar al proveedor", "Enviada al proveedor", "Aprobada por el proveedor", "Rechazada por el proveedor"] as const;
+export type EstadoGarantia = (typeof ESTADOS_GARANTIA)[number];
+export type ReclamoGarantia = { estado: EstadoGarantia; proveedor?: string };
+
 export type SaleReturn = {
   id: string;
+  /** Refaccionarias: devolución por garantía y su reclamo al proveedor */
+  garantia?: ReclamoGarantia;
   saleId: string;
   client: string;
   date: string;
@@ -128,7 +136,10 @@ export function ReturnWizard({
   userName,
   onClose,
   onConfirm,
+  piezaDe,
 }: {
+  /** Refaccionarias: garantía y proveedor de cada pieza (por SKU) */
+  piezaDe?: (sku: string) => { autoparte?: Autoparte; proveedor?: string } | undefined;
   sales: Sale[];
   returns: SaleReturn[];
   orders: Order[];
@@ -228,10 +239,21 @@ export function ReturnWizard({
   ];
   const selectedMethod = method && methods.find((m) => m.method === method)?.enabled ? method : null;
 
-  const outOfTerm = days > policies.returnDays;
+  // Refaccionarias: en garantía el plazo es el de cada pieza, no el de devoluciones
+  const esGarantia = !!piezaDe && reason === "Garantía";
+  const garantiaDe = (sku: string) => estadoGarantia(piezaDe?.(sku)?.autoparte, days);
+  const condicionDe = (sku: string): ReturnCondition => condition[sku] ?? (esGarantia ? "Dañado" : "Buen estado");
+  const garantiaVencida = esGarantia && chosen.some(({ line }) => !garantiaDe(line.sku).vigente);
+  const outOfTerm = esGarantia ? garantiaVencida : days > policies.returnDays;
   const overLimit = total > policies.returnAuthLimit;
   const needsAuth = outOfTerm || overLimit;
-  const authReason = [outOfTerm && `fuera de plazo (${days} días)`, overLimit && `monto mayor a ${money(policies.returnAuthLimit)}`].filter(Boolean).join(" y ");
+  const authReason = [
+    outOfTerm && (esGarantia ? `garantía vencida o pieza sin garantía (venta de hace ${days} días)` : `fuera de plazo (${days} días)`),
+    overLimit && `monto mayor a ${money(policies.returnAuthLimit)}`,
+  ]
+    .filter(Boolean)
+    .join(" y ");
+  const proveedores = [...new Set(chosen.map(({ line }) => piezaDe?.(line.sku)?.proveedor).filter((x): x is string => !!x))];
   const pinOk = supervisors.find((s) => s.name === supervisor)?.pin === pin;
   const valid = delivered && chosen.length > 0 && (refundAmount === 0 || selectedMethod) && (!needsAuth || pinOk);
 
@@ -260,9 +282,17 @@ export function ReturnWizard({
       ) : (
         <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="space-y-5">
-            {outOfTerm && (
+            {outOfTerm && !esGarantia && (
               <p className="flex items-center gap-2 rounded-xl bg-[#fff0eb] px-3 py-2.5 text-[11px] text-[#c9664f]">
                 <TriangleAlert size={14} /> Venta de hace {days} días: el plazo de devolución es de {policies.returnDays} días. Requiere autorización.
+              </p>
+            )}
+            {esGarantia && (
+              <p className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-[11px] ${garantiaVencida ? "bg-[#fff0eb] text-[#c9664f]" : "bg-[var(--marca-suave)] text-[#285e56]"}`}>
+                <ShieldCheck size={14} />
+                {garantiaVencida
+                  ? "Alguna pieza elegida ya no tiene garantía vigente (o no tiene garantía). Requiere autorización."
+                  : `Reclamo de garantía: la pieza se registra como dañada y queda pendiente de enviar al proveedor${proveedores.length ? ` (${proveedores.join(", ")})` : ""}.`}
               </p>
             )}
             <div className="overflow-hidden rounded-xl border border-slate-200">
@@ -274,7 +304,9 @@ export function ReturnWizard({
               </div>
               {lines.map((line) => {
                 const q = Math.min(line.available, Math.max(0, Number(qty[line.sku]) || 0));
-                const cond = condition[line.sku] ?? "Buen estado";
+                const cond = condicionDe(line.sku);
+                const g = piezaDe ? garantiaDe(line.sku) : null;
+                const autoparte = piezaDe?.(line.sku)?.autoparte;
                 return (
                   <div key={line.sku} className={`grid grid-cols-[minmax(0,1fr)_112px_136px_76px] items-center gap-3 border-t border-slate-100 px-4 py-3 text-xs ${line.available === 0 ? "opacity-50" : ""}`}>
                     <div className="min-w-0">
@@ -282,6 +314,15 @@ export function ReturnWizard({
                       <p className="text-[10px] text-slate-400">
                         {line.sku} · pagado {money(line.unitNet)} c/u{line.returned ? ` · ya devueltos ${line.returned}` : ""}
                       </p>
+                      {g && (
+                        <p className={`mt-0.5 text-[10px] font-semibold ${!g.tiene ? "text-slate-400" : g.vigente ? "text-[#347652]" : "text-[#c9664f]"}`}>
+                          {!g.tiene
+                            ? "Sin garantía"
+                            : g.vigente
+                              ? `Garantía vigente (${textoGarantia(autoparte)})${Number.isFinite(g.restantes) ? ` · quedan ${g.restantes} días` : " · revisa los km"}`
+                              : `Garantía vencida (${textoGarantia(autoparte)})`}
+                        </p>
+                      )}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <input
@@ -426,8 +467,9 @@ export function ReturnWizard({
                     quantity: q,
                     unitPrice: line.unitNet,
                     amount,
-                    condition: condition[line.sku] ?? "Buen estado",
+                    condition: condicionDe(line.sku),
                   })),
+                  garantia: esGarantia ? { estado: "Por enviar al proveedor", proveedor: proveedores.join(", ") || undefined } : undefined,
                   reason,
                   notes: notes.trim(),
                   total,
@@ -494,10 +536,13 @@ export function ReturnsTable({
   returns,
   onOpenSale,
   onPrint,
+  onGarantia,
 }: {
   returns: SaleReturn[];
   onOpenSale: (saleId: string) => void;
   onPrint: (id: string) => void;
+  /** Cambia el estado del reclamo de garantía ante el proveedor */
+  onGarantia?: (id: string, estado: EstadoGarantia) => void;
 }) {
   return (
     <>
@@ -538,6 +583,31 @@ export function ReturnsTable({
               </td>
               <td className="py-4 text-slate-600">
                 {ret.reason}
+                {ret.garantia && (
+                  <div className="mt-1">
+                    {onGarantia ? (
+                      <select
+                        aria-label="Estado del reclamo de garantía"
+                        value={ret.garantia.estado}
+                        onChange={(e) => onGarantia(ret.id, e.target.value as EstadoGarantia)}
+                        className={`h-7 max-w-52 rounded-lg border px-1.5 text-[10px] font-semibold outline-none ${
+                          ret.garantia.estado === "Aprobada por el proveedor"
+                            ? "border-[#b9dcc6] bg-[#eaf6ef] text-[#347652]"
+                            : ret.garantia.estado === "Rechazada por el proveedor"
+                              ? "border-[#f3c9bd] bg-[#fff0eb] text-[#c9664f]"
+                              : "border-[#f0d9a3] bg-[#fffaf0] text-[#8a651e]"
+                        }`}
+                      >
+                        {ESTADOS_GARANTIA.map((e) => (
+                          <option key={e}>{e}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="text-[10px] font-semibold text-[#8a651e]">{ret.garantia.estado}</span>
+                    )}
+                    {ret.garantia.proveedor && <p className="mt-0.5 text-[10px] text-slate-400">Proveedor: {ret.garantia.proveedor}</p>}
+                  </div>
+                )}
                 <p className="mt-1 text-[10px] text-slate-400">
                   {ret.lines.reduce((s, l) => s + l.quantity, 0)} artículos
                   {ret.lines.some((l) => l.condition === "Dañado") && (

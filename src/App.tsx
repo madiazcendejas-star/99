@@ -4392,6 +4392,8 @@ function App() {
                   stock: Math.max(0, product.stock - product.reserved),
                   unit: product.saleUnit,
                   location: `${product.aisle}-${product.shelf}`,
+                  autoparte: product.autoparte,
+                  searchText: `${product.brand} ${product.barcode} ${product.supplierSku ?? ""}`,
                 }))
                 .concat(
                   kits
@@ -4442,6 +4444,7 @@ function App() {
               cashSession={openCash}
               returns={returns}
               onReturn={allow("ventas.devoluciones") ? registerReturn : undefined}
+              onUpdateReturn={allow("ventas.devoluciones") ? (ret) => setReturns((items) => items.map((r) => (r.id === ret.id ? ret : r))) : undefined}
               maxDiscount={maxDiscountOf(roles, userRole)}
               onDeliverCounter={deliverCounterOrder}
               layaways={layaways}

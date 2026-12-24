@@ -3,7 +3,8 @@ import { PrecioEditable } from "./PriceEditor";
 import { costoConIva } from "./pricing";
 import { nuevoId } from "./entorno";
 import { listForCustomer, listName, priceFor } from "./pricing";
-import { policies } from "./config";
+import { esRefaccionaria, policies } from "./config";
+import { FiltroVehiculo, coincideBusqueda, leQueda, sinFiltroVehiculo } from "./autopartes";
 import {
   ArrowLeft,
   Check,
@@ -150,6 +151,8 @@ export default function QuoteBuilder({
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
   const [productQuery, setProductQuery] = useState("");
   const [category, setCategory] = useState("Todas");
+  const refaccionaria = esRefaccionaria();
+  const [vehiculo, setVehiculo] = useState(sinFiltroVehiculo);
   const [cart, setCart] = useState<CartItem[]>(() =>
     base
       ? base.lines.map((l) => itemDe({ ...l, price: l.unitPrice }))
@@ -198,9 +201,12 @@ export default function QuoteBuilder({
   const visibleProducts = products.filter(
     (product) =>
       (category === "Todas" || product.category === category) &&
-      `${product.name} ${product.sku} ${product.category} ${product.brand} ${product.description}`
-        .toLowerCase()
-        .includes(productQuery.toLowerCase()),
+      (refaccionaria
+        ? coincideBusqueda(productQuery, `${product.name} ${product.sku} ${product.category} ${product.brand} ${product.description} ${product.barcode} ${product.supplierSku ?? ""}`, product.autoparte) &&
+          leQueda(product.autoparte, vehiculo)
+        : `${product.name} ${product.sku} ${product.category} ${product.brand} ${product.description}`
+            .toLowerCase()
+            .includes(productQuery.toLowerCase())),
   );
 
   // Lista de precios del cliente (la asignada o la de su tipo); se guarda con su nombre
@@ -494,9 +500,14 @@ export default function QuoteBuilder({
                   value={productQuery}
                   onChange={(event) => setProductQuery(event.target.value)}
                   className="h-12 w-full rounded-xl border border-slate-200 bg-[#fafcfb] pl-11 pr-4 text-xs outline-none focus:border-[var(--marca)] focus:ring-4 focus:ring-[var(--marca)]/10"
-                  placeholder="Ej. tubo PVC, CPVC, PVC-TUB-100..."
+                  placeholder={refaccionaria ? "Ej. balata, filtro de aceite, número equivalente..." : "Ej. tubo PVC, CPVC, PVC-TUB-100..."}
                 />
               </div>
+              {refaccionaria && (
+                <div className="mt-3">
+                  <FiltroVehiculo value={vehiculo} onChange={setVehiculo} productos={products} />
+                </div>
+              )}
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                 {categories.map((item) => (
                   <button
