@@ -26,6 +26,13 @@ export type CompanyConfig = {
 
 export type PriceList = { id: string; name: string };
 
+export type ModoFirma = "autografo" | "nombre" | "cualquiera";
+export const MODOS_FIRMA: { id: ModoFirma; nombre: string; detalle: string }[] = [
+  { id: "autografo", nombre: "Firma autógrafa", detalle: "Se dibuja con el dedo o el mouse" },
+  { id: "nombre", nombre: "Escribiendo el nombre", detalle: "Se escribe el nombre completo; más rápido en computadora" },
+  { id: "cualquiera", nombre: "Que elija quien firma", detalle: "Cada vez puede dibujar o escribir" },
+];
+
 export type Policies = {
   /** Listas de precios (la primera, "publico", es el precio de mostrador) */
   priceLists: PriceList[];
@@ -46,6 +53,8 @@ export type Policies = {
   kitMinMarginPct: number;
   /** Cotizaciones */
   quoteValidityDays: number;
+  /** Cómo se firman el surtido (picking) y la recepción: dibujando la firma, escribiendo el nombre o lo que elija quien firma */
+  modoFirma?: ModoFirma;
   /** Mostrar subtotal e IVA por separado en cotizaciones, notas y devoluciones (si no, solo "Total con IVA incluido") */
   taxBreakdown?: boolean;
   /** Rutas: ubicación del almacén (de donde salen las camionetas) */

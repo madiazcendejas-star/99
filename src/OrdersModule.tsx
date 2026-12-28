@@ -4,6 +4,7 @@ import { siguienteFolio } from "./folios";
 import { useEffect, useRef } from "react";
 import PickingPrintView from "./PickingDocument";
 import { staff } from "./staff";
+import { policies } from "./config";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -1520,6 +1521,31 @@ function SignatureModal({
   const [picker, setPicker] = useState(pickers.includes(defaultPicker) ? defaultPicker : pickers[0]);
   const [hasInk, setHasInk] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  // Cómo se firma: lo decide la empresa en Configuración → Políticas
+  const modoEmpresa = policies.modoFirma ?? "autografo";
+  const [forma, setForma] = useState<"autografo" | "nombre">(modoEmpresa === "nombre" ? "nombre" : "autografo");
+  const [nombreEscrito, setNombreEscrito] = useState("");
+  const firmaLista = forma === "autografo" ? hasInk : nombreEscrito.trim().length >= 3;
+  /** La firma escrita se guarda como imagen, igual que la autógrafa, para que salga en todos los documentos */
+  const imagenFirma = () => {
+    if (forma === "autografo") return canvas.current!.toDataURL("image/png");
+    const lienzo = document.createElement("canvas");
+    lienzo.width = 880;
+    lienzo.height = 260;
+    const ctx = lienzo.getContext("2d")!;
+    const texto = nombreEscrito.trim();
+    let tam = 96;
+    ctx.font = `italic 600 ${tam}px Georgia, "Times New Roman", serif`;
+    while (ctx.measureText(texto).width > 820 && tam > 30) {
+      tam -= 4;
+      ctx.font = `italic 600 ${tam}px Georgia, "Times New Roman", serif`;
+    }
+    ctx.fillStyle = "#183b36";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(texto, 440, 140);
+    return lienzo.toDataURL("image/png");
+  };
 
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
@@ -1589,7 +1615,38 @@ function SignatureModal({
               ))}
             </select>
           </label>
-          <div className="form-label">
+          {modoEmpresa === "cualquiera" && (
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+              {(["autografo", "nombre"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setForma(f)}
+                  className={`rounded-lg py-2 transition ${forma === f ? "bg-white text-[var(--marca-oscuro)] shadow-sm" : "text-slate-500"}`}
+                >
+                  {f === "autografo" ? "Dibujar firma" : "Escribir nombre"}
+                </button>
+              ))}
+            </div>
+          )}
+          {forma === "nombre" && (
+            <label className="form-label">
+              Escribe tu nombre completo como firma
+              <input
+                value={nombreEscrito}
+                onChange={(event) => setNombreEscrito(event.target.value)}
+                className="form-input"
+                placeholder={picker || "Nombre y apellido"}
+                autoComplete="off"
+              />
+              {nombreEscrito.trim() && (
+                <span className="mt-2 grid h-20 place-items-center rounded-xl border border-slate-200 bg-[#fafcfb] font-serif text-2xl font-semibold italic text-[var(--marca-oscuro)]">
+                  {nombreEscrito.trim()}
+                </span>
+              )}
+            </label>
+          )}
+          <div className={`form-label ${forma === "nombre" ? "hidden" : ""}`}>
             <span className="flex items-center justify-between">
               Firma
               <button
@@ -1644,8 +1701,8 @@ function SignatureModal({
           </button>
           <button
             className="primary-button disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={!hasInk || !confirmed}
-            onClick={() => onSign(picker, canvas.current!.toDataURL("image/png"))}
+            disabled={!firmaLista || !confirmed}
+            onClick={() => onSign(picker, imagenFirma())}
           >
             <PenLine size={15} /> {mode === "reception" ? "Firmar y dar entrada" : "Firmar y cerrar surtido"}
           </button>

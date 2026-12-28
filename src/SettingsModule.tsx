@@ -2,7 +2,7 @@ import { COLOR_99, TEMAS, aplicarTema, contraste, esHex, temaDe, temaGuardado } 
 import { useEffect, useState } from "react";
 import { UbicacionInput } from "./Ubicacion";
 import { RolesSettings, type Role } from "./RolesModule";
-import { GIROS_APP, initialCompany, initialPolicies, initialsOf, type CompanyConfig, type Policies } from "./config";
+import { GIROS_APP, MODOS_FIRMA, initialCompany, initialPolicies, initialsOf, type CompanyConfig, type Policies } from "./config";
 import {
   Bell,
   Building2,
@@ -692,6 +692,29 @@ function PoliciesSettings({ values, update }: { values: Policies; update: <K ext
         <div className="grid gap-4 sm:grid-cols-3">
           <PolicyNumber label="Plazo para devolver" value={values.returnDays} onChange={(v) => update("returnDays", v)} suffix="días" min={0} max={365} />
           <PolicyNumber label="Autorizar a partir de" value={values.returnAuthLimit} onChange={(v) => update("returnAuthLimit", v)} suffix="MXN" min={0} />
+        </div>
+      </SettingsCard>
+      <SettingsCard eyebrow="Almacén" title="Firma de surtido y recepción" description="Cómo firma el responsable al cerrar un surtido (picking) o una recepción de mercancía.">
+        <div className="grid gap-2 sm:grid-cols-3">
+          {MODOS_FIRMA.map((m) => {
+            const activo = (values.modoFirma ?? "autografo") === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => update("modoFirma", m.id)}
+                className={`rounded-xl border p-3 text-left transition ${activo ? "border-[var(--marca)] bg-[var(--marca-suave)]" : "border-slate-200 hover:border-slate-300"}`}
+              >
+                <span className="flex items-center gap-2 text-xs font-semibold">
+                  <span className={`grid size-4 shrink-0 place-items-center rounded-full border ${activo ? "border-[var(--marca)] bg-[var(--marca)]" : "border-slate-300"}`}>
+                    {activo && <span className="size-1.5 rounded-full bg-white" />}
+                  </span>
+                  {m.nombre}
+                </span>
+                <span className="mt-1 block pl-6 text-[10px] leading-snug text-slate-500">{m.detalle}</span>
+              </button>
+            );
+          })}
         </div>
       </SettingsCard>
       <SettingsCard eyebrow="Inventario" title="Kits" description="Cómo se calcula el precio sugerido de un kit.">
