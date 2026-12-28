@@ -157,6 +157,20 @@ function nombreParecido(pdf: string, erp: string) {
   return palabras.some((p) => destino.includes(p));
 }
 
+/** Números de una medida o nombre: fracciones primero ("20x1/2" → 20, 1/2) */
+const numeros = (t: string) => (t ?? "").match(/\d+\/\d+|\d+(?:\.\d+)?/g) ?? [];
+/**
+ * ¿La medida del PDF aparece en el nombre del ERP? La medida puede traer dos formas, "20 mm (1/2\")":
+ * basta con que una de las dos esté completa. Si el nombre del ERP no trae números, no se puede comparar.
+ */
+export function medidaCoincide(medida: string, nombreErp: string) {
+  const enErp = new Set(numeros(nombreErp));
+  if (!medida.trim() || enErp.size === 0) return true;
+  const formas = medida.split("(").map((f) => numeros(f)).filter((n) => n.length);
+  if (!formas.length) return true;
+  return formas.some((n) => n.every((x) => enErp.has(x)));
+}
+
 /**
  * Revisa cada renglón contra el catálogo con la lista de precios del cliente.
  * `sumarRepetidos`: junta en un renglón los SKU que vienen más de una vez.
@@ -208,6 +222,8 @@ export function revisarSolicitud(
         aviso(`Sin precio en la lista ${listName(listaId)}: entra en $0 para que lo revises.`);
       }
       if (producto.status === "Inactivo") aviso("El producto está inactivo en el ERP.");
+      if (original.medida && !medidaCoincide(original.medida, producto.name))
+        aviso(`La medida del PDF (${original.medida}) no coincide con el nombre del ERP. Revisa que el SKU sea el correcto.`);
       if (original.producto && !nombreParecido(`${original.producto} ${original.medida}`, producto.name))
         aviso(`El nombre del PDF ("${[original.producto, original.medida].filter(Boolean).join(" ")}") no se parece al del ERP. Revisa que el SKU sea el correcto.`);
     }
