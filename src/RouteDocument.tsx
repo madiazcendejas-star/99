@@ -187,6 +187,11 @@ export default function RoutePrintView({
                           {p.city ? `, ${p.city}` : ""}
                           {p.phone ? ` · Tel. ${p.phone}` : ""}
                         </p>
+                        {p.pago && (
+                          <p className="text-[8.5px] font-semibold text-[#9a6b18]">
+                            Pago: {p.pago === "Efectivo del chofer" ? `pagar ${money(p.monto ?? 0)} en efectivo · pedir recibo` : p.pago === "Transferencia al recoger" ? `oficina transfiere ${money(p.monto ?? 0)}` : p.pago.toLowerCase()}
+                          </p>
+                        )}
                       </td>
                       <td className="px-2 py-2.5 text-center">{p.lines}</td>
                       <td className="px-2 py-2.5 text-center">{p.pieces.toLocaleString("es-MX")}</td>

@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import type { InventoryProduct } from "./InventoryModule";
 import PurchasePrintView from "./PurchaseDocument";
+import { UbicacionInput } from "./Ubicacion";
 import type { Kit } from "./KitsModule";
 
 // ---------- Tipos ----------
@@ -49,6 +50,8 @@ export type Supplier = {
   creditDays: number;
   categories: string;
   notes: string;
+  /** Ubicación en el mapa: para acomodar sus recolecciones en las rutas */
+  location?: { lat: number; lng: number };
 };
 
 export type PurchaseStatus =
@@ -1644,6 +1647,11 @@ function SupplierModal({
           {field("Correo", "email", { type: "email" })}
           <div className="col-span-2">{field("Dirección", "address")}</div>
           {field("Ciudad", "city")}
+          <div className="form-label">
+            Ubicación en el mapa
+            <UbicacionInput value={form.location} onChange={(u) => setForm((f) => ({ ...f, location: u }))} placeholder="Pega el link de Google Maps o las coordenadas" />
+            <span className="font-normal text-slate-400">Para acomodar sus recolecciones en las rutas del chofer.</span>
+          </div>
           {field("Categorías que surte", "categories", { placeholder: "Ej. PVC, conexiones" })}
           {field("Tiempo de entrega (días)", "leadTimeDays", { type: "number", min: 0 })}
           {field("Días de crédito", "creditDays", { type: "number", min: 0 })}

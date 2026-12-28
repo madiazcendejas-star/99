@@ -3310,8 +3310,16 @@ function App() {
   const updateRoutePlan = (updatedRoute: RoutePlan) => {
     const previous = routePlans.find((route) => route.id === updatedRoute.id);
     if (openCash && previous) {
-      if (previous.status === "Programada" && updatedRoute.status === "En reparto" && updatedRoute.viatics > 0)
-        addCashMovement({ kind: "Viáticos de ruta", amount: updatedRoute.viatics, concept: `Viáticos ruta ${updatedRoute.id} · ${updatedRoute.driver}`, reference: updatedRoute.id });
+      const paraProveedores = updatedRoute.cashForSuppliers ?? 0;
+      if (previous.status === "Programada" && updatedRoute.status === "En reparto" && updatedRoute.viatics + paraProveedores > 0)
+        addCashMovement({
+          kind: "Viáticos de ruta",
+          amount: updatedRoute.viatics + paraProveedores,
+          concept: paraProveedores
+            ? `Ruta ${updatedRoute.id} · ${updatedRoute.driver}: viáticos ${mxn(updatedRoute.viatics)} + efectivo para proveedores ${mxn(paraProveedores)}`
+            : `Viáticos ruta ${updatedRoute.id} · ${updatedRoute.driver}`,
+          reference: updatedRoute.id,
+        });
       if (previous.status !== "Cerrada" && updatedRoute.status === "Cerrada" && (updatedRoute.cashReturned ?? 0) > 0)
         addCashMovement({ kind: "Liquidación de ruta", amount: updatedRoute.cashReturned!, concept: `Liquidación ruta ${updatedRoute.id} · ${updatedRoute.driver}`, reference: updatedRoute.id });
     }
@@ -4632,6 +4640,9 @@ function App() {
               purchases={purchases}
               suppliers={suppliers}
               onPickupCollected={sendPurchaseToWarehouse}
+              onUpdatePurchase={updatePurchase}
+              cuentas={bankAccounts.map((a) => ({ id: a.id, label: `${a.bank}${a.last4 ? ` ···${a.last4}` : ""}${a.alias ? ` · ${a.alias}` : ""}` }))}
+              usuario={user.name}
             />
           ) : activeNav === "Colaboradores" ? (
             <CollaboratorsModule

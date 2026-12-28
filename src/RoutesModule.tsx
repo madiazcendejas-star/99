@@ -38,7 +38,7 @@ import { fechaRequerida, type Order } from "./OrdersModule";
 import { pendingAmount, type PayMethod, type Sale } from "./SalesModule";
 import { staff } from "./staff";
 import RoutePrintView from "./RouteDocument";
-import type { PurchaseOrder, Supplier } from "./PurchasesModule";
+import { pagadoDeCompra, totalAPagar, type PurchaseOrder, type PurchasePayment, type Supplier } from "./PurchasesModule";
 
 export type RoutePlanStatus = "Programada" | "En reparto" | "Cerrada";
 export type StopStatus = "Pendiente" | "Entregada" | "No entregada";
@@ -77,11 +77,33 @@ export type RoutePickup = {
   lines: number;
   pieces: number;
   status: PickupStatus;
+  /** Orden en el recorrido (con Google, junto con las entregas) */
+  sequence?: number;
+  lat?: number;
+  lng?: number;
+  /** Cómo se le paga al proveedor en esta recolección */
+  pago?: PagoRecoleccion;
+  /** Lo que hay que pagar al recoger (efectivo o transferencia) */
+  monto?: number;
+  /** Ya se pagó en la recolección (efectivo del chofer o transferencia hecha) */
+  pagado?: number;
+  pagoReferencia?: string;
   collectedAt?: string;
   /** Quién entregó el material en el proveedor */
   handedBy?: string;
   failReason?: string;
 };
+export type PagoRecoleccion = "Ya pagada" | "A crédito" | "Efectivo del chofer" | "Transferencia al recoger";
+export const PAGOS_RECOLECCION: PagoRecoleccion[] = ["Ya pagada", "A crédito", "Efectivo del chofer", "Transferencia al recoger"];
+/** Saldo por pagar de una compra */
+export const saldoCompra = (po: PurchaseOrder) => Math.max(0, Math.round((totalAPagar(po) - pagadoDeCompra(po)) * 100) / 100);
+/** Forma de pago sugerida: pagada si no debe nada, a crédito si el proveedor da crédito, si no transferencia al recoger */
+export const pagoSugerido = (po: PurchaseOrder, sup?: Supplier): PagoRecoleccion =>
+  saldoCompra(po) <= 0.009 ? "Ya pagada" : (sup?.creditDays ?? 0) > 0 ? "A crédito" : "Transferencia al recoger";
+/** Efectivo que el chofer pagó a proveedores en la ruta */
+export const efectivoAProveedores = (route: RoutePlan) =>
+  (route.pickups ?? []).filter((p) => p.pago === "Efectivo del chofer").reduce((s, p) => s + (p.pagado ?? 0), 0);
+
 /** Las órdenes de compra que se pueden mandar a recoger */
 export const recolectable = (po: PurchaseOrder) => po.status === "Aprobada" || po.status === "Enviada";
 /** OC que ya van en una ruta activa (no se pueden asignar a otra) */
@@ -107,6 +129,8 @@ export type RoutePlan = {
   stops: RouteStop[];
   /** Órdenes de compra que el chofer recoge con el proveedor */
   pickups?: RoutePickup[];
+  /** Efectivo entregado al chofer para pagar a proveedores (aparte de los viáticos) */
+  cashForSuppliers?: number;
   expenses: RouteExpense[];
   cashReturned?: number;
   startedAt?: string;
@@ -313,10 +337,12 @@ export const liquidation = (route: RoutePlan) => {
   const expected = route.stops.reduce((sum, stop) => sum + stop.amountDue, 0);
   const withReceipt = route.expenses.filter((e) => e.receipt).reduce((s, e) => s + e.amount, 0);
   const withoutReceipt = route.expenses.filter((e) => !e.receipt).reduce((s, e) => s + e.amount, 0);
-  const mustDeliver = route.viatics + cash - withReceipt;
+  const suppliersGiven = route.cashForSuppliers ?? 0;
+  const suppliersPaid = efectivoAProveedores(route);
+  const mustDeliver = route.viatics + suppliersGiven + cash - withReceipt - suppliersPaid;
   const difference =
     route.cashReturned === undefined ? undefined : route.cashReturned - mustDeliver;
-  return { cash, other, expected, withReceipt, withoutReceipt, mustDeliver, difference };
+  return { cash, other, expected, withReceipt, withoutReceipt, mustDeliver, difference, suppliersGiven, suppliersPaid };
 };
 
 const saleIdOf = (order?: Order) => order?.source.match(/Venta (\S+)/)?.[1] ?? order?.source.match(/\bV-\d+/)?.[0];
@@ -337,8 +363,16 @@ export default function RoutesModule({
   purchases = [],
   suppliers = [],
   onPickupCollected,
+  onUpdatePurchase,
+  cuentas = [],
+  usuario = "",
 }: {
   cajaAbierta?: boolean;
+  /** Guarda el pago al proveedor hecho en la recolección */
+  onUpdatePurchase?: (po: PurchaseOrder) => void;
+  /** Cuentas de banco (para registrar la transferencia al proveedor) */
+  cuentas?: { id: string; label: string }[];
+  usuario?: string;
   /** Órdenes de compra y proveedores, para mandar a recoger mercancía en la ruta */
   purchases?: PurchaseOrder[];
   suppliers?: Supplier[];
@@ -368,12 +402,25 @@ export default function RoutesModule({
   const [viatics, setViatics] = useState("");
   const [notes, setNotes] = useState("");
   const [selectedPickups, setSelectedPickups] = useState<string[]>([]);
+  /** Cómo se paga cada recolección elegida (si no se cambia, la sugerida) */
+  const [pagosRecoleccion, setPagosRecoleccion] = useState<Record<string, { pago: PagoRecoleccion; monto: string }>>({});
 
   const enRuta = ocEnRuta(routes);
   const eligiblePurchases = onPickupCollected ? purchases.filter((po) => recolectable(po) && !enRuta.has(po.id)) : [];
   const supplierOf = (po: PurchaseOrder) => suppliers.find((s) => s.id === po.supplierId);
   const pickupObjects = selectedPickups.map((id) => eligiblePurchases.find((po) => po.id === id)).filter(Boolean) as PurchaseOrder[];
   const togglePickup = (id: string) => setSelectedPickups((items) => (items.includes(id) ? items.filter((x) => x !== id) : [...items, id]));
+  const pagoDe = (po: PurchaseOrder) => pagosRecoleccion[po.id] ?? { pago: pagoSugerido(po, supplierOf(po)), monto: String(saldoCompra(po)) };
+  const setPago = (po: PurchaseOrder, cambio: Partial<{ pago: PagoRecoleccion; monto: string }>) =>
+    setPagosRecoleccion((m) => ({ ...m, [po.id]: { ...pagoDe(po), ...cambio } }));
+  const montoPago = (po: PurchaseOrder) => {
+    const p = pagoDe(po);
+    return p.pago === "Efectivo del chofer" || p.pago === "Transferencia al recoger" ? Math.max(0, Math.round((Number(p.monto) || 0) * 100) / 100) : 0;
+  };
+  const efectivoProveedores = pickupObjects.filter((po) => pagoDe(po).pago === "Efectivo del chofer").reduce((s, po) => s + montoPago(po), 0);
+  const transferirProveedores = pickupObjects.filter((po) => pagoDe(po).pago === "Transferencia al recoger").reduce((s, po) => s + montoPago(po), 0);
+  /** Proveedores con ubicación: entran al mapa y al cálculo de Google */
+  const ubicacionProveedor = (po: PurchaseOrder) => supplierOf(po)?.location;
   /** Tiempo estimado por recolección (no tienen ubicación en el mapa) */
   const MIN_POR_RECOLECCION = 25;
 
@@ -452,9 +499,14 @@ export default function RoutesModule({
   const clave = policies.googleMapsKey;
   const almacenReal = policies.warehouseLocation;
   const usaGoogle = Boolean(clave && almacenReal);
-  const paradasGoogle: Parada[] = planBase.sequence
-    .filter((o) => destinations[o.customer])
-    .map((o) => ({ id: o.id, nombre: o.customer, lat: destinations[o.customer].lat, lng: destinations[o.customer].lng }));
+  const paradasGoogle: Parada[] = [
+    ...planBase.sequence
+      .filter((o) => destinations[o.customer])
+      .map((o) => ({ id: o.id, nombre: o.customer, lat: destinations[o.customer].lat, lng: destinations[o.customer].lng })),
+    ...pickupObjects
+      .filter((po) => ubicacionProveedor(po))
+      .map((po) => ({ id: po.id, nombre: `${po.supplierName} (recolección)`, lat: ubicacionProveedor(po)!.lat, lng: ubicacionProveedor(po)!.lng })),
+  ];
   const llaveGoogle = paradasGoogle.map((p) => p.id).sort().join("|");
   const vehiculo = (policies.vehicles ?? []).find((v) => `${v.name}${v.plate ? ` · ${v.plate}` : ""}` === vehicle);
   const [google, setGoogle] = useState<{ llave: string; res?: ResultadoRuta; error?: string; cargando?: boolean }>({ llave: "" });
@@ -481,6 +533,19 @@ export default function RoutesModule({
         minutes: rutaGoogle.minutos + paradasGoogle.length * 15,
       }
     : planBase;
+  // Orden de todas las paradas (entregas y recolecciones). Con Google van mezcladas según el recorrido.
+  const secuenciaIds = rutaGoogle
+    ? [
+        ...rutaGoogle.orden,
+        ...plan.sequence.filter((o) => !rutaGoogle.orden.includes(o.id)).map((o) => o.id),
+        ...pickupObjects.filter((po) => !rutaGoogle.orden.includes(po.id)).map((po) => po.id),
+      ]
+    : [...plan.sequence.map((o) => o.id), ...pickupObjects.map((po) => po.id)];
+  const numeroParada = (id: string) => secuenciaIds.indexOf(id) + 1;
+  const recoleccionesEnMapa = pickupObjects.filter((po) => ubicacionProveedor(po)).length;
+  /** Minutos extra por recolecciones: las que van en Google ya suman 15 min de parada */
+  const minutosRecolecciones = pickupObjects.reduce((s, po) => s + (rutaGoogle && ubicacionProveedor(po) ? MIN_POR_RECOLECCION - 15 : MIN_POR_RECOLECCION), 0);
+  const entregasEnMapa = planBase.sequence.filter((o) => destinations[o.customer]).length;
   const valorDe = (order: Order) => sales.find((item) => item.id === saleIdOf(order))?.amount ?? 0;
   const evaluacion = rutaGoogle
     ? evaluarRuta(rutaGoogle, paradasGoogle, {
@@ -539,7 +604,8 @@ export default function RoutesModule({
       status: "Programada",
       extraordinary,
       distanceKm: plan.km,
-      durationMin: plan.minutes + pickupObjects.length * MIN_POR_RECOLECCION,
+      durationMin: plan.minutes + minutosRecolecciones,
+      cashForSuppliers: efectivoProveedores > 0 ? efectivoProveedores : undefined,
       fuelLiters: evaluacion?.litros ? Math.round(evaluacion.litros * 10) / 10 : undefined,
       fuelCost: evaluacion?.combustible ? Math.round(evaluacion.combustible) : undefined,
       tollCost: evaluacion?.casetas ?? undefined,
@@ -552,7 +618,7 @@ export default function RoutesModule({
           address: geo?.address || "Dirección por confirmar",
           city: geo?.city || "",
           zone: geo?.zone || "Sin zona",
-          sequence: index + 1,
+          sequence: numeroParada(order.id) || index + 1,
           status: "Pendiente" as const,
           amountDue: dueFor(order),
         };
@@ -571,6 +637,11 @@ export default function RoutesModule({
               lines: po.lines.length,
               pieces: po.lines.reduce((sum, l) => sum + Math.max(0, l.quantity - (l.received ?? 0)), 0),
               status: "Pendiente" as const,
+              sequence: numeroParada(po.id) || undefined,
+              lat: sup?.location?.lat,
+              lng: sup?.location?.lng,
+              pago: pagoDe(po).pago,
+              monto: montoPago(po) || undefined,
             };
           })
         : undefined,
@@ -582,6 +653,7 @@ export default function RoutesModule({
     setView("list");
     setSelectedOrders([]);
     setSelectedPickups([]);
+    setPagosRecoleccion({});
     setDriver("");
     setVehicle("");
     setViatics("");
@@ -611,6 +683,9 @@ export default function RoutesModule({
         cajaAbierta={cajaAbierta}
         purchases={purchases}
         onPickupCollected={onPickupCollected}
+        onUpdatePurchase={onUpdatePurchase}
+        cuentas={cuentas}
+        usuario={usuario}
       />
     );
   }
@@ -880,20 +955,25 @@ export default function RoutesModule({
                 <h2 className="mt-1 text-lg font-semibold">
                   {hayParadas ? zonesLabel : "Selecciona entregas o recolecciones"}
                 </h2>
-                {selectedObjects.length > 0 && (
+                {hayParadas && (
                   <p className="mt-1 text-[11px] text-slate-500">
-                    {selectedObjects.length} paradas · {rutaGoogle ? "" : "~"}
+                    {selectedObjects.length + pickupObjects.length} paradas · {rutaGoogle ? "" : "~"}
                     {plan.km} km · {rutaGoogle ? "" : "~"}
-                    {hours(plan.minutes)} (ida y vuelta{rutaGoogle ? ", con tráfico y 15 min por entrega" : ""})
+                    {hours(plan.minutes + minutosRecolecciones)} (ida y vuelta{rutaGoogle ? ", con tráfico y tiempo en cada parada" : ""})
                     {usaGoogle && google.cargando && " · calculando con Google…"}
                   </p>
                 )}
                 {usaGoogle && google.error && google.llave === llaveGoogle && (
                   <p className="mt-1 text-[11px] text-[#9a4a35]">Google no respondió ({google.error}). Se muestra un estimado.</p>
                 )}
-                {selectedObjects.length > 0 && paradasGoogle.length < selectedObjects.length && (
+                {selectedObjects.length > 0 && entregasEnMapa < selectedObjects.length && (
                   <p className="mt-1 text-[11px] text-[#b26a00]">
-                    {selectedObjects.length - paradasGoogle.length} entrega(s) sin ubicación del cliente: no entran en el cálculo. Agrégala en Clientes → Editar.
+                    {selectedObjects.length - entregasEnMapa} entrega(s) sin ubicación del cliente: no entran en el cálculo. Agrégala en Clientes → Editar.
+                  </p>
+                )}
+                {pickupObjects.length > recoleccionesEnMapa && (
+                  <p className="mt-1 text-[11px] text-[#b26a00]">
+                    {pickupObjects.length - recoleccionesEnMapa} recolección(es) sin ubicación del proveedor: no entran en el cálculo. Agrégala en Compras → Proveedores → Editar.
                   </p>
                 )}
               </div>
@@ -902,12 +982,12 @@ export default function RoutesModule({
                   <MapaRuta
                     clave={clave!}
                     almacen={almacenReal!}
-                    paradas={plan.sequence.filter((o) => destinations[o.customer]).map((o) => ({ id: o.id, nombre: o.customer, lat: destinations[o.customer].lat, lng: destinations[o.customer].lng }))}
+                    paradas={secuenciaIds.map((id) => paradasGoogle.find((p) => p.id === id)).filter((p): p is Parada => !!p)}
                     polyline={rutaGoogle?.polyline}
                   />
                 </div>
               ) : (
-                <RouteMap orders={selectedObjects.length ? plan.sequence : eligibleOrders} highlight={selectedObjects.length > 0} />
+                <RouteMap orders={selectedObjects.length || pickupObjects.length ? plan.sequence : eligibleOrders} highlight={hayParadas} />
               )}
               {evaluacion && (
                 <div
@@ -953,7 +1033,7 @@ export default function RoutesModule({
                   {plan.sequence.map((order, index) => (
                     <li key={order.id} className="flex items-center gap-2.5 text-xs">
                       <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[var(--marca)] text-[9px] font-bold text-white">
-                        {index + 1}
+                        {numeroParada(order.id) || index + 1}
                       </span>
                       <span className="min-w-0 flex-1 truncate font-semibold">{order.customer}</span>
                       <span className="text-[10px] text-slate-400">{destinations[order.customer]?.city.split(",")[0]}</span>
@@ -964,17 +1044,55 @@ export default function RoutesModule({
               {pickupObjects.length > 0 && (
                 <div className="mx-5 mb-4 rounded-xl border border-[#f0d9a3] bg-[#fffaf0] p-3">
                   <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8a651e]">
-                    <PackagePlus size={13} /> {pickupObjects.length} {pickupObjects.length === 1 ? "recolección" : "recolecciones"} · ~{hours(pickupObjects.length * MIN_POR_RECOLECCION)} más
+                    <PackagePlus size={13} /> {pickupObjects.length} {pickupObjects.length === 1 ? "recolección" : "recolecciones"} · ¿cómo se le paga a cada proveedor?
                   </p>
-                  <ul className="mt-1.5 space-y-1 text-[11px] text-slate-600">
-                    {pickupObjects.map((po) => (
-                      <li key={po.id} className="flex justify-between gap-2">
-                        <span className="truncate font-semibold">{po.supplierName}</span>
-                        <span className="shrink-0 text-[10px] text-slate-400">{po.id}</span>
-                      </li>
-                    ))}
+                  <ul className="mt-2 space-y-3 text-[11px] text-slate-600">
+                    {pickupObjects.map((po) => {
+                      const p = pagoDe(po);
+                      const conMonto = p.pago === "Efectivo del chofer" || p.pago === "Transferencia al recoger";
+                      const saldo = saldoCompra(po);
+                      return (
+                        <li key={po.id}>
+                          <div className="flex items-center gap-2">
+                            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#9a6b18] text-[9px] font-bold text-white">{numeroParada(po.id)}</span>
+                            <span className="min-w-0 flex-1 truncate font-semibold">{po.supplierName}</span>
+                            <span className="shrink-0 text-[10px] text-slate-400">{po.id}</span>
+                          </div>
+                          <p className="mt-0.5 pl-7 text-[10px] text-slate-400">
+                            Total {money(totalAPagar(po))} · {saldo > 0.009 ? `saldo ${money(saldo)}` : "pagada"}
+                            {(supplierOf(po)?.creditDays ?? 0) > 0 ? ` · crédito ${supplierOf(po)!.creditDays} días` : ""}
+                            {!ubicacionProveedor(po) ? " · sin ubicación" : ""}
+                          </p>
+                          <div className="mt-1.5 flex gap-2 pl-7">
+                            <select
+                              aria-label={`Pago a ${po.supplierName}`}
+                              value={p.pago}
+                              onChange={(e) => setPago(po, { pago: e.target.value as PagoRecoleccion })}
+                              className="h-8 min-w-0 flex-1 rounded-lg border border-[#ecdcae] bg-white px-2 text-[11px] outline-none focus:border-[var(--marca)]"
+                            >
+                              {PAGOS_RECOLECCION.map((x) => (
+                                <option key={x}>{x}</option>
+                              ))}
+                            </select>
+                            {conMonto && (
+                              <div className="relative w-28">
+                                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">$</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  aria-label="Monto a pagar"
+                                  value={p.monto}
+                                  onChange={(e) => setPago(po, { monto: e.target.value })}
+                                  className="h-8 w-full rounded-lg border border-[#ecdcae] bg-white pl-5 pr-2 text-right text-[11px] outline-none focus:border-[var(--marca)]"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
-                  <p className="mt-1.5 text-[10px] text-slate-400">Los proveedores no tienen ubicación en el mapa: no entran en el cálculo de kilómetros.</p>
                 </div>
               )}
               {extraordinary && farthestPair && (
@@ -1061,9 +1179,28 @@ export default function RoutesModule({
                 </label>
               </div>
               <div className="border-t border-slate-100 bg-[#fafcfb] p-5">
-                <div className="mb-4 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Por cobrar en ruta</span>
-                  <strong>{money(selectedObjects.reduce((sum, order) => sum + dueFor(order), 0))}</strong>
+                <div className="mb-4 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Por cobrar en ruta</span>
+                    <strong>{money(selectedObjects.reduce((sum, order) => sum + dueFor(order), 0))}</strong>
+                  </div>
+                  {efectivoProveedores > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Efectivo para pagar proveedores</span>
+                      <strong className="text-[#9a6b18]">{money(efectivoProveedores)}</strong>
+                    </div>
+                  )}
+                  {transferirProveedores > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Transferir al recoger</span>
+                      <strong className="text-[#3d5f8f]">{money(transferirProveedores)}</strong>
+                    </div>
+                  )}
+                  {efectivoProveedores > 0 && (
+                    <p className="text-[10px] text-slate-400">
+                      Al iniciar la ruta salen de la caja {money(Number(viatics || 0) + efectivoProveedores)}: viáticos más el efectivo para proveedores.
+                    </p>
+                  )}
                 </div>
                 <button
                   type="submit"
@@ -1229,7 +1366,7 @@ export default function RoutesModule({
                 <div className="w-28 text-right">
                   <p className="text-[9px] text-slate-400">{route.status === "Cerrada" ? "Entregó" : "Viáticos"}</p>
                   <p className="mt-1 text-xs font-semibold">
-                    {money(route.status === "Cerrada" ? route.cashReturned ?? totals.mustDeliver : route.viatics)}
+                    {money(route.status === "Cerrada" ? route.cashReturned ?? totals.mustDeliver : route.viatics + (route.cashForSuppliers ?? 0))}
                   </p>
                 </div>
                 <ChevronRight size={16} className="text-slate-300" />
@@ -1314,11 +1451,17 @@ function RouteSheet({
   cajaAbierta = true,
   purchases = [],
   onPickupCollected,
+  onUpdatePurchase,
+  cuentas = [],
+  usuario = "",
 }: {
   /** Viáticos y liquidación mueven efectivo: sin caja abierta no se pueden registrar */
   cajaAbierta?: boolean;
   purchases?: PurchaseOrder[];
   onPickupCollected?: (po: PurchaseOrder) => void;
+  onUpdatePurchase?: (po: PurchaseOrder) => void;
+  cuentas?: { id: string; label: string }[];
+  usuario?: string;
   route: RoutePlan;
   orders: Order[];
   sales: Sale[];
@@ -1333,22 +1476,56 @@ function RouteSheet({
   const [closeOpen, setCloseOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [expense, setExpense] = useState({ concept: "Combustible", amount: "", receipt: true });
-  const [pickupModal, setPickupModal] = useState<{ poId: string; mode: "ok" | "fail" } | null>(null);
+  const [pickupModal, setPickupModal] = useState<{ poId: string; mode: "ok" | "fail" | "transfer" } | null>(null);
   const pickups = route.pickups ?? [];
 
   const updatePickup = (poId: string, changes: Partial<RoutePickup>) =>
     onUpdate({ ...route, pickups: pickups.map((p) => (p.poId === poId ? { ...p, ...changes } : p)) });
-  const registerPickup = (pickup: RoutePickup, handedBy: string) => {
-    const po = purchases.find((x) => x.id === pickup.poId);
-    if (!po) return onToast(`No encontré la orden de compra ${pickup.poId}`);
-    if (!recolectable(po)) {
-      updatePickup(pickup.poId, { status: "Recolectada", collectedAt: stamp(), handedBy: handedBy || undefined });
-      setPickupModal(null);
-      return onToast(`${pickup.poId} ya estaba ${po.status.toLowerCase()}: se marcó recolectada sin crear otra recepción`);
-    }
-    updatePickup(pickup.poId, { status: "Recolectada", collectedAt: stamp(), handedBy: handedBy || undefined, failReason: undefined });
-    onPickupCollected?.(po);
+  /** Pago al proveedor hecho en la ruta: queda en la compra (efectivo no sale en Bancos; transferencia sí) */
+  const pagoCompra = (po: PurchaseOrder, amount: number, method: PurchasePayment["method"], accountId?: string, reference?: string): PurchaseOrder => ({
+    ...po,
+    payments: [
+      ...(po.payments ?? []),
+      {
+        id: `pp-${route.id}-${po.id}-${Date.now()}`,
+        dateISO: TODAY_ISO,
+        amount,
+        method,
+        accountId,
+        reference: reference || `Recolección en ruta ${route.id}`,
+        by: method === "Efectivo" ? `${route.driver} (chofer)` : usuario || "Rutas",
+      },
+    ],
+  });
+  const registerPickup = (pickup: RoutePickup, handedBy: string, efectivoPagado: number) => {
+    const original = purchases.find((x) => x.id === pickup.poId);
+    if (!original) return onToast(`No encontré la orden de compra ${pickup.poId}`);
+    const pagoEfectivo = pickup.pago === "Efectivo del chofer" && efectivoPagado > 0 ? efectivoPagado : 0;
+    const po = pagoEfectivo ? pagoCompra(original, pagoEfectivo, "Efectivo", undefined, `Pagado por el chofer en ruta ${route.id}`) : original;
+    const cambios: Partial<RoutePickup> = {
+      status: "Recolectada",
+      collectedAt: stamp(),
+      handedBy: handedBy || undefined,
+      failReason: undefined,
+      ...(pickup.pago === "Efectivo del chofer" ? { pagado: pagoEfectivo } : {}),
+    };
+    updatePickup(pickup.poId, cambios);
     setPickupModal(null);
+    if (!recolectable(original)) {
+      if (pagoEfectivo) onUpdatePurchase?.(po);
+      return onToast(`${pickup.poId} ya estaba ${original.status.toLowerCase()}: se marcó recolectada sin crear otra recepción`);
+    }
+    // La recepción se crea con la compra ya pagada (si el chofer pagó en efectivo)
+    onPickupCollected?.(po);
+    if (pagoEfectivo) onToast(`Pago en efectivo de ${money(pagoEfectivo)} registrado en ${po.id}`);
+  };
+  const registerTransfer = (pickup: RoutePickup, amount: number, accountId: string, reference: string) => {
+    const original = purchases.find((x) => x.id === pickup.poId);
+    if (!original) return onToast(`No encontré la orden de compra ${pickup.poId}`);
+    onUpdatePurchase?.(pagoCompra(original, amount, "Transferencia", accountId, reference || `Transferencia al recoger · ruta ${route.id}`));
+    updatePickup(pickup.poId, { pagado: amount, pagoReferencia: reference || undefined });
+    setPickupModal(null);
+    onToast(`Transferencia de ${money(amount)} a ${pickup.supplierName} registrada en ${pickup.poId} · aparece en Bancos`);
   };
   const failPickup = (pickup: RoutePickup, reason: string) => {
     updatePickup(pickup.poId, { status: "No recolectada", failReason: reason });
@@ -1558,7 +1735,8 @@ function RouteSheet({
             <button
               className="primary-button"
               onClick={() => {
-                if (route.viatics > 0 && !cajaAbierta) return onToast("Abre la caja antes de iniciar la ruta: los viáticos salen de la caja.");
+                if (route.viatics + (route.cashForSuppliers ?? 0) > 0 && !cajaAbierta)
+                  return onToast("Abre la caja antes de iniciar la ruta: los viáticos y el efectivo para proveedores salen de la caja.");
                 onUpdate({ ...route, status: "En reparto", startedAt: stamp() });
                 onToast(`${route.id} salió del almacén`);
               }}
@@ -1772,6 +1950,40 @@ function RouteSheet({
                       {pickup.address}
                       {pickup.city ? `, ${pickup.city}` : ""}
                     </p>
+                    {pickup.pago && (
+                      <div
+                        className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-[11px] ${
+                          pickup.pago === "Ya pagada" || pickup.pago === "A crédito" || (pickup.pagado ?? 0) > 0
+                            ? "bg-slate-50 text-slate-600"
+                            : pickup.pago === "Efectivo del chofer"
+                              ? "bg-[#fffaf0] text-[#8a651e]"
+                              : "bg-[#eef3fb] text-[#3d5f8f]"
+                        }`}
+                      >
+                        <span>
+                          <strong>Pago:</strong>{" "}
+                          {pickup.pago === "Ya pagada"
+                            ? "ya está pagada, no se paga nada al recoger"
+                            : pickup.pago === "A crédito"
+                              ? "a crédito, no se paga al recoger"
+                              : pickup.pago === "Efectivo del chofer"
+                                ? (pickup.pagado ?? 0) > 0
+                                  ? `el chofer pagó ${money(pickup.pagado!)} en efectivo`
+                                  : `el chofer paga ${money(pickup.monto ?? 0)} en efectivo`
+                                : (pickup.pagado ?? 0) > 0
+                                  ? `transferencia de ${money(pickup.pagado!)} hecha${pickup.pagoReferencia ? ` · ${pickup.pagoReferencia}` : ""}`
+                                  : `transferir ${money(pickup.monto ?? 0)} cuando llegue el chofer`}
+                        </span>
+                        {pickup.pago === "Transferencia al recoger" && !(pickup.pagado ?? 0) && !closed && pickup.status !== "No recolectada" && onUpdatePurchase && (
+                          <button
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#3d5f8f] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#2f4c74]"
+                            onClick={() => setPickupModal({ poId: pickup.poId, mode: "transfer" })}
+                          >
+                            <Banknote size={13} /> Registrar transferencia
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {pickup.status === "Recolectada" && (
                       <p className="mt-3 rounded-xl bg-[#f6faf8] px-3 py-2.5 text-[11px] text-slate-600">
                         <strong className="text-[#347652]">Recolectada</strong> {pickup.collectedAt?.split("· ")[1]} h
@@ -1829,6 +2041,12 @@ function RouteSheet({
                 <dt className="text-white/60">Viáticos entregados</dt>
                 <dd>{money(route.viatics)}</dd>
               </div>
+              {totals.suppliersGiven > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-white/60">+ Efectivo para proveedores</dt>
+                  <dd>{money(totals.suppliersGiven)}</dd>
+                </div>
+              )}
               <div className="flex justify-between">
                 <dt className="text-white/60">+ Cobrado en efectivo</dt>
                 <dd>{money(totals.cash)}</dd>
@@ -1837,6 +2055,12 @@ function RouteSheet({
                 <dt className="text-white/60">− Gastos comprobados</dt>
                 <dd>{money(totals.withReceipt)}</dd>
               </div>
+              {(totals.suppliersGiven > 0 || totals.suppliersPaid > 0) && (
+                <div className="flex justify-between">
+                  <dt className="text-white/60">− Pagado a proveedores</dt>
+                  <dd>{money(totals.suppliersPaid)}</dd>
+                </div>
+              )}
               <div className="flex items-end justify-between border-t border-white/15 pt-3">
                 <dt className="font-semibold">Debe entregar</dt>
                 <dd className="text-2xl font-semibold tracking-tight text-[var(--marca-acento)]">{money(totals.mustDeliver)}</dd>
@@ -1982,7 +2206,10 @@ function RouteSheet({
       </div>
 
       {pickupTarget && pickupModal?.mode === "ok" && (
-        <PickupModal pickup={pickupTarget} onClose={() => setPickupModal(null)} onConfirm={(handedBy) => registerPickup(pickupTarget, handedBy)} />
+        <PickupModal pickup={pickupTarget} onClose={() => setPickupModal(null)} onConfirm={(handedBy, efectivo) => registerPickup(pickupTarget, handedBy, efectivo)} />
+      )}
+      {pickupTarget && pickupModal?.mode === "transfer" && (
+        <TransferModal pickup={pickupTarget} cuentas={cuentas} onClose={() => setPickupModal(null)} onConfirm={(monto, cuenta, ref) => registerTransfer(pickupTarget, monto, cuenta, ref)} />
       )}
       {pickupTarget && pickupModal?.mode === "fail" && (
         <PickupFailModal pickup={pickupTarget} onClose={() => setPickupModal(null)} onConfirm={(reason) => failPickup(pickupTarget, reason)} />
@@ -2211,9 +2438,12 @@ function DeliveryModal({
   );
 }
 
-function PickupModal({ pickup, onClose, onConfirm }: { pickup: RoutePickup; onClose: () => void; onConfirm: (handedBy: string) => void }) {
+function PickupModal({ pickup, onClose, onConfirm }: { pickup: RoutePickup; onClose: () => void; onConfirm: (handedBy: string, efectivoPagado: number) => void }) {
   const [handedBy, setHandedBy] = useState(pickup.contact ?? "");
   const [checked, setChecked] = useState(false);
+  const efectivo = pickup.pago === "Efectivo del chofer";
+  const [pagado, setPagado] = useState(String(pickup.monto ?? 0));
+  const transferPendiente = pickup.pago === "Transferencia al recoger" && !(pickup.pagado ?? 0);
   return (
     <ModalShell
       eyebrow="Recolección"
@@ -2225,7 +2455,7 @@ function PickupModal({ pickup, onClose, onConfirm }: { pickup: RoutePickup; onCl
           <button className="secondary-button bg-white" onClick={onClose}>
             Cancelar
           </button>
-          <button className="primary-button disabled:opacity-40" disabled={!checked} onClick={() => onConfirm(handedBy.trim())}>
+          <button className="primary-button disabled:opacity-40" disabled={!checked} onClick={() => onConfirm(handedBy.trim(), efectivo ? Math.max(0, Number(pagado) || 0) : 0)}>
             <PackageCheck size={15} /> Registrar recolección
           </button>
         </>
@@ -2236,6 +2466,23 @@ function PickupModal({ pickup, onClose, onConfirm }: { pickup: RoutePickup; onCl
         Quién entregó en el proveedor
         <input value={handedBy} onChange={(e) => setHandedBy(e.target.value)} className="form-input" placeholder="Nombre de quien entregó" />
       </label>
+      {efectivo && (
+        <label className="form-label">
+          Efectivo que pagó el chofer al proveedor
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">$</span>
+            <input type="number" min="0" step="0.01" value={pagado} onChange={(e) => setPagado(e.target.value)} className="form-input pl-7 text-right" />
+          </div>
+          <span className="font-normal text-slate-400">
+            Se programó {money(pickup.monto ?? 0)}. Queda como pago de la compra y se descuenta en la liquidación del chofer; pide el recibo o la factura.
+          </span>
+        </label>
+      )}
+      {transferPendiente && (
+        <p className="rounded-xl bg-[#eef3fb] p-3 text-[11px] leading-relaxed text-[#3d5f8f]">
+          Aún no se registra la transferencia de {money(pickup.monto ?? 0)}. Puedes registrar la recolección y después la transferencia con su botón.
+        </p>
+      )}
       <p className="rounded-xl bg-[#f2f8f6] p-3 text-[11px] leading-relaxed text-[#285e56]">
         Al registrarla se crea la recepción en <strong>Órdenes</strong>. Almacén cuenta lo que llegó, firma y entonces entra al inventario.
       </p>
@@ -2243,6 +2490,67 @@ function PickupModal({ pickup, onClose, onConfirm }: { pickup: RoutePickup; onCl
         <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 size-4 accent-[var(--marca)]" />
         Confirmo que el chofer recogió la mercancía de esta compra.
       </label>
+      </div>
+    </ModalShell>
+  );
+}
+
+function TransferModal({
+  pickup,
+  cuentas,
+  onClose,
+  onConfirm,
+}: {
+  pickup: RoutePickup;
+  cuentas: { id: string; label: string }[];
+  onClose: () => void;
+  onConfirm: (monto: number, cuenta: string, referencia: string) => void;
+}) {
+  const [monto, setMonto] = useState(String(pickup.monto ?? 0));
+  const [cuenta, setCuenta] = useState(cuentas[0]?.id ?? "");
+  const [referencia, setReferencia] = useState("");
+  const valido = Number(monto) > 0 && !!cuenta;
+  return (
+    <ModalShell
+      eyebrow="Transferencia al proveedor"
+      title={pickup.supplierName}
+      subtitle={`Compra ${pickup.poId} · el chofer recoge en esta ruta`}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="secondary-button bg-white" onClick={onClose}>
+            Cancelar
+          </button>
+          <button className="primary-button disabled:opacity-40" disabled={!valido} onClick={() => onConfirm(Math.round(Number(monto) * 100) / 100, cuenta, referencia.trim())}>
+            <Banknote size={15} /> Registrar transferencia
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <label className="form-label">
+            Monto
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">$</span>
+              <input type="number" min="0" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} className="form-input pl-7 text-right" />
+            </div>
+          </label>
+          <label className="form-label">
+            Cuenta de donde sale
+            <select value={cuenta} onChange={(e) => setCuenta(e.target.value)} className="form-input">
+              {!cuentas.length && <option value="">Sin cuentas</option>}
+              {cuentas.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <input value={referencia} onChange={(e) => setReferencia(e.target.value)} className="form-input" placeholder="Referencia o folio de la transferencia (opcional)" />
+        {!cuentas.length && <p className="text-[11px] text-[#9a4a35]">Da de alta tus cuentas en Bancos → Cuentas y terminales.</p>}
+        <p className="text-[11px] text-slate-500">Queda como pago de la compra y aparece en Bancos.</p>
       </div>
     </ModalShell>
   );
