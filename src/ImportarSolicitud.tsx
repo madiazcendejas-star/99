@@ -58,7 +58,8 @@ export default function ImportarSolicitud({
   const [sumarRepetidos, setSumarRepetidos] = useState(true);
   /** id del cliente elegido, o "nuevo" */
   const [eleccion, setEleccion] = useState<string>("");
-  const [nuevo, setNuevo] = useState({ negocio: "", contacto: "", telefono: "", correo: "", tipo: "Mostrador" as CustomerType, lista: "" });
+  // El tipo del cliente nuevo lo elige quien importa (decide qué precios se autorizan); no viene del PDF
+  const [nuevo, setNuevo] = useState({ negocio: "", contacto: "", telefono: "", correo: "", tipo: "" as CustomerType | "", lista: "" });
 
   const leer = async (f: File) => {
     setError("");
@@ -79,7 +80,7 @@ export default function ImportarSolicitud({
         contacto: r.solicitud.contacto,
         telefono: r.solicitud.telefono,
         correo: r.solicitud.correo,
-        tipo: "Mostrador",
+        tipo: "",
         lista: "",
       });
     } catch (e) {
@@ -93,15 +94,24 @@ export default function ImportarSolicitud({
   const revision = useMemo(
     () =>
       solicitud
-        ? revisarSolicitud(solicitud, { productos, clientes, cotizaciones, cliente: clienteElegido, listaNuevo: nuevo.lista || undefined, sumarRepetidos })
+        ? revisarSolicitud(solicitud, {
+            productos,
+            clientes,
+            cotizaciones,
+            cliente: clienteElegido,
+            clienteNuevo: eleccion === "nuevo" && nuevo.tipo ? { type: nuevo.tipo, priceList: nuevo.lista || undefined } : null,
+            sumarRepetidos,
+          })
         : null,
-    [solicitud, productos, clientes, cotizaciones, clienteElegido, nuevo.lista, sumarRepetidos],
+    [solicitud, productos, clientes, cotizaciones, clienteElegido, eleccion, nuevo.tipo, nuevo.lista, sumarRepetidos],
   );
   const entran = revision?.renglones.filter((r) => r.entra) ?? [];
   const noEntran = revision?.renglones.filter((r) => !r.entra) ?? [];
   const totales = documentTotals(entran.map((r) => ({ gross: r.importe ?? 0, discount: 0, net: r.importe ?? 0 })));
   const hayRepetidos = solicitud ? new Set(solicitud.partidas.map((p) => p.sku.trim().toUpperCase()).filter(Boolean)).size < solicitud.partidas.filter((p) => p.sku.trim()).length : false;
-  const nuevoValido = nuevo.negocio.trim().length > 1 && (nuevo.telefono.trim() || nuevo.correo.trim());
+  const nuevoValido = nuevo.negocio.trim().length > 1 && !!(nuevo.telefono.trim() || nuevo.correo.trim()) && !!nuevo.tipo;
+  /** Sin cliente definido (o sin tipo en el nuevo) todavía no se sabe qué precios aplican */
+  const preciosDefinidos = !!clienteElegido || (eleccion === "nuevo" && !!nuevo.tipo);
   const clienteListo = eleccion === "nuevo" ? nuevoValido : !!clienteElegido;
   const puedeCrear = !!revision && !revision.duplicada && clienteListo && entran.length > 0;
   const motivoBloqueo = !revision
@@ -110,7 +120,9 @@ export default function ImportarSolicitud({
       ? `Esta solicitud ya se importó en la cotización ${revision.duplicada.id}.`
       : !clienteListo
         ? eleccion === "nuevo"
-          ? "Completa el nombre del negocio y un teléfono o correo para crear al cliente."
+          ? !nuevo.tipo
+            ? "Elige el tipo de cliente: de eso dependen los precios."
+            : "Completa el nombre del negocio y un teléfono o correo para crear al cliente."
           : "Elige a qué cliente corresponde la solicitud."
         : entran.length === 0
           ? "Ningún renglón se puede agregar: revisa los errores."
@@ -125,7 +137,7 @@ export default function ImportarSolicitud({
         businessName: nuevo.negocio.trim(),
         contactName: nuevo.contacto.trim(),
         rfc: "",
-        type: nuevo.tipo,
+        type: nuevo.tipo as CustomerType,
         priceList: nuevo.lista || undefined,
         status: "Activo",
         phone: nuevo.telefono.trim(),
@@ -314,8 +326,13 @@ export default function ImportarSolicitud({
                         <input className={field} value={nuevo.correo} onChange={(e) => setNuevo((n) => ({ ...n, correo: e.target.value }))} />
                       </label>
                       <label className="form-label">
-                        Tipo
-                        <select className={field} value={nuevo.tipo} onChange={(e) => setNuevo((n) => ({ ...n, tipo: e.target.value as CustomerType }))}>
+                        Tipo de cliente *
+                        <select
+                          className={`${field} ${!nuevo.tipo ? "border-[#e0a526] bg-[#fffaf0]" : ""}`}
+                          value={nuevo.tipo}
+                          onChange={(e) => setNuevo((n) => ({ ...n, tipo: e.target.value as CustomerType }))}
+                        >
+                          <option value="">Elige el tipo</option>
                           <option>Mostrador</option>
                           <option>Contratista</option>
                           <option>Mayorista</option>
@@ -343,7 +360,14 @@ export default function ImportarSolicitud({
                   <div>
                     <p className="text-sm font-semibold">Productos</p>
                     <p className="mt-0.5 text-[11px] text-slate-500">
-                      Precios de la lista <strong>{revision.listaNombre}</strong> · {entran.length} de {revision.renglones.length} renglones entran a la cotización
+                      {preciosDefinidos ? (
+                        <>
+                          Precios de la lista <strong>{revision.listaNombre}</strong> ·{" "}
+                        </>
+                      ) : (
+                        <span className="font-semibold text-[#9a6b18]">Elige el cliente y su tipo para ver los precios · </span>
+                      )}
+                      {entran.length} de {revision.renglones.length} renglones entran a la cotización
                     </p>
                   </div>
                   {hayRepetidos && (
@@ -409,8 +433,8 @@ export default function ImportarSolicitud({
                             {r.estado === "error" && <p className="mt-1 text-[10px] font-semibold text-[#b4533c]">No se agrega a la cotización.</p>}
                           </td>
                           <td className="whitespace-nowrap px-3 py-3 text-right">{r.entra ? `${r.cantidad} ${r.producto?.saleUnit}` : "—"}</td>
-                          <td className="whitespace-nowrap px-3 py-3 text-right">{r.entra && r.precio !== undefined ? money(r.precio) : "—"}</td>
-                          <td className="whitespace-nowrap px-3 py-3 text-right font-semibold">{r.entra && r.importe !== undefined ? money(r.importe) : "—"}</td>
+                          <td className="whitespace-nowrap px-3 py-3 text-right">{preciosDefinidos && r.entra && r.precio !== undefined ? money(r.precio) : "—"}</td>
+                          <td className="whitespace-nowrap px-3 py-3 text-right font-semibold">{preciosDefinidos && r.entra && r.importe !== undefined ? money(r.importe) : "—"}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -428,15 +452,15 @@ export default function ImportarSolicitud({
                   <div className="w-56 space-y-0.5 text-right">
                     <p className="flex justify-between text-slate-500">
                       <span>Subtotal</span>
-                      <span>{money(totales.subtotal)}</span>
+                      <span>{preciosDefinidos ? money(totales.subtotal) : "—"}</span>
                     </p>
                     <p className="flex justify-between text-slate-500">
                       <span>IVA</span>
-                      <span>{money(totales.tax)}</span>
+                      <span>{preciosDefinidos ? money(totales.tax) : "—"}</span>
                     </p>
                     <p className="flex justify-between text-sm font-semibold">
                       <span>Total</span>
-                      <span>{money(totales.total)}</span>
+                      <span>{preciosDefinidos ? money(totales.total) : "—"}</span>
                     </p>
                   </div>
                 </div>

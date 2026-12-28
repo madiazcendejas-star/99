@@ -177,9 +177,10 @@ export function medidaCoincide(medida: string, nombreErp: string) {
  */
 export function revisarSolicitud(
   s: SolicitudWeb,
-  opciones: { productos: InventoryProduct[]; clientes: Customer[]; cotizaciones: { id: string; status: string; solicitud?: OrigenSolicitud }[]; cliente?: Customer | null; listaNuevo?: string; sumarRepetidos: boolean },
+  opciones: { productos: InventoryProduct[]; clientes: Customer[]; cotizaciones: { id: string; status: string; solicitud?: OrigenSolicitud }[]; cliente?: Customer | null; clienteNuevo?: { type?: string; priceList?: string } | null; sumarRepetidos: boolean },
 ): Revision {
-  const listaId = opciones.cliente ? listForCustomer(opciones.cliente) : listForCustomer({ priceList: opciones.listaNuevo });
+  // Precios: la lista del cliente elegido, o la del tipo/lista que se le asigne al cliente nuevo
+  const listaId = listForCustomer(opciones.cliente ?? opciones.clienteNuevo ?? null);
   const porSku = new Map(opciones.productos.map((p) => [p.sku.trim().toUpperCase(), p]));
   const vecesSku = new Map<string, number[]>();
   s.partidas.forEach((p, i) => {
