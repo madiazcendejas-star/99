@@ -161,6 +161,54 @@ export default function RoutePrintView({
               })}
             </tbody>
           </table>
+
+          {(route.pickups?.length ?? 0) > 0 && (
+            <>
+              <p className="mt-5 text-[8px] font-bold uppercase tracking-[0.14em] text-[var(--marca)]">Recolecciones con proveedor</p>
+              <table className="mt-1.5 w-full border-collapse text-[9px]">
+                <thead>
+                  <tr className="bg-[#9a6b18] text-left text-[7.5px] uppercase tracking-wider text-white">
+                    <th className="rounded-l-md px-2 py-2">Compra</th>
+                    <th className="px-2 py-2">Proveedor y dirección</th>
+                    <th className="px-2 py-2 text-center">Part.</th>
+                    <th className="px-2 py-2 text-center">Piezas</th>
+                    <th className="px-2 py-2">Estado</th>
+                    <th className="rounded-r-md px-2 py-2">Entregó (nombre y firma)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {route.pickups!.map((p, index) => (
+                    <tr key={p.poId} className={`align-top ${index % 2 ? "bg-[#f6f8f7]" : ""}`}>
+                      <td className="whitespace-nowrap px-2 py-2.5 font-semibold">{p.poId}</td>
+                      <td className="px-2 py-2.5">
+                        <p className="font-semibold">{p.supplierName}</p>
+                        <p className="text-[8.5px] text-slate-500">
+                          {p.address}
+                          {p.city ? `, ${p.city}` : ""}
+                          {p.phone ? ` · Tel. ${p.phone}` : ""}
+                        </p>
+                      </td>
+                      <td className="px-2 py-2.5 text-center">{p.lines}</td>
+                      <td className="px-2 py-2.5 text-center">{p.pieces.toLocaleString("es-MX")}</td>
+                      <td className="px-2 py-2.5">
+                        {started ? (
+                          <span className={p.status === "Recolectada" ? "font-semibold text-[#347652]" : p.status === "No recolectada" ? "font-semibold text-[#c9664f]" : "text-slate-500"}>
+                            {p.status}
+                            {p.failReason && <span className="block text-[7.5px] font-normal text-slate-500">{p.failReason}</span>}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">☐ Recolectada<br />☐ No recolectada</span>
+                        )}
+                      </td>
+                      <td className="w-[1.6in] px-2 py-2.5">
+                        {p.handedBy ? <span className="text-[8.5px]">{p.handedBy}</span> : <span className="mt-5 block border-b border-slate-300" />}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
           <div className="border-b border-slate-200" />
 
           <section className="mt-4 grid grid-cols-2 gap-4 text-[9.5px]">

@@ -4629,6 +4629,9 @@ function App() {
               sales={sales}
               onUpdateSale={updateSale}
               onToast={showToast}
+              purchases={purchases}
+              suppliers={suppliers}
+              onPickupCollected={sendPurchaseToWarehouse}
             />
           ) : activeNav === "Colaboradores" ? (
             <CollaboratorsModule

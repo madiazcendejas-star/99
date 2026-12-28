@@ -19,6 +19,7 @@ import {
   MapPin,
   Navigation,
   PackageCheck,
+  PackagePlus,
   Plus,
   Printer,
   Receipt,
@@ -37,6 +38,7 @@ import { fechaRequerida, type Order } from "./OrdersModule";
 import { pendingAmount, type PayMethod, type Sale } from "./SalesModule";
 import { staff } from "./staff";
 import RoutePrintView from "./RouteDocument";
+import type { PurchaseOrder, Supplier } from "./PurchasesModule";
 
 export type RoutePlanStatus = "Programada" | "En reparto" | "Cerrada";
 export type StopStatus = "Pendiente" | "Entregada" | "No entregada";
@@ -61,6 +63,35 @@ export type RouteStop = {
   shortReason?: string;
   shortAmount?: number;
 };
+/** Recolección de una orden de compra con el proveedor */
+export type PickupStatus = "Pendiente" | "Recolectada" | "No recolectada";
+export type RoutePickup = {
+  poId: string;
+  supplierId: string;
+  supplierName: string;
+  contact?: string;
+  phone?: string;
+  address: string;
+  city: string;
+  /** Partidas y piezas a recoger (al momento de armar la ruta) */
+  lines: number;
+  pieces: number;
+  status: PickupStatus;
+  collectedAt?: string;
+  /** Quién entregó el material en el proveedor */
+  handedBy?: string;
+  failReason?: string;
+};
+/** Las órdenes de compra que se pueden mandar a recoger */
+export const recolectable = (po: PurchaseOrder) => po.status === "Aprobada" || po.status === "Enviada";
+/** OC que ya van en una ruta activa (no se pueden asignar a otra) */
+export const ocEnRuta = (routes: RoutePlan[]) =>
+  new Map(
+    routes
+      .filter((r) => r.status !== "Cerrada")
+      .flatMap((r) => (r.pickups ?? []).filter((p) => p.status !== "No recolectada").map((p) => [p.poId, r.id] as const)),
+  );
+
 export type RouteExpense = { id: string; concept: string; amount: number; receipt: boolean };
 export type RoutePlan = {
   id: string;
@@ -74,6 +105,8 @@ export type RoutePlan = {
   notes: string;
   status: RoutePlanStatus;
   stops: RouteStop[];
+  /** Órdenes de compra que el chofer recoge con el proveedor */
+  pickups?: RoutePickup[];
   expenses: RouteExpense[];
   cashReturned?: number;
   startedAt?: string;
@@ -301,8 +334,16 @@ export default function RoutesModule({
   onToast,
   customers = [],
   cajaAbierta = true,
+  purchases = [],
+  suppliers = [],
+  onPickupCollected,
 }: {
   cajaAbierta?: boolean;
+  /** Órdenes de compra y proveedores, para mandar a recoger mercancía en la ruta */
+  purchases?: PurchaseOrder[];
+  suppliers?: Supplier[];
+  /** El chofer ya recogió la mercancía: se crea la recepción en almacén */
+  onPickupCollected?: (po: PurchaseOrder) => void;
   /** Clientes con su ubicación de entrega */
   customers?: Customer[];
   orders: Order[];
@@ -326,6 +367,15 @@ export default function RoutesModule({
   const [departureTime, setDepartureTime] = useState("14:30");
   const [viatics, setViatics] = useState("");
   const [notes, setNotes] = useState("");
+  const [selectedPickups, setSelectedPickups] = useState<string[]>([]);
+
+  const enRuta = ocEnRuta(routes);
+  const eligiblePurchases = onPickupCollected ? purchases.filter((po) => recolectable(po) && !enRuta.has(po.id)) : [];
+  const supplierOf = (po: PurchaseOrder) => suppliers.find((s) => s.id === po.supplierId);
+  const pickupObjects = selectedPickups.map((id) => eligiblePurchases.find((po) => po.id === id)).filter(Boolean) as PurchaseOrder[];
+  const togglePickup = (id: string) => setSelectedPickups((items) => (items.includes(id) ? items.filter((x) => x !== id) : [...items, id]));
+  /** Tiempo estimado por recolección (no tienen ubicación en el mapa) */
+  const MIN_POR_RECOLECCION = 25;
 
   const selectedRoute = routes.find((route) => route.id === selectedRouteId) || null;
   const eligibleOrders = orders.filter(
@@ -460,10 +510,12 @@ export default function RoutesModule({
     return pair as [Order, Order] | null;
   })();
   const zonesLabel = [
-    ...new Set(
-      plan.sequence.map((order) => destinations[order.customer]?.city.split(",")[0] || "Sin ubicación"),
-    ),
+    ...new Set([
+      ...plan.sequence.map((order) => destinations[order.customer]?.city.split(",")[0] || "Sin ubicación"),
+      ...pickupObjects.map((po) => supplierOf(po)?.city.split(",")[0] || po.supplierName),
+    ]),
   ].join(" · ");
+  const hayParadas = selectedObjects.length > 0 || pickupObjects.length > 0;
 
   const toggleOrder = (orderId: string) =>
     setSelectedOrders((items) =>
@@ -472,7 +524,7 @@ export default function RoutesModule({
 
   const buildRoute = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (selectedObjects.length === 0) return;
+    if (!hayParadas) return;
     const id = siguienteFolio("RT", routes.map((route) => route.id), 3, 31);
     const route: RoutePlan = {
       id,
@@ -487,7 +539,7 @@ export default function RoutesModule({
       status: "Programada",
       extraordinary,
       distanceKm: plan.km,
-      durationMin: plan.minutes,
+      durationMin: plan.minutes + pickupObjects.length * MIN_POR_RECOLECCION,
       fuelLiters: evaluacion?.litros ? Math.round(evaluacion.litros * 10) / 10 : undefined,
       fuelCost: evaluacion?.combustible ? Math.round(evaluacion.combustible) : undefined,
       tollCost: evaluacion?.casetas ?? undefined,
@@ -505,6 +557,23 @@ export default function RoutesModule({
           amountDue: dueFor(order),
         };
       }),
+      pickups: pickupObjects.length
+        ? pickupObjects.map((po) => {
+            const sup = supplierOf(po);
+            return {
+              poId: po.id,
+              supplierId: po.supplierId,
+              supplierName: po.supplierName,
+              contact: sup?.contact || undefined,
+              phone: sup?.phone || undefined,
+              address: sup?.address || "Dirección por confirmar",
+              city: sup?.city || "",
+              lines: po.lines.length,
+              pieces: po.lines.reduce((sum, l) => sum + Math.max(0, l.quantity - (l.received ?? 0)), 0),
+              status: "Pendiente" as const,
+            };
+          })
+        : undefined,
     };
     onAddRoute(route);
     plan.sequence.forEach((order) =>
@@ -512,12 +581,20 @@ export default function RoutesModule({
     );
     setView("list");
     setSelectedOrders([]);
+    setSelectedPickups([]);
     setDriver("");
     setVehicle("");
     setViatics("");
     setNotes("");
     setDateISO(TODAY_ISO);
-    onToast(`Hoja de ruta ${id} creada con ${route.stops.length} entregas`);
+    onToast(
+      `Hoja de ruta ${id} creada con ${[
+        route.stops.length && `${route.stops.length} ${route.stops.length === 1 ? "entrega" : "entregas"}`,
+        route.pickups?.length && `${route.pickups.length} ${route.pickups.length === 1 ? "recolección" : "recolecciones"}`,
+      ]
+        .filter(Boolean)
+        .join(" y ")}`,
+    );
   };
 
   if (selectedRoute) {
@@ -532,6 +609,8 @@ export default function RoutesModule({
         onUpdateSale={onUpdateSale}
         onToast={onToast}
         cajaAbierta={cajaAbierta}
+        purchases={purchases}
+        onPickupCollected={onPickupCollected}
       />
     );
   }
@@ -718,6 +797,68 @@ export default function RoutesModule({
               </div>
             </section>
 
+            {onPickupCollected && (
+              <section className="panel overflow-hidden">
+                <div className="panel-header">
+                  <div>
+                    <p className="eyebrow">Compras por recoger</p>
+                    <h2 className="panel-title">Recolecciones con proveedor</h2>
+                  </div>
+                  <span className="text-xs text-slate-400">{selectedPickups.length} seleccionadas</span>
+                </div>
+                <p className="border-b border-slate-100 px-5 pb-4 text-[11px] text-slate-500">
+                  Órdenes de compra aprobadas o enviadas que el chofer puede recoger en esta salida. Al marcarlas como recolectadas se
+                  crea su recepción en Órdenes para que almacén les dé entrada.
+                </p>
+                <div className="divide-y divide-slate-100">
+                  {eligiblePurchases.map((po) => {
+                    const sup = supplierOf(po);
+                    const selected = selectedPickups.includes(po.id);
+                    const piezas = po.lines.reduce((sum, l) => sum + Math.max(0, l.quantity - (l.received ?? 0)), 0);
+                    return (
+                      <button
+                        key={po.id}
+                        type="button"
+                        onClick={() => togglePickup(po.id)}
+                        className={`flex w-full items-start gap-4 p-5 text-left transition ${selected ? "bg-[#f7fbfa]" : "hover:bg-[#fafcfb]"}`}
+                      >
+                        <span
+                          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border ${
+                            selected ? "border-[var(--marca)] bg-[var(--marca)] text-white" : "border-slate-200 text-transparent"
+                          }`}
+                        >
+                          <Check size={13} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold">{po.supplierName}</p>
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] text-slate-500">{po.id}</span>
+                            <span className="rounded bg-[#eef3fb] px-1.5 py-0.5 text-[9px] font-semibold text-[#3d5f8f]">{po.status}</span>
+                          </div>
+                          <p className="mt-2 flex items-start gap-1.5 text-xs text-slate-500">
+                            <MapPin size={13} className="mt-0.5 shrink-0" />
+                            {sup?.address ? `${sup.address}${sup.city ? `, ${sup.city}` : ""}` : "Agrega la dirección del proveedor en Compras → Proveedores"}
+                          </p>
+                          <p className="mt-2 text-[10px] text-slate-400">
+                            {po.lines.length} {po.lines.length === 1 ? "partida" : "partidas"} · {piezas.toLocaleString("es-MX")} {piezas === 1 ? "pieza" : "piezas"} · Se requiere {fechaTexto(po.requiredISO)}
+                            {sup?.contact ? ` · Contacto ${sup.contact}` : ""}
+                          </p>
+                        </div>
+                        <span className="rounded-lg bg-[#fff6df] px-2.5 py-1 text-[10px] font-semibold text-[#9a6b18]">Recolección</span>
+                      </button>
+                    );
+                  })}
+                  {eligiblePurchases.length === 0 && (
+                    <div className="grid place-items-center px-5 py-10 text-center">
+                      <PackagePlus size={20} className="text-slate-300" />
+                      <p className="mt-3 text-xs font-semibold">No hay compras por recoger</p>
+                      <p className="mt-1 text-[11px] text-slate-400">Aparecen aquí las órdenes de compra aprobadas o enviadas que no van ya en otra ruta.</p>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
             <section className="rounded-2xl border border-[#f0ded9] bg-[#fff8f5] p-5">
               <div className="flex items-start gap-3">
                 <X size={17} className="mt-0.5 shrink-0 text-[#c9664f]" />
@@ -737,7 +878,7 @@ export default function RoutesModule({
               <div className="border-b border-slate-100 p-5">
                 <p className="eyebrow">Ruta propuesta</p>
                 <h2 className="mt-1 text-lg font-semibold">
-                  {selectedObjects.length ? zonesLabel : "Selecciona entregas"}
+                  {hayParadas ? zonesLabel : "Selecciona entregas o recolecciones"}
                 </h2>
                 {selectedObjects.length > 0 && (
                   <p className="mt-1 text-[11px] text-slate-500">
@@ -819,6 +960,22 @@ export default function RoutesModule({
                     </li>
                   ))}
                 </ol>
+              )}
+              {pickupObjects.length > 0 && (
+                <div className="mx-5 mb-4 rounded-xl border border-[#f0d9a3] bg-[#fffaf0] p-3">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8a651e]">
+                    <PackagePlus size={13} /> {pickupObjects.length} {pickupObjects.length === 1 ? "recolección" : "recolecciones"} · ~{hours(pickupObjects.length * MIN_POR_RECOLECCION)} más
+                  </p>
+                  <ul className="mt-1.5 space-y-1 text-[11px] text-slate-600">
+                    {pickupObjects.map((po) => (
+                      <li key={po.id} className="flex justify-between gap-2">
+                        <span className="truncate font-semibold">{po.supplierName}</span>
+                        <span className="shrink-0 text-[10px] text-slate-400">{po.id}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1.5 text-[10px] text-slate-400">Los proveedores no tienen ubicación en el mapa: no entran en el cálculo de kilómetros.</p>
+                </div>
               )}
               {extraordinary && farthestPair && (
                 <div className="mx-5 mb-5 flex items-start gap-2 rounded-xl bg-[#fff6df] p-3 text-[11px] leading-relaxed text-[#8a651e]">
@@ -910,7 +1067,7 @@ export default function RoutesModule({
                 </div>
                 <button
                   type="submit"
-                  disabled={selectedOrders.length === 0}
+                  disabled={!hayParadas}
                   className="primary-button w-full disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Route size={16} /> Crear hoja de ruta
@@ -1053,6 +1210,11 @@ export default function RoutesModule({
                   <p className="text-xs font-semibold">
                     {route.stops.length} {route.stops.length === 1 ? "entrega" : "entregas"}
                   </p>
+                  {(route.pickups?.length ?? 0) > 0 && (
+                    <p className="text-[10px] font-semibold text-[#9a6b18]">
+                      + {route.pickups!.length} {route.pickups!.length === 1 ? "recolección" : "recolecciones"}
+                    </p>
+                  )}
                   <p className="mt-1 text-[10px] text-slate-400">Salida {route.departureTime} h</p>
                 </div>
                 <div className="min-w-28 flex-1">
@@ -1150,9 +1312,13 @@ function RouteSheet({
   onUpdateSale,
   onToast,
   cajaAbierta = true,
+  purchases = [],
+  onPickupCollected,
 }: {
   /** Viáticos y liquidación mueven efectivo: sin caja abierta no se pueden registrar */
   cajaAbierta?: boolean;
+  purchases?: PurchaseOrder[];
+  onPickupCollected?: (po: PurchaseOrder) => void;
   route: RoutePlan;
   orders: Order[];
   sales: Sale[];
@@ -1167,6 +1333,29 @@ function RouteSheet({
   const [closeOpen, setCloseOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [expense, setExpense] = useState({ concept: "Combustible", amount: "", receipt: true });
+  const [pickupModal, setPickupModal] = useState<{ poId: string; mode: "ok" | "fail" } | null>(null);
+  const pickups = route.pickups ?? [];
+
+  const updatePickup = (poId: string, changes: Partial<RoutePickup>) =>
+    onUpdate({ ...route, pickups: pickups.map((p) => (p.poId === poId ? { ...p, ...changes } : p)) });
+  const registerPickup = (pickup: RoutePickup, handedBy: string) => {
+    const po = purchases.find((x) => x.id === pickup.poId);
+    if (!po) return onToast(`No encontré la orden de compra ${pickup.poId}`);
+    if (!recolectable(po)) {
+      updatePickup(pickup.poId, { status: "Recolectada", collectedAt: stamp(), handedBy: handedBy || undefined });
+      setPickupModal(null);
+      return onToast(`${pickup.poId} ya estaba ${po.status.toLowerCase()}: se marcó recolectada sin crear otra recepción`);
+    }
+    updatePickup(pickup.poId, { status: "Recolectada", collectedAt: stamp(), handedBy: handedBy || undefined, failReason: undefined });
+    onPickupCollected?.(po);
+    setPickupModal(null);
+  };
+  const failPickup = (pickup: RoutePickup, reason: string) => {
+    updatePickup(pickup.poId, { status: "No recolectada", failReason: reason });
+    setPickupModal(null);
+    onToast(`${pickup.supplierName}: no recolectada. La compra ${pickup.poId} queda libre para otra ruta`);
+  };
+  const pickupTarget = pickups.find((p) => p.poId === pickupModal?.poId);
 
   const live = route.status === "En reparto";
   const closed = route.status === "Cerrada";
@@ -1319,7 +1508,9 @@ function RouteSheet({
         resolution: decision.action === "Reprogramar" ? ("Reprogramada" as const) : ("Cancelada" as const),
       };
     });
-    onUpdate({ ...route, stops, status: "Cerrada", closedAt: stamp(), cashReturned });
+    // Las recolecciones que no se registraron quedan como no recolectadas (la compra se puede mandar en otra ruta)
+    const cerradas = route.pickups?.map((p) => (p.status === "Pendiente" ? { ...p, status: "No recolectada" as const, failReason: "No se registró en la ruta" } : p));
+    onUpdate({ ...route, stops, pickups: cerradas, status: "Cerrada", closedAt: stamp(), cashReturned });
     setCloseOpen(false);
     const rescheduled = Object.values(decisions).filter((d) => d.action === "Reprogramar").length;
     const cancelled = Object.values(decisions).filter((d) => d.action === "Cancelar").length;
@@ -1404,7 +1595,8 @@ function RouteSheet({
       )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_360px]">
-        <section className="panel overflow-hidden">
+        <div className="min-w-0 space-y-6">
+        <section className={`panel overflow-hidden ${route.stops.length === 0 && pickups.length > 0 ? "hidden" : ""}`}>
           <div className="flex items-center justify-between border-b border-slate-100 p-5">
             <div>
               <p className="eyebrow">Secuencia optimizada</p>
@@ -1527,6 +1719,104 @@ function RouteSheet({
             })}
           </div>
         </section>
+
+        {pickups.length > 0 && (
+          <section className="panel overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 p-5">
+              <div>
+                <p className="eyebrow">Compras por recoger</p>
+                <h2 className="mt-1 text-lg font-semibold">Recolecciones con proveedor</h2>
+              </div>
+              <span className="text-xs text-slate-400">
+                {pickups.filter((p) => p.status !== "Pendiente").length}/{pickups.length} registradas
+              </span>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {pickups.map((pickup) => (
+                <div key={pickup.poId} className="flex gap-4 p-5">
+                  <span
+                    className={`grid size-9 shrink-0 place-items-center rounded-xl ${
+                      pickup.status === "Recolectada"
+                        ? "bg-[var(--marca)] text-white"
+                        : pickup.status === "No recolectada"
+                          ? "bg-[#fff0eb] text-[#c9664f]"
+                          : "bg-[#fff6df] text-[#9a6b18]"
+                    }`}
+                  >
+                    {pickup.status === "Recolectada" ? <Check size={16} /> : pickup.status === "No recolectada" ? <X size={16} /> : <PackagePlus size={16} />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold">{pickup.supplierName}</p>
+                        <p className="mt-1 text-[10px] text-slate-400">
+                          Compra {pickup.poId} · {pickup.lines} {pickup.lines === 1 ? "partida" : "partidas"} · {pickup.pieces.toLocaleString("es-MX")} {pickup.pieces === 1 ? "pieza" : "piezas"}
+                          {pickup.contact ? ` · ${pickup.contact}` : ""}
+                          {pickup.phone ? ` · ${pickup.phone}` : ""}
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
+                          pickup.status === "Recolectada"
+                            ? "bg-[#eaf6ef] text-[#347652]"
+                            : pickup.status === "No recolectada"
+                              ? "bg-[#fff0eb] text-[#c9664f]"
+                              : "bg-[#fff6df] text-[#9a6b18]"
+                        }`}
+                      >
+                        {pickup.status}
+                      </span>
+                    </div>
+                    <p className="mt-3 flex items-start gap-2 text-xs text-slate-500">
+                      <MapPin size={14} className="mt-0.5 shrink-0 text-[var(--marca)]" />
+                      {pickup.address}
+                      {pickup.city ? `, ${pickup.city}` : ""}
+                    </p>
+                    {pickup.status === "Recolectada" && (
+                      <p className="mt-3 rounded-xl bg-[#f6faf8] px-3 py-2.5 text-[11px] text-slate-600">
+                        <strong className="text-[#347652]">Recolectada</strong> {pickup.collectedAt?.split("· ")[1]} h
+                        {pickup.handedBy ? ` · Entregó: ${pickup.handedBy}` : ""} · La recepción quedó en Órdenes para dar entrada en almacén.
+                      </p>
+                    )}
+                    {pickup.status === "No recolectada" && (
+                      <p className="mt-3 rounded-xl bg-[#fff8f5] px-3 py-2.5 text-[11px] text-[#a95845]">
+                        Motivo: {pickup.failReason} · La compra queda libre para mandarla en otra ruta.
+                      </p>
+                    )}
+                    {live && pickup.status !== "Recolectada" && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {pickup.status === "Pendiente" ? (
+                          <>
+                            <button
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--marca)] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[var(--marca-hover)]"
+                              onClick={() => setPickupModal({ poId: pickup.poId, mode: "ok" })}
+                            >
+                              <PackageCheck size={13} /> Registrar recolección
+                            </button>
+                            <button
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-500 hover:border-[#e5785f] hover:text-[#c9664f]"
+                              onClick={() => setPickupModal({ poId: pickup.poId, mode: "fail" })}
+                            >
+                              <Ban size={13} /> No recolectada
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-[var(--marca)]"
+                            onClick={() => updatePickup(pickup.poId, { status: "Pendiente", failReason: undefined })}
+                          >
+                            <Undo2 size={13} /> Deshacer
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        </div>
 
         <div className="space-y-5">
           <section className="rounded-2xl bg-[var(--marca-oscuro)] p-5 text-white shadow-[0_15px_40px_rgba(20,55,49,0.14)]">
@@ -1691,6 +1981,12 @@ function RouteSheet({
         </div>
       </div>
 
+      {pickupTarget && pickupModal?.mode === "ok" && (
+        <PickupModal pickup={pickupTarget} onClose={() => setPickupModal(null)} onConfirm={(handedBy) => registerPickup(pickupTarget, handedBy)} />
+      )}
+      {pickupTarget && pickupModal?.mode === "fail" && (
+        <PickupFailModal pickup={pickupTarget} onClose={() => setPickupModal(null)} onConfirm={(reason) => failPickup(pickupTarget, reason)} />
+      )}
       {deliverTarget && (
         <DeliveryModal
           stop={deliverTarget}
@@ -1910,6 +2206,81 @@ function DeliveryModal({
           Recibió (nombre) *
           <input value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className="form-input" placeholder="Nombre de quien recibe" />
         </label>
+      </div>
+    </ModalShell>
+  );
+}
+
+function PickupModal({ pickup, onClose, onConfirm }: { pickup: RoutePickup; onClose: () => void; onConfirm: (handedBy: string) => void }) {
+  const [handedBy, setHandedBy] = useState(pickup.contact ?? "");
+  const [checked, setChecked] = useState(false);
+  return (
+    <ModalShell
+      eyebrow="Recolección"
+      title={pickup.supplierName}
+      subtitle={`Compra ${pickup.poId} · ${pickup.lines} ${pickup.lines === 1 ? "partida" : "partidas"} · ${pickup.pieces.toLocaleString("es-MX")} ${pickup.pieces === 1 ? "pieza" : "piezas"}`}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="secondary-button bg-white" onClick={onClose}>
+            Cancelar
+          </button>
+          <button className="primary-button disabled:opacity-40" disabled={!checked} onClick={() => onConfirm(handedBy.trim())}>
+            <PackageCheck size={15} /> Registrar recolección
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+      <label className="form-label">
+        Quién entregó en el proveedor
+        <input value={handedBy} onChange={(e) => setHandedBy(e.target.value)} className="form-input" placeholder="Nombre de quien entregó" />
+      </label>
+      <p className="rounded-xl bg-[#f2f8f6] p-3 text-[11px] leading-relaxed text-[#285e56]">
+        Al registrarla se crea la recepción en <strong>Órdenes</strong>. Almacén cuenta lo que llegó, firma y entonces entra al inventario.
+      </p>
+      <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-600">
+        <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 size-4 accent-[var(--marca)]" />
+        Confirmo que el chofer recogió la mercancía de esta compra.
+      </label>
+      </div>
+    </ModalShell>
+  );
+}
+
+const pickupFailReasons = ["Proveedor cerrado", "Mercancía no lista", "Faltó pago o anticipo", "No alcanzó el tiempo", "Otro"];
+function PickupFailModal({ pickup, onClose, onConfirm }: { pickup: RoutePickup; onClose: () => void; onConfirm: (reason: string) => void }) {
+  const [reason, setReason] = useState(pickupFailReasons[0]);
+  const [other, setOther] = useState("");
+  const final = reason === "Otro" ? other.trim() : reason;
+  return (
+    <ModalShell
+      eyebrow="No recolectada"
+      title={pickup.supplierName}
+      subtitle={`Compra ${pickup.poId}`}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="secondary-button bg-white" onClick={onClose}>
+            Cancelar
+          </button>
+          <button className="primary-button disabled:opacity-40" disabled={!final} onClick={() => onConfirm(final)}>
+            <Ban size={15} /> Marcar no recolectada
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+      <div className="grid gap-2">
+        {pickupFailReasons.map((r) => (
+          <label key={r} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 text-xs">
+            <input type="radio" name="motivo-recoleccion" checked={reason === r} onChange={() => setReason(r)} className="accent-[var(--marca)]" />
+            {r}
+          </label>
+        ))}
+      </div>
+      {reason === "Otro" && <input value={other} onChange={(e) => setOther(e.target.value)} className="form-input" placeholder="Escribe el motivo" />}
+      <p className="text-[11px] text-slate-500">La compra queda libre para mandarla a recoger en otra ruta.</p>
       </div>
     </ModalShell>
   );
