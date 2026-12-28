@@ -16,6 +16,7 @@ import {
   CircleCheck,
   ClipboardList,
   Download,
+  FileUp,
   Eye,
   FileText,
   IdCard,
@@ -134,6 +135,8 @@ import CashModule, { initialCashSessions, type CashMovement, type CashSession, c
 import DemandModule from "./DemandModule";
 import { AvisosAutorizacion, CancelarDocumento, useSolicitudesPendientes } from "./Autorizaciones";
 import QuoteBuilder, { type QuoteBuilderResult, type QuoteLine, type QuoteToEdit } from "./QuoteBuilder";
+import ImportarSolicitud, { type ResultadoImportacion } from "./ImportarSolicitud";
+import type { OrigenSolicitud } from "./solicitudPdf";
 
 type Role = "Administrador" | "Ventas" | "Almacén";
 type QuoteStatus = "Borrador" | "Enviada" | "Aceptada" | "Vencida" | "Cancelada";
@@ -164,6 +167,8 @@ type Quote = {
   cancelReason?: string;
   cancelledBy?: string;
   authorizedBy?: string;
+  /** Cotización creada desde una solicitud del cotizador web (PDF) */
+  solicitud?: OrigenSolicitud;
 };
 
 type ConvertOptions = {
@@ -518,7 +523,10 @@ function QuotesModule({
   initialStatus = "Todas",
   sellers = [],
   onChangeSeller,
+  onImport,
 }: {
+  /** Importar una solicitud del cotizador web (PDF) */
+  onImport?: () => void;
   sellers?: string[];
   /** Cambiar a quién se le acredita la cotización; undefined si no se permite para esa cotización */
   onChangeSeller?: (quote: Quote) => ((vendedor: string) => void) | undefined;
@@ -748,6 +756,11 @@ function QuotesModule({
           >
             <Download size={16} /> <span className="hidden sm:inline">Exportar</span>
           </button>
+          {onImport && (
+            <button className="secondary-button flex items-center gap-2 bg-white" onClick={onImport}>
+              <FileUp size={16} /> <span className="hidden sm:inline">Importar solicitud (PDF)</span>
+            </button>
+          )}
           <button className="primary-button" onClick={onCreate}>
             <Plus size={17} /> Nueva cotización
           </button>
@@ -2293,6 +2306,66 @@ function App() {
 
 
   const [quoteEditing, setQuoteEditing] = useState<Quote | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  /** Solicitud del cotizador web revisada: cliente (nuevo o existente) y cotización en borrador con precios del ERP */
+  const importarSolicitud = (r: ResultadoImportacion) => {
+    if (quotes.some((q) => q.solicitud?.folio?.trim().toUpperCase() === r.origen.folio.trim().toUpperCase())) {
+      showToast(`La solicitud ${r.origen.folio} ya se había importado`);
+      return;
+    }
+    if (r.clienteNuevo) {
+      setCustomers((items) => [r.cliente, ...items]);
+      guarda(() => db.guardarCliente(r.cliente, collaborators));
+    }
+    const quoteId = siguienteFolio("C", quotes.map((quote) => quote.id), 4);
+    const days = policies.quoteValidityDays;
+    const fechaSolicitud = r.origen.fecha ? fullDate(r.origen.fecha) : "sin fecha";
+    const notas = [
+      `Solicitud web ${r.origen.folio} del ${fechaSolicitud}.`,
+      r.solicitud.contacto && `Contacto: ${r.solicitud.contacto}${r.solicitud.telefono ? ` · ${r.solicitud.telefono}` : ""}${r.solicitud.correo ? ` · ${r.solicitud.correo}` : ""}.`,
+      r.renglones.some((x) => x.estado === "aviso") && `Revisar: ${r.renglones.filter((x) => x.estado === "aviso").map((x) => `${x.original.sku} (${x.mensajes.join(" ")})`).join("; ")}`,
+      r.noIncluidos.length > 0 &&
+        `No se incluyeron: ${r.noIncluidos.map((x) => `${x.original.sku || "sin SKU"} ${x.original.producto} ${String(x.original.cantidad ?? "")} ${x.original.unidad} (${x.mensajes.join(" ")})`).join("; ")}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    setQuotes((items) => [
+      {
+        id: quoteId,
+        client: r.cliente.businessName,
+        contact: r.cliente.contactName,
+        phone: r.cliente.phone,
+        amount: r.total,
+        items: r.renglones.reduce((sum, x) => sum + (x.cantidad ?? 0), 0),
+        date: fullDate(TODAY_ISO),
+        issuedAt: TODAY_ISO,
+        expiresAt: addDays(TODAY_ISO, days),
+        validUntil: shortDate(addDays(TODAY_ISO, days)),
+        status: "Borrador",
+        lastAction: `Importada de la solicitud web ${r.origen.folio} · ${nowTime()}`,
+        owner: r.cliente.salesRep || user.name,
+        priceList: r.listaNombre,
+        lines: r.renglones.map((x) => ({
+          sku: x.producto!.sku,
+          name: x.producto!.name,
+          quantity: x.cantidad!,
+          unit: x.producto!.saleUnit,
+          unitPrice: x.precio ?? 0,
+          total: x.importe ?? 0,
+          components: x.producto!.kitComponents,
+          unitCost: x.producto!.kitComponents ? x.producto!.cost : undefined,
+        })),
+        subtotal: r.subtotal,
+        tax: r.iva,
+        notes: notas,
+        solicitud: { ...r.origen, importadaEl: `${fullDate(TODAY_ISO)} · ${nowTime()}` },
+      },
+      ...items,
+    ]);
+    setImportOpen(false);
+    navigate("Cotizaciones");
+    showToast(`Cotización ${quoteId} creada en borrador desde la solicitud ${r.origen.folio}${r.clienteNuevo ? ` · cliente ${r.cliente.businessName} dado de alta` : ""}`);
+  };
   const [quoteTemplate, setQuoteTemplate] = useState<Quote | null>(null);
   const handleCreateQuote = (result: QuoteBuilderResult) => {
     if (quoteEditing) {
@@ -4359,6 +4432,7 @@ function App() {
               quotes={quotes}
               customers={customers}
               onCreate={() => setQuoteOpen(true)}
+              onImport={() => setImportOpen(true)}
               onAction={showToast}
               onBack={() => navigate("Inicio")}
               onUpdate={updateQuote}
@@ -5170,6 +5244,15 @@ function App() {
           })()}
           onClose={() => setEntregando(null)}
           onConfirm={(e) => entregarPendiente(entregando, e)}
+        />
+      )}
+      {importOpen && (
+        <ImportarSolicitud
+          productos={[...inventoryProducts, ...kits.filter((kit) => kit.status === "Activo").map((kit) => kitAsProduct(kit, inventoryProducts))]}
+          clientes={customers}
+          cotizaciones={quotes}
+          onClose={() => setImportOpen(false)}
+          onCrear={importarSolicitud}
         />
       )}
       {quoteOpen && (
